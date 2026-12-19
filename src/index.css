@@ -1,0 +1,15 @@
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  margin: 0;
+  min-width: 320px;
+  background: #0b0c0f;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
