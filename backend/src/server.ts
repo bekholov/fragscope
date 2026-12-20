@@ -3,9 +3,12 @@ import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { randomBytes } from "node:crypto";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { config } from "./config.js";
 import { pool } from "./db/pool.js";
+import { registerHealthRoutes } from "./health.js";
 import {
   findOrCreateProviderUser,
   linkProviderAccount,
@@ -25,7 +28,7 @@ import {
   syncFaceitStatistics,
 } from "./statistics/service.js";
 
-const app = Fastify({
+export const app = Fastify({
   trustProxy: config.TRUST_PROXY === "true",
   logger: {
     level: config.LOG_LEVEL,
@@ -82,15 +85,7 @@ app.addHook("preHandler", async (request, reply) => {
   }
 });
 
-app.get("/health", async () => ({
-  status: "ok",
-  timestamp: new Date().toISOString(),
-}));
-
-app.get("/api/health", async () => ({
-  status: "ok",
-  timestamp: new Date().toISOString(),
-}));
+registerHealthRoutes(app, pool);
 
 app.get("/api/faceit/profile/:nickname", async (request, reply) => {
   if (!config.FACEIT_API_KEY) {
@@ -644,9 +639,14 @@ app.post("/api/player/sync", async (request, reply) => {
   }
 });
 
-await app.listen({ host: config.HOST, port: config.PORT });
+const isMainModule = process.argv[1] !== undefined &&
+  pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
 
-if (config.FACEIT_API_KEY) {
+if (isMainModule) {
+  await app.listen({ host: config.HOST, port: config.PORT });
+}
+
+if (isMainModule && config.FACEIT_API_KEY) {
   const synchronizationInterval = setInterval(async () => {
     const dueUsers = await pool.query(
       `SELECT pa.user_id
