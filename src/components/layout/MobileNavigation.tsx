@@ -21,7 +21,7 @@ function MobileNavigation({
           }`}
           onClick={() => onNavigate(item.id)}
         >
-          <span>{item.icon}</span>
+          <item.icon size={19} strokeWidth={1.8} aria-hidden="true" />
           <small>{item.label}</small>
         </button>
       ))}

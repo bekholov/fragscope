@@ -1,40 +1,68 @@
 import type { Translations } from "../../i18n/types";
+import type { PlayerMatch } from "../../statistics/api";
+import { getMatchKd } from "../../pages/Matches/matchUtils";
 
 type ActivityChartProps = {
   t: Translations;
-  recentForm?: string[];
+  matches: PlayerMatch[];
 };
 
-function ActivityChart({ t, recentForm }: ActivityChartProps) {
-  const bars =
-    recentForm && recentForm.length > 0
-      ? recentForm.slice(0, 12).map((form) =>
-          form === "W" ? 90 : form === "L" ? 35 : 55,
-        )
-      : [35, 55, 42, 75, 58, 90, 65, 80, 50, 72, 95, 68];
+function ActivityChart({ t, matches }: ActivityChartProps) {
+  const points = matches
+    .map((match) => ({ match, kd: getMatchKd(match) }))
+    .filter((point): point is { match: PlayerMatch; kd: number } =>
+      point.kd !== null,
+    )
+    .slice(0, 8)
+    .reverse();
+  const maxKd = Math.max(1, ...points.map((point) => point.kd));
+
   return (
-    <div className="activity-card">
-      <div className="eyebrow">PERFORMANCE</div>
-      <h2>{t.activity}</h2>
-      <div className="chart-placeholder">
-        <div className="chart-bars">
-          {bars.map(
-            (height, index) => (
-              <div
-                key={index}
-                className="chart-bar"
-                style={{ height: `${height}%` }}
-              />
-            )
-          )}
+    <section className="performance-card">
+      <div className="section-heading">
+        <div>
+          <div className="eyebrow">FACEIT / CS2</div>
+          <h2>{t.matchKdTrend}</h2>
         </div>
-        <div className="chart-labels">
-          <span>MON</span><span>TUE</span><span>WED</span>
-          <span>THU</span><span>FRI</span><span>SAT</span>
-          <span>SUN</span>
-        </div>
+        {points.length ? (
+          <span className="chart-unit">K/D</span>
+        ) : null}
       </div>
-    </div>
+      {points.length ? (
+        <div className="kd-chart" role="img" aria-label={t.matchKdTrend}>
+          <div className="kd-chart-bars">
+            {points.map(({ match, kd }) => {
+              const date = match.finished_at ?? match.started_at;
+              const parsedDate = date ? new Date(date) : null;
+              const label = parsedDate && !Number.isNaN(parsedDate.getTime())
+                ? parsedDate.toLocaleDateString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                  })
+                : match.map ?? t.matchMapUnknown;
+              return (
+              <div
+                className={`kd-chart-point ${match.won === true ? "win" : match.won === false ? "loss" : ""}`}
+                key={match.provider_match_id}
+                title={`${label}: ${kd.toFixed(2)} K/D`}
+              >
+                <span className="kd-chart-value">{kd.toFixed(2)}</span>
+                <span
+                  className="chart-bar"
+                  style={{ height: `${Math.max(4, (kd / maxKd) * 100)}%` }}
+                />
+                <small>{label}</small>
+              </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="dashboard-empty chart-empty">
+          <p>{t.matchKdTrendEmpty}</p>
+        </div>
+      )}
+    </section>
   );
 }
 

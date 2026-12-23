@@ -1,0 +1,922 @@
+import { randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { lstat, readFile, rm, stat } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pool } from "../db/pool.js";
+import { config } from "../config.js";
+import { DemoAcquisitionError } from "./errors.js";
+import { LocalPrivateDemoStorage } from "./storage.js";
+import {
+  getDefaultVideoTempRoot,
+  LocalPrivateVideoStorage,
+  type StoredVideo,
+} from "./videoStorage.js";
+
+type RenderJob = {
+  id: string;
+  highlight_job_id: string;
+  moment_id: string;
+  parse_id: string;
+  user_id: string;
+  acquisition_id: string;
+  demo_storage_id: string;
+  demo_file_size_bytes: string | number;
+  demo_sha256: string;
+  clip_start_tick: string | number | null;
+  clip_end_tick: string | number | null;
+  clip_start_ms: string | number | null;
+  clip_end_ms: string | number | null;
+  tick_rate: number | null;
+  quota_period_start: string;
+  entitlement_reserved: boolean;
+  attempts: number;
+  max_attempts: number;
+};
+
+class RenderError extends Error {
+  constructor(
+    readonly code: string,
+    readonly retryable: boolean,
+  ) {
+    super(code);
+  }
+}
+
+const demoStorage = new LocalPrivateDemoStorage(
+  config.DEMO_STORAGE_DIR || undefined,
+);
+const videoStorage = new LocalPrivateVideoStorage(
+  config.VIDEO_STORAGE_DIR || undefined,
+);
+
+function numberOrNull(value: string | number | null): number | null {
+  if (value === null) return null;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+async function recoverExhaustedRenderJobs(): Promise<void> {
+  const client = await pool.connect();
+  let expired: Array<{
+    id: string;
+    highlight_job_id: string;
+    user_id: string;
+    quota_period_start: string;
+    entitlement_reserved: boolean;
+  }>;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE highlight_render_jobs
+       SET status = 'failed', error_code = 'retry_limit_exceeded',
+           locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
+           updated_at = NOW()
+       WHERE status = 'processing'
+         AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
+         AND attempts >= max_attempts
+       RETURNING id, highlight_job_id, user_id, quota_period_start::text,
+                 entitlement_reserved`,
+    );
+    expired = result.rows;
+    for (const row of expired) {
+      if (row.entitlement_reserved) {
+        await client.query(
+          `UPDATE user_monthly_usage
+           SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+               updated_at = NOW()
+           WHERE user_id = $1 AND period_start = $2`,
+          [row.user_id, row.quota_period_start],
+        );
+        await client.query(
+          `UPDATE highlight_render_jobs SET entitlement_reserved = FALSE
+           WHERE id = $1 AND status = 'failed'
+             AND error_code = 'retry_limit_exceeded'`,
+          [row.id],
+        );
+      }
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  for (const row of expired) {
+    await refreshParentJobState(row.highlight_job_id);
+  }
+}
+
+async function recoverUnentitledRenderJobs(): Promise<void> {
+  const client = await pool.connect();
+  let blocked: Array<{
+    id: string;
+    highlight_job_id: string;
+    user_id: string;
+    quota_period_start: string;
+    entitlement_reserved: boolean;
+  }>;
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `UPDATE highlight_render_jobs render
+       SET status = 'blocked',
+           error_code = CASE
+             WHEN NOT EXISTS (
+               SELECT 1 FROM user_subscriptions subscription
+               WHERE subscription.user_id = render.user_id
+                 AND subscription.status IN ('active', 'trialing')
+                 AND subscription.period_start <= NOW()
+                 AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
+             ) THEN 'subscription_required'
+             ELSE 'rendering_disabled'
+           END,
+           entitlement_reserved = FALSE, updated_at = NOW()
+       WHERE render.status = 'queued'
+         AND render.entitlement_reserved = TRUE
+         AND NOT EXISTS (
+           SELECT 1
+           FROM user_subscriptions subscription
+           JOIN subscription_plans plan ON plan.id = subscription.plan_id
+           WHERE subscription.user_id = render.user_id
+             AND subscription.status IN ('active', 'trialing')
+             AND subscription.period_start <= NOW()
+             AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
+             AND plan.is_active = TRUE
+             AND plan.max_concurrent_renders > 0
+         )
+       RETURNING render.id, render.highlight_job_id, render.user_id,
+                 render.quota_period_start::text, TRUE AS entitlement_reserved`,
+    );
+    blocked = result.rows;
+    for (const row of blocked) {
+      await client.query(
+        `UPDATE user_monthly_usage
+         SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+             updated_at = NOW()
+         WHERE user_id = $1 AND period_start = $2`,
+        [row.user_id, row.quota_period_start],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  for (const row of blocked) await refreshParentJobState(row.highlight_job_id);
+}
+
+export async function claimNextRenderJob(
+  workerId: string,
+  leaseSeconds: number,
+): Promise<RenderJob | null> {
+  await recoverExhaustedRenderJobs();
+  await recoverUnentitledRenderJobs();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const entitlement = await client.query<{
+      user_id: string;
+    }>(
+      `SELECT subscription.user_id
+       FROM user_subscriptions subscription
+       JOIN subscription_plans plan
+         ON plan.id = subscription.plan_id
+        AND plan.is_active = TRUE
+       WHERE subscription.status IN ('active', 'trialing')
+         AND subscription.period_start <= NOW()
+         AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
+         AND plan.max_concurrent_renders > (
+           SELECT COUNT(*)
+           FROM highlight_render_jobs active_render
+           WHERE active_render.user_id = subscription.user_id
+             AND active_render.status = 'processing'
+             AND active_render.lease_expires_at > NOW()
+         )
+         AND EXISTS (
+           SELECT 1 FROM highlight_render_jobs pending
+           WHERE pending.user_id = subscription.user_id
+             AND pending.entitlement_reserved = TRUE
+             AND pending.attempts < pending.max_attempts
+             AND pending.next_run_at <= NOW()
+             AND (
+               pending.status = 'queued'
+               OR (pending.status = 'processing' AND
+                   (pending.lease_expires_at IS NULL OR pending.lease_expires_at <= NOW()))
+             )
+         )
+       ORDER BY subscription.period_start DESC, subscription.created_at DESC
+       FOR UPDATE OF subscription, plan SKIP LOCKED
+       LIMIT 1`,
+    );
+    const userId = entitlement.rows[0]?.user_id;
+    if (!userId) {
+      await client.query("COMMIT");
+      return null;
+    }
+
+    const candidate = await client.query<{ id: string }>(
+      `SELECT render.id
+       FROM highlight_render_jobs render
+       JOIN faceit_demo_moments moment ON moment.id = render.moment_id
+       JOIN faceit_demo_parses parsed
+         ON parsed.id = render.parse_id
+        AND parsed.user_id = render.user_id
+       JOIN faceit_demo_acquisitions acquisition
+         ON acquisition.id = parsed.acquisition_id
+        AND acquisition.user_id = render.user_id
+        AND acquisition.status = 'downloaded'
+        AND acquisition.expires_at > NOW()
+       JOIN highlight_jobs highlight
+         ON highlight.id = render.highlight_job_id
+        AND highlight.user_id = render.user_id
+        AND highlight.source_provider = 'faceit'
+       JOIN matches match
+         ON match.id = highlight.match_id
+        AND match.provider = 'faceit'
+        AND match.provider_match_id = highlight.provider_match_id
+       JOIN match_players match_player
+         ON match_player.match_id = match.id
+        AND match_player.provider = 'faceit'
+       JOIN provider_accounts account
+         ON account.user_id = render.user_id
+        AND account.provider = 'faceit'
+        AND account.provider_user_id = match_player.provider_player_id
+        AND account.linkage_status = 'verified'
+       WHERE render.user_id = $1
+         AND render.entitlement_reserved = TRUE
+         AND render.attempts < render.max_attempts
+         AND render.next_run_at <= NOW()
+         AND (
+           render.status = 'queued'
+           OR (
+             render.status = 'processing'
+             AND (render.lease_expires_at IS NULL OR render.lease_expires_at <= NOW())
+           )
+         )
+       ORDER BY render.next_run_at, render.created_at
+       FOR UPDATE OF render SKIP LOCKED
+       LIMIT 1`,
+      [userId],
+    );
+    const renderId = candidate.rows[0]?.id;
+    if (!renderId) {
+      await client.query("COMMIT");
+      return null;
+    }
+    const result = await client.query<RenderJob>(
+      `UPDATE highlight_render_jobs render
+       SET status = 'processing', stage = 'capture', progress = 5,
+           attempts = render.attempts + 1,
+           locked_at = NOW(),
+           lease_expires_at = NOW() + ($2::int * INTERVAL '1 second'),
+           locked_by = $3, error_code = NULL, updated_at = NOW()
+     FROM faceit_demo_parses parsed,
+          faceit_demo_acquisitions acquisition,
+          faceit_demo_moments moment
+     WHERE render.id = $1 AND render.user_id = $4
+       AND parsed.id = render.parse_id
+       AND acquisition.id = parsed.acquisition_id
+       AND moment.id = render.moment_id
+     RETURNING render.id, render.highlight_job_id, render.moment_id,
+       render.parse_id, render.user_id, acquisition.id AS acquisition_id,
+       acquisition.storage_id AS demo_storage_id,
+       acquisition.file_size_bytes AS demo_file_size_bytes,
+       acquisition.sha256 AS demo_sha256,
+       moment.clip_start_tick, moment.clip_end_tick, moment.clip_start_ms,
+       moment.clip_end_ms, parsed.tick_rate, render.quota_period_start::text,
+       render.entitlement_reserved, render.attempts, render.max_attempts`,
+      [renderId, leaseSeconds, workerId, userId],
+    );
+    await client.query("COMMIT");
+    return result.rows[0] ?? null;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function runProcess(
+  command: string,
+  args: string[],
+  options: {
+    timeoutMs: number;
+    signal: AbortSignal;
+    stdin?: string;
+    maxOutputBytes?: number;
+  },
+): Promise<string> {
+  return await new Promise((resolvePromise, reject) => {
+    const child = spawn(command, args, {
+      shell: false,
+      windowsHide: true,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    const output: Buffer[] = [];
+    let outputBytes = 0;
+    let stderrBytes = 0;
+    let stderr = "";
+    let settled = false;
+    const maxOutputBytes = options.maxOutputBytes ?? 1_000_000;
+    const timeout = setTimeout(() => {
+      child.kill("SIGKILL");
+      finish(new RenderError("render_process_timeout", true));
+    }, options.timeoutMs);
+    const abort = () => {
+      child.kill("SIGKILL");
+      finish(new RenderError("render_worker_shutdown", true));
+    };
+    const finish = (error?: Error, value?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      options.signal.removeEventListener("abort", abort);
+      if (error) reject(error);
+      else resolvePromise(value ?? "");
+    };
+    options.signal.addEventListener("abort", abort, { once: true });
+    child.stdout.on("data", (chunk: Buffer) => {
+      outputBytes += chunk.length;
+      if (outputBytes > maxOutputBytes) {
+        child.kill("SIGKILL");
+        finish(new RenderError("render_process_output_too_large", false));
+        return;
+      }
+      output.push(chunk);
+    });
+    child.stderr.on("data", (chunk: Buffer) => {
+      if (stderrBytes < 4096) {
+        const remaining = 4096 - stderrBytes;
+        const bytes = chunk.subarray(0, remaining);
+        stderr += bytes.toString("utf8");
+        stderrBytes += bytes.length;
+      }
+    });
+    child.once("error", (error: NodeJS.ErrnoException) => {
+      finish(new RenderError(
+        error.code === "ENOENT" ? "render_tool_not_found" : "render_process_failed",
+        error.code !== "ENOENT",
+      ));
+    });
+    child.once("close", (code) => {
+      if (settled) return;
+      if (code !== 0) {
+        finish(new RenderError(
+          "render_process_failed",
+          true,
+        ));
+        return;
+      }
+      finish(undefined, Buffer.concat(output).toString("utf8"));
+    });
+    child.stdin.on("error", () => undefined);
+    child.stdin.end(options.stdin ?? "");
+    void stderr;
+  });
+}
+
+type ProbeOutput = {
+  format?: { format_name?: string; duration?: string };
+  streams?: Array<{
+    codec_type?: string;
+    codec_name?: string;
+    width?: number;
+    height?: number;
+  }>;
+};
+
+async function probeVideo(
+  filePath: string,
+  expectedDurationMs: number,
+  signal: AbortSignal,
+): Promise<{
+  durationMs: number;
+  width: number;
+  height: number;
+  videoCodec: string;
+  audioCodec: string | null;
+}> {
+  const output = await runProcess(
+    config.FFPROBE_PATH,
+    [
+      "-v", "error",
+      "-show_entries", "format=format_name,duration:stream=codec_type,codec_name,width,height",
+      "-of", "json",
+      filePath,
+    ],
+    { timeoutMs: 30_000, signal },
+  );
+  let probe: ProbeOutput;
+  try {
+    probe = JSON.parse(output) as ProbeOutput;
+  } catch {
+    throw new RenderError("video_probe_invalid", false);
+  }
+  const durationSeconds = Number(probe.format?.duration);
+  const video = probe.streams?.find((stream) => stream.codec_type === "video");
+  const audio = probe.streams?.find((stream) => stream.codec_type === "audio");
+  const width = Number(video?.width);
+  const height = Number(video?.height);
+  if (
+    !probe.format?.format_name?.split(",").includes("mp4") ||
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= 0 ||
+    durationSeconds * 1000 < Math.max(100, expectedDurationMs - 2_000) ||
+    durationSeconds * 1000 > expectedDurationMs + 1_500 ||
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width < 320 ||
+    height < 240 ||
+    width > 7680 ||
+    height > 4320 ||
+    video?.codec_name !== "h264"
+  ) {
+    throw new RenderError("video_validation_failed", false);
+  }
+  return {
+    durationMs: Math.round(durationSeconds * 1000),
+    width,
+    height,
+    videoCodec: video.codec_name,
+    audioCodec: audio?.codec_name ?? null,
+  };
+}
+
+async function updateRenderProgress(
+  jobId: string,
+  workerId: string,
+  stage: "capture" | "encoding" | "validating" | "publishing",
+  progress: number,
+): Promise<void> {
+  const result = await pool.query(
+    `UPDATE highlight_render_jobs
+     SET stage = $3, progress = $4, updated_at = NOW()
+     WHERE id = $1 AND locked_by = $2 AND status = 'processing'`,
+    [jobId, workerId, stage, progress],
+  );
+  if (result.rowCount !== 1) {
+    throw new RenderError("render_lease_lost", false);
+  }
+}
+
+async function refreshParentJobState(highlightJobId: string): Promise<void> {
+  const result = await pool.query<{
+    total: number;
+    completed: number;
+    live: number;
+    failed: number;
+  }>(
+    `SELECT COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE status = 'completed')::int AS completed,
+            COUNT(*) FILTER (WHERE status IN ('queued', 'processing'))::int AS live,
+            COUNT(*) FILTER (WHERE status IN ('failed', 'blocked', 'cancelled'))::int AS failed
+     FROM highlight_render_jobs WHERE highlight_job_id = $1`,
+    [highlightJobId],
+  );
+  const counts = result.rows[0];
+  if (!counts || counts.total === 0) return;
+  const done = counts.completed === counts.total;
+  const blocked = !done && counts.live === 0 && counts.failed > 0;
+  const status = done ? "completed" : blocked ? "blocked" : "queued";
+  await pool.query(
+    `UPDATE highlight_jobs
+     SET status = $2,
+         stage = CASE WHEN $2 = 'completed' THEN 'publishing' ELSE 'rendering' END,
+         progress = $3,
+         error_code = CASE WHEN $2 = 'blocked' THEN 'render_jobs_not_completed' ELSE NULL END,
+         completed_at = CASE WHEN $2 = 'completed' THEN NOW() ELSE NULL END,
+         updated_at = NOW()
+     WHERE id = $1 AND status <> 'cancelled'`,
+    [
+      highlightJobId,
+      status,
+      Math.floor(counts.completed / counts.total * 100),
+    ],
+  );
+}
+
+async function publishValidatedVideo(
+  job: RenderJob,
+  workerId: string,
+  stored: StoredVideo,
+  thumbnail: StoredVideo,
+  metadata: Awaited<ReturnType<typeof probeVideo>>,
+): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query(
+      `SELECT 1 FROM highlight_render_jobs
+       WHERE id = $1 AND user_id = $2 AND status = 'processing'
+         AND locked_by = $3 AND entitlement_reserved = TRUE
+       FOR UPDATE`,
+      [job.id, job.user_id, workerId],
+    );
+    if (!current.rowCount) throw new RenderError("render_lease_lost", false);
+
+    const plan = await client.query<{
+      max_storage_bytes: string | number;
+    }>(
+      `SELECT plan.max_storage_bytes
+       FROM user_subscriptions subscription
+       JOIN subscription_plans plan
+         ON plan.id = subscription.plan_id
+        AND plan.is_active = TRUE
+       WHERE subscription.user_id = $1
+         AND subscription.status IN ('active', 'trialing')
+         AND subscription.period_start <= NOW()
+         AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
+       ORDER BY subscription.period_start DESC
+       LIMIT 1
+       FOR UPDATE OF subscription, plan`,
+      [job.user_id],
+    );
+    if (!plan.rowCount) throw new RenderError("subscription_required", false);
+    await client.query(
+      `INSERT INTO user_video_storage_usage (user_id)
+       VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
+      [job.user_id],
+    );
+    const storageUsage = await client.query<{ stored_video_bytes: string | number }>(
+      `SELECT stored_video_bytes
+       FROM user_video_storage_usage WHERE user_id = $1 FOR UPDATE`,
+      [job.user_id],
+    );
+    const currentBytes = Number(storageUsage.rows[0]?.stored_video_bytes ?? 0);
+    if (
+      currentBytes + stored.byteSize + thumbnail.byteSize >
+      Number(plan.rows[0].max_storage_bytes)
+    ) {
+      throw new RenderError("video_storage_limit_reached", false);
+    }
+
+    const storedVideo = await client.query<{ id: string }>(
+      `INSERT INTO highlight_videos (
+        render_job_id, moment_id, user_id, source_provider, storage_id,
+        file_size_bytes, sha256, duration_ms, width, height,
+        video_codec, audio_codec, capture_adapter_version,
+        thumbnail_storage_id, thumbnail_file_size_bytes, thumbnail_sha256
+      ) VALUES ($1, $2, $3, 'faceit', $4, $5, $6, $7, $8, $9, $10, $11, $12,
+                $13, $14, $15)
+      RETURNING id`,
+      [
+        job.id,
+        job.moment_id,
+        job.user_id,
+        stored.storageId,
+        stored.byteSize,
+        stored.sha256,
+        metadata.durationMs,
+        metadata.width,
+        metadata.height,
+        metadata.videoCodec,
+        metadata.audioCodec,
+        config.CS2_CAPTURE_ADAPTER_VERSION,
+        thumbnail.storageId,
+        thumbnail.byteSize,
+        thumbnail.sha256,
+      ],
+    );
+    await client.query(
+      `INSERT INTO telegram_video_deliveries (user_id, video_id)
+       SELECT video.user_id, video.id
+       FROM highlight_videos video
+       JOIN telegram_notification_preferences preference
+         ON preference.user_id = video.user_id
+        AND preference.clips_enabled = TRUE
+       JOIN provider_accounts account
+         ON account.user_id = video.user_id
+        AND account.provider = 'telegram'
+        AND account.verified_at IS NOT NULL
+       WHERE video.id = $1
+       ON CONFLICT (user_id, video_id) DO NOTHING`,
+      [storedVideo.rows[0].id],
+    );
+    await client.query(
+      `UPDATE user_video_storage_usage
+       SET stored_video_bytes = stored_video_bytes + $2, updated_at = NOW()
+       WHERE user_id = $1`,
+      [job.user_id, stored.byteSize + thumbnail.byteSize],
+    );
+    await client.query(
+      `UPDATE user_monthly_usage
+       SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+           completed_highlights = completed_highlights + 1,
+           updated_at = NOW()
+       WHERE user_id = $1 AND period_start = $2`,
+      [job.user_id, job.quota_period_start],
+    );
+    await client.query(
+      `UPDATE highlight_render_jobs
+       SET status = 'completed', stage = 'publishing', progress = 100,
+           entitlement_reserved = FALSE, error_code = NULL,
+           locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
+           completed_at = NOW(), updated_at = NOW()
+       WHERE id = $1 AND locked_by = $2 AND status = 'processing'`,
+      [job.id, workerId],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  try {
+    await refreshParentJobState(job.highlight_job_id);
+  } catch {
+    console.error(JSON.stringify({
+      stage: "video_render_worker",
+      code: "parent_job_status_update_failed",
+    }));
+  }
+}
+
+async function recordRenderFailure(
+  job: RenderJob,
+  workerId: string,
+  error: unknown,
+  retryBaseSeconds: number,
+): Promise<void> {
+  const details = error instanceof RenderError
+    ? { code: error.code, retryable: error.retryable }
+    : error instanceof DemoAcquisitionError
+      ? { code: error.code, retryable: error.retryable }
+      : { code: "render_failed", retryable: true };
+  const retry = details.retryable && job.attempts < job.max_attempts;
+  const waitSeconds = Math.min(
+    retryBaseSeconds * 2 ** Math.max(0, job.attempts - 1),
+    900,
+  );
+  const status = retry ? "queued" : details.retryable ? "failed" : "blocked";
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const current = await client.query<{
+      entitlement_reserved: boolean;
+      quota_period_start: string;
+    }>(
+      `SELECT entitlement_reserved, quota_period_start::text
+       FROM highlight_render_jobs
+       WHERE id = $1 AND locked_by = $2 AND status = 'processing'
+       FOR UPDATE`,
+      [job.id, workerId],
+    );
+    if (!current.rowCount) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    await client.query(
+      `UPDATE highlight_render_jobs
+       SET status = $2, error_code = $3,
+           progress = CASE WHEN $2 = 'queued' THEN 0 ELSE progress END,
+           next_run_at = CASE
+             WHEN $2 = 'queued' THEN NOW() + ($4::int * INTERVAL '1 second')
+             ELSE next_run_at
+           END,
+           entitlement_reserved = CASE WHEN $2 = 'queued' THEN entitlement_reserved ELSE FALSE END,
+           locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [job.id, status, details.code.slice(0, 64), waitSeconds],
+    );
+    if (!retry && current.rows[0].entitlement_reserved) {
+      await client.query(
+        `UPDATE user_monthly_usage
+         SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+             updated_at = NOW()
+         WHERE user_id = $1 AND period_start = $2`,
+        [job.user_id, current.rows[0].quota_period_start],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+  await refreshParentJobState(job.highlight_job_id);
+}
+
+export async function processRenderJob(
+  job: RenderJob,
+  options: {
+    workerId: string;
+    retryBaseSeconds: number;
+    signal: AbortSignal;
+  },
+): Promise<void> {
+  let stored: StoredVideo | null = null;
+  let thumbnail: StoredVideo | null = null;
+  let tempDirectory: string | null = null;
+  try {
+    if (!config.CS2_CAPTURE_ADAPTER) {
+      throw new RenderError("capture_adapter_not_configured", false);
+    }
+    if (!config.CS2_CAPTURE_ADAPTER_VERSION) {
+      throw new RenderError("capture_adapter_version_missing", false);
+    }
+    const startTick = numberOrNull(job.clip_start_tick);
+    const endTick = numberOrNull(job.clip_end_tick);
+    const startMs = numberOrNull(job.clip_start_ms);
+    const endMs = numberOrNull(job.clip_end_ms);
+    if (
+      startTick === null ||
+      endTick === null ||
+      startTick < 0 ||
+      endTick <= startTick ||
+      startMs === null ||
+      endMs === null ||
+      endMs <= startMs ||
+      job.tick_rate === null ||
+      job.tick_rate <= 0
+    ) {
+      throw new RenderError("clip_boundaries_unavailable", false);
+    }
+
+    const demoPath = await demoStorage.verifyStoredDemo(
+      job.user_id,
+      job.demo_storage_id,
+      Number(job.demo_file_size_bytes),
+      job.demo_sha256,
+    );
+    tempDirectory = await videoStorage.createPrivateTempDirectory(
+      config.VIDEO_TEMP_DIR || getDefaultVideoTempRoot(),
+    );
+    const rawPath = resolve(tempDirectory, "capture.mp4");
+    const outputPath = resolve(tempDirectory, "highlight.mp4");
+    await updateRenderProgress(job.id, options.workerId, "capture", 15);
+    await runProcess(
+      config.CS2_CAPTURE_ADAPTER,
+      [],
+      {
+        timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS,
+        signal: options.signal,
+        stdin: JSON.stringify({
+          protocol: "fragscope-cs2-capture-v1",
+          demoPath,
+          startTick,
+          endTick,
+          outputPath: rawPath,
+        }),
+        maxOutputBytes: 64_000,
+      },
+    );
+    const rawInfo = await lstat(rawPath);
+    if (rawInfo.isSymbolicLink() || !rawInfo.isFile() || rawInfo.size <= 0) {
+      throw new RenderError("capture_output_missing", false);
+    }
+
+    await updateRenderProgress(job.id, options.workerId, "encoding", 55);
+    await runProcess(
+      config.FFMPEG_PATH,
+      [
+        "-nostdin", "-y",
+        "-i", rawPath,
+        "-map", "0:v:0",
+        "-map", "0:a?",
+        "-c:v", "libx264",
+        "-preset", "medium",
+        "-crf", "20",
+        "-c:a", "aac",
+        "-movflags", "+faststart",
+        outputPath,
+      ],
+      { timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS, signal: options.signal },
+    );
+
+    await updateRenderProgress(job.id, options.workerId, "validating", 80);
+    const finalInfo = await stat(outputPath);
+    if (finalInfo.size <= 0 || finalInfo.size > config.VIDEO_MAX_FILE_SIZE_BYTES) {
+      throw new RenderError("video_size_limit_exceeded", false);
+    }
+    const metadata = await probeVideo(
+      outputPath,
+      endMs - startMs,
+      options.signal,
+    );
+    stored = await videoStorage.storeValidatedFile(
+      job.user_id,
+      outputPath,
+      config.VIDEO_MAX_FILE_SIZE_BYTES,
+    );
+    const thumbnailPath = resolve(tempDirectory, "thumbnail.jpg");
+    await runProcess(
+      config.FFMPEG_PATH,
+      [
+        "-nostdin", "-y",
+        "-ss", "1",
+        "-i", outputPath,
+        "-frames:v", "1",
+        "-q:v", "2",
+        thumbnailPath,
+      ],
+      { timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS, signal: options.signal },
+    );
+    const thumbnailBytes = await readFile(thumbnailPath);
+    if (
+      thumbnailBytes.length < 3 ||
+      thumbnailBytes[0] !== 0xff ||
+      thumbnailBytes[1] !== 0xd8 ||
+      thumbnailBytes[2] !== 0xff
+    ) {
+      throw new RenderError("thumbnail_validation_failed", false);
+    }
+    thumbnail = await videoStorage.storeThumbnail(
+      job.user_id,
+      thumbnailPath,
+      10 * 1024 * 1024,
+    );
+    await updateRenderProgress(job.id, options.workerId, "publishing", 95);
+    await publishValidatedVideo(job, options.workerId, stored, thumbnail, metadata);
+    stored = null;
+    thumbnail = null;
+  } catch (error) {
+    if (stored) {
+      await videoStorage.delete(job.user_id, stored.storageId).catch(() => undefined);
+    }
+    if (thumbnail) {
+      await videoStorage.deleteThumbnail(job.user_id, thumbnail.storageId)
+        .catch(() => undefined);
+    }
+    await recordRenderFailure(
+      job,
+      options.workerId,
+      error,
+      options.retryBaseSeconds,
+    );
+  } finally {
+    if (tempDirectory) {
+      await rm(tempDirectory, { recursive: true, force: true });
+    }
+  }
+}
+
+async function renewRenderLease(
+  jobId: string,
+  workerId: string,
+  leaseSeconds: number,
+): Promise<boolean> {
+  const result = await pool.query(
+    `UPDATE highlight_render_jobs
+     SET lease_expires_at = NOW() + ($3::int * INTERVAL '1 second'),
+         updated_at = NOW()
+     WHERE id = $1 AND locked_by = $2 AND status = 'processing'`,
+    [jobId, workerId, leaseSeconds],
+  );
+  return result.rowCount === 1;
+}
+
+export async function runVideoRenderWorker(options: {
+  concurrency: number;
+  pollMs: number;
+  leaseSeconds: number;
+  retryBaseSeconds: number;
+  signal: AbortSignal;
+}): Promise<void> {
+  const runSlot = async (slot: number) => {
+    const workerId = `render-${process.pid}-${slot}-${randomUUID()}`;
+    while (!options.signal.aborted) {
+      try {
+        const job = await claimNextRenderJob(workerId, options.leaseSeconds);
+        if (!job) {
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, options.pollMs));
+          continue;
+        }
+        const controller = new AbortController();
+        const heartbeat = setInterval(() => {
+          void renewRenderLease(job.id, workerId, options.leaseSeconds)
+            .then((renewed) => {
+              if (!renewed) controller.abort();
+            })
+            .catch(() => controller.abort());
+        }, Math.max(1_000, Math.floor(options.leaseSeconds * 1_000 / 3)));
+        try {
+          await processRenderJob(job, {
+            workerId,
+            retryBaseSeconds: options.retryBaseSeconds,
+            signal: controller.signal,
+          });
+        } finally {
+          clearInterval(heartbeat);
+        }
+      } catch {
+        if (!options.signal.aborted) {
+          console.error(JSON.stringify({
+            stage: "video_render_worker",
+            code: "render_worker_error",
+          }));
+          await new Promise((resolvePromise) => setTimeout(resolvePromise, options.pollMs));
+        }
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: options.concurrency }, (_, index) => runSlot(index + 1)),
+  );
+}

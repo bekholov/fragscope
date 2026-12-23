@@ -1,1 +1,1 @@
-export type ClipFilter = "All clips" | "Best kills" | "Clutches" | "Aces";
+export type ClipFilter = "all" | "best" | "clutches" | "aces";

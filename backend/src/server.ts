@@ -8,7 +8,13 @@ import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { config } from "./config.js";
 import { pool } from "./db/pool.js";
+import {
+  sensitiveLogPaths,
+  serializeErrorForLog,
+  serializeRequestForLog,
+} from "./logging.js";
 import { registerHealthRoutes } from "./health.js";
+import { registerSecurityHeaders } from "./securityHeaders.js";
 import {
   findOrCreateProviderUser,
   linkProviderAccount,
@@ -19,21 +25,54 @@ import {
   revokeSession,
 } from "./auth/session.js";
 import { validateTelegramInitData } from "./auth/telegram.js";
-import { verifySteamOpenId } from "./auth/steam.js";
-import { SteamApi } from "./providers/steam.js";
-import { FaceitApi } from "./providers/faceit.js";
+import { getMutationSecurityError } from "./auth/requestSecurity.js";
+import { registerProviderAccountRoutes } from "./auth/providerRoutes.js";
+import { registerSteamMatchCredentialRoutes } from "./auth/steamMatchCredentialRoutes.js";
+import {
+  buildSteamAuthorizationUrl,
+  buildSteamReturnTo,
+  verifySteamOpenId,
+} from "./auth/steam.js";
+import { SteamApi, SteamApiError } from "./providers/steam.js";
+import {
+  FaceitApi,
+  isFaceitOwnershipVerified,
+} from "./providers/faceit.js";
 import {
   getDashboardStatistics,
+  getUserProviderId,
   periodSchema,
   syncFaceitStatistics,
 } from "./statistics/service.js";
+import { getSteamCs2Statistics } from "./statistics/steam.js";
+import { getUserHighlightJobs } from "./highlights/service.js";
+import { getPublicDemoStatus } from "./highlights/demoAcquisitions.js";
+import { parseAllowedDemoHosts } from "./highlights/demoUrl.js";
+import { registerDemoRoutes } from "./highlights/demoRoutes.js";
+import { registerHighlightMomentRoutes } from "./highlights/momentRoutes.js";
+import { registerSubscriptionRoutes } from "./highlights/subscriptionRoutes.js";
+import { registerHighlightVideoRoutes } from "./highlights/videoRoutes.js";
+import { registerHighlightRenderRoutes } from "./highlights/renderRoutes.js";
+import { registerTelegramNotificationRoutes } from "./highlights/telegramNotificationRoutes.js";
+import { registerTelegramLinkRoutes } from "./highlights/telegramLinkRoutes.js";
 
 export const app = Fastify({
-  trustProxy: config.TRUST_PROXY === "true",
+  trustProxy: config.TRUST_PROXY,
   logger: {
     level: config.LOG_LEVEL,
+    redact: {
+      paths: sensitiveLogPaths,
+      censor: "[REDACTED]",
+    },
+    serializers: {
+      req: serializeRequestForLog,
+      err: serializeErrorForLog,
+    },
   },
 });
+const faceitDemoAllowedHosts = parseAllowedDemoHosts(
+  config.FACEIT_DEMO_ALLOWED_HOSTS,
+);
 
 await app.register(cookie, {
   secret: config.SESSION_SECRET,
@@ -47,6 +86,8 @@ await app.register(rateLimit, {
   max: 100,
   timeWindow: "1 minute",
 });
+
+registerSecurityHeaders(app, config.NODE_ENV === "production");
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "request failed");
@@ -68,21 +109,14 @@ app.setErrorHandler((error, request, reply) => {
 });
 
 app.addHook("preHandler", async (request, reply) => {
-  if (!["POST", "DELETE", "PUT", "PATCH"].includes(request.method)) return;
-  const origin = request.headers.origin;
-  if (origin && origin !== config.FRONTEND_ORIGIN) {
-    return reply.code(403).send({ error: "Invalid request origin" });
-  }
-  if (request.url === "/api/auth/telegram") return;
-  const csrfHeader = request.headers["x-fragscope-csrf"];
-  const csrfCookie = request.cookies.fragscope_csrf;
-  if (
-    typeof csrfHeader !== "string" ||
-    !csrfCookie ||
-    csrfHeader !== csrfCookie
-  ) {
-    return reply.code(403).send({ error: "Invalid CSRF token" });
-  }
+  const securityError = getMutationSecurityError({
+    method: request.method,
+    url: request.url,
+    origin: request.headers.origin,
+    csrfHeader: request.headers["x-fragscope-csrf"],
+    csrfCookie: request.cookies.fragscope_csrf,
+  }, config.FRONTEND_ORIGIN);
+  if (securityError) return reply.code(403).send({ error: securityError });
 });
 
 registerHealthRoutes(app, pool);
@@ -138,14 +172,23 @@ app.get("/api/faceit/profile/id/:faceitId", async (request, reply) => {
 });
 
 app.get("/api/faceit/matches/:faceitId", async (request, reply) => {
-  if (!config.FACEIT_API_KEY) {
-    return reply.code(503).send({ error: "FACEIT_API_KEY is not configured" });
-  }
-
   const params = z.object({ faceitId: z.string().min(1).max(255) })
     .safeParse(request.params);
   if (!params.success) {
     return reply.code(400).send({ error: "Invalid FACEIT player ID" });
+  }
+
+  const session = await getSession(request);
+  if (!session) return reply.code(401).send({ error: "Authentication required" });
+  const linkedFaceitId = await getUserProviderId(session.userId, "faceit");
+  if (!linkedFaceitId) {
+    return reply.code(409).send({ error: "Verified FACEIT account required" });
+  }
+  if (params.data.faceitId !== linkedFaceitId) {
+    return reply.code(403).send({ error: "FACEIT account does not belong to this user" });
+  }
+  if (!config.FACEIT_API_KEY) {
+    return reply.code(503).send({ error: "FACEIT_API_KEY is not configured" });
   }
 
   const query = z.object({
@@ -166,16 +209,38 @@ app.get("/api/faceit/matches/:faceitId", async (request, reply) => {
 });
 
 app.get("/api/faceit/match/:matchId/:faceitId", async (request, reply) => {
-  if (!config.FACEIT_API_KEY) {
-    return reply.code(503).send({ error: "FACEIT_API_KEY is not configured" });
-  }
-
   const params = z.object({
     matchId: z.string().min(1).max(255),
     faceitId: z.string().min(1).max(255),
   }).safeParse(request.params);
   if (!params.success) {
     return reply.code(400).send({ error: "Invalid FACEIT match parameters" });
+  }
+
+  const session = await getSession(request);
+  if (!session) return reply.code(401).send({ error: "Authentication required" });
+  const linkedFaceitId = await getUserProviderId(session.userId, "faceit");
+  if (!linkedFaceitId) {
+    return reply.code(409).send({ error: "Verified FACEIT account required" });
+  }
+  if (params.data.faceitId !== linkedFaceitId) {
+    return reply.code(403).send({ error: "FACEIT account does not belong to this user" });
+  }
+  const ownedMatch = await pool.query(
+    `SELECT 1
+     FROM matches m
+     JOIN match_players mp ON mp.match_id = m.id
+     WHERE m.provider = 'faceit'
+       AND m.provider_match_id = $1
+       AND mp.provider = 'faceit'
+       AND mp.provider_player_id = $2`,
+    [params.data.matchId, linkedFaceitId],
+  );
+  if (!ownedMatch.rowCount) {
+    return reply.code(404).send({ error: "FACEIT match not found" });
+  }
+  if (!config.FACEIT_API_KEY) {
+    return reply.code(503).send({ error: "FACEIT_API_KEY is not configured" });
   }
 
   try {
@@ -193,6 +258,16 @@ app.get("/api/faceit/maps/:faceitId", async (request, reply) => {
     .safeParse(request.params);
   if (!params.success) {
     return reply.code(400).send({ error: "Invalid FACEIT player ID" });
+  }
+
+  const session = await getSession(request);
+  if (!session) return reply.code(401).send({ error: "Authentication required" });
+  const linkedFaceitId = await getUserProviderId(session.userId, "faceit");
+  if (!linkedFaceitId) {
+    return reply.code(409).send({ error: "Verified FACEIT account required" });
+  }
+  if (params.data.faceitId !== linkedFaceitId) {
+    return reply.code(403).send({ error: "FACEIT account does not belong to this user" });
   }
 
   const result = await pool.query(
@@ -215,9 +290,10 @@ app.get("/api/auth/session", async (request, reply) => {
 
   const result = await pool.query(
     `SELECT u.id, pa.provider, pa.provider_user_id,
-            pa.display_name, pa.avatar_url
+            pa.display_name, pa.avatar_url, pa.verified_at,
+            pa.linkage_status
      FROM users u
-     LEFT JOIN provider_accounts pa ON pa.user_id = u.id
+     JOIN provider_accounts pa ON pa.user_id = u.id
      WHERE u.id = $1`,
     [session.userId],
   );
@@ -304,25 +380,26 @@ app.get("/api/auth/steam/start", async (request, reply) => {
     [state, session?.userId ?? null, config.FRONTEND_ORIGIN],
   );
 
-  const params = new URLSearchParams({
-    "openid.ns": "http://specs.openid.net/auth/2.0",
-    "openid.mode": "checkid_setup",
-    "openid.return_to": `${config.STEAM_RETURN_URL}?state=${encodeURIComponent(state)}`,
-    "openid.realm": config.STEAM_REALM,
-  });
-
   reply.redirect(
-    `https://steamcommunity.com/openid/login?${params.toString()}`,
+    buildSteamAuthorizationUrl(
+      config.STEAM_RETURN_URL,
+      config.STEAM_REALM,
+      state,
+    ),
   );
 });
 
 app.get("/api/auth/steam/callback", async (request, reply) => {
-  const query = request.query as Record<string, string>;
-  const state = query.state;
-  if (!state) return reply.code(400).send({ error: "Missing state" });
+  const callbackUrl = new URL(request.url, config.STEAM_REALM);
+  const stateValues = callbackUrl.searchParams.getAll("state");
+  const state = stateValues.length === 1 ? stateValues[0] : null;
+  if (!state) {
+    request.log.warn({ stage: "state_missing_or_duplicated" }, "Steam callback rejected");
+    return reply.code(400).send({ error: "Missing or invalid state" });
+  }
 
   const authState = await pool.query(
-    `SELECT id, user_id
+    `SELECT id, user_id, return_origin
      FROM auth_states
      WHERE state = $1
        AND expires_at > NOW()
@@ -330,31 +407,45 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
     [state],
   );
   if (!authState.rowCount) {
+    request.log.warn({ stage: "state_invalid_expired_or_consumed" }, "Steam callback rejected");
+    return reply.code(400).send({ error: "Invalid or expired state" });
+  }
+
+  if (authState.rows[0].return_origin !== config.FRONTEND_ORIGIN) {
+    request.log.warn({ stage: "state_return_origin_mismatch" }, "Steam callback rejected");
     return reply.code(400).send({ error: "Invalid or expired state" });
   }
 
   const consumed = await pool.query(
     `UPDATE auth_states
      SET consumed_at = NOW()
-     WHERE id = $1 AND consumed_at IS NULL
+     WHERE id = $1 AND consumed_at IS NULL AND expires_at > NOW()
      RETURNING id`,
     [authState.rows[0].id],
   );
   if (!consumed.rowCount) {
+    request.log.warn({ stage: "state_already_consumed_or_expired" }, "Steam callback rejected");
     return reply.code(400).send({ error: "State has already been used" });
   }
 
-  const callbackParams = new URLSearchParams(query);
-  callbackParams.set("openid.return_to",
-    `${config.STEAM_RETURN_URL}?state=${encodeURIComponent(state)}`);
+  const assertion = new URLSearchParams();
+  for (const [key, value] of callbackUrl.searchParams) {
+    if (key.startsWith("openid.")) assertion.append(key, value);
+  }
 
-  const steamId = await verifySteamOpenId(
-    callbackParams,
+  const verification = await verifySteamOpenId(
+    assertion,
+    buildSteamReturnTo(config.STEAM_RETURN_URL, state),
     config.STEAM_REALM,
   );
-  if (!steamId) {
+  if (!verification.steamId) {
+    request.log.warn(
+      { stage: verification.failureStage },
+      "Steam OpenID assertion rejected",
+    );
     return reply.code(401).send({ error: "Steam authentication failed" });
   }
+  const steamId = verification.steamId;
 
   let profile = null;
   if (config.STEAM_API_KEY) {
@@ -379,14 +470,18 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
           JSON.stringify(profile.raw),
         ],
       );
-    } catch (error) {
-      request.log.warn({ err: error }, "Steam profile lookup unavailable");
+    } catch {
+      request.log.warn(
+        { stage: "steam_profile_lookup_unavailable" },
+        "Steam profile lookup unavailable",
+      );
     }
   }
 
   const targetUserId = authState.rows[0].user_id as string | null;
   let userId: string;
 
+  request.log.info({ stage: "openid_verified" }, "Steam callback validation passed");
   if (targetUserId) {
     const result = await linkProviderAccount(
       targetUserId,
@@ -416,9 +511,15 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
     "UPDATE auth_states SET consumed_at = NOW() WHERE id = $1",
     [authState.rows[0].id],
   );
-  await createSession(reply, userId, request);
+  try {
+    await createSession(reply, userId, request);
+  } catch (error) {
+    request.log.error({ stage: "session_creation_failed" }, "Steam callback could not create a session");
+    throw error;
+  }
 
-  reply.redirect(config.FRONTEND_ORIGIN);
+  request.log.info({ stage: "session_created" }, "Steam authentication completed");
+  reply.redirect(`${config.FRONTEND_ORIGIN.replace(/\/$/, "")}/#dashboard`);
 });
 
 app.post("/api/accounts/faceit/connect", async (request, reply) => {
@@ -436,22 +537,32 @@ app.post("/api/accounts/faceit/connect", async (request, reply) => {
 
   const faceit = new FaceitApi(config.FACEIT_API_KEY);
   const profile = await faceit.getPlayerByNickname(parsed.data.nickname);
+  const steamAccount = await pool.query(
+    `SELECT provider_user_id
+     FROM provider_accounts
+     WHERE user_id = $1 AND provider = 'steam'`,
+    [session.userId],
+  );
+  const linkedSteamId = steamAccount.rowCount
+    ? String(steamAccount.rows[0].provider_user_id)
+    : null;
 
-  let linkageStatus = "unverified";
-  let verifiedAt: string | null = null;
-  if (profile.steamId) {
-    const steamAccount = await pool.query(
-      `SELECT provider_user_id
-       FROM provider_accounts
-       WHERE user_id = $1 AND provider = 'steam'
-         AND provider_user_id = $2`,
-      [session.userId, profile.steamId],
-    );
-    if (steamAccount.rowCount) {
-      linkageStatus = "verified";
-      verifiedAt = new Date().toISOString();
-    }
+  if (!linkedSteamId) {
+    return reply.code(409).send({
+      error: "Link your Steam account before linking FACEIT",
+      code: "STEAM_ACCOUNT_REQUIRED",
+    });
   }
+
+  if (!isFaceitOwnershipVerified(profile, linkedSteamId)) {
+    return reply.code(409).send({
+      error: "FACEIT ownership could not be verified from the linked Steam account",
+      code: "FACEIT_OWNERSHIP_NOT_VERIFIED",
+    });
+  }
+
+  const linkageStatus = "verified";
+  const verifiedAt = new Date().toISOString();
 
   await pool.query(
     `INSERT INTO provider_accounts
@@ -504,43 +615,15 @@ app.post("/api/accounts/faceit/connect", async (request, reply) => {
     ],
   );
 
-  return reply.send({ linked: true, faceitId: profile.faceitId });
+  return reply.send({
+    linked: true,
+    linkageStatus,
+    faceitId: profile.faceitId,
+  });
 });
 
-app.delete("/api/accounts/:provider", async (request, reply) => {
-  const session = await getSession(request);
-  if (!session) return reply.code(401).send({ error: "Authentication required" });
-
-  const paramsSchema = z.object({
-    provider: z.enum(["telegram", "steam", "faceit"]),
-  });
-  const parsed = paramsSchema.safeParse(request.params);
-  if (!parsed.success) {
-    return reply.code(400).send({ error: "Invalid provider" });
-  }
-
-  const remaining = await pool.query(
-    `SELECT COUNT(*)::int AS count
-     FROM provider_accounts
-     WHERE user_id = $1`,
-    [session.userId],
-  );
-  if (remaining.rows[0].count <= 1) {
-    return reply.code(409).send({
-      error: "Cannot unlink the final authentication provider",
-    });
-  }
-
-  const deleted = await pool.query(
-    `DELETE FROM provider_accounts
-     WHERE user_id = $1 AND provider = $2`,
-    [session.userId, parsed.data.provider],
-  );
-  if (!deleted.rowCount) {
-    return reply.code(404).send({ error: "Provider account is not linked" });
-  }
-
-  return reply.send({ unlinked: true });
+registerProviderAccountRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
 });
 
 app.post("/api/auth/logout", async (request, reply) => {
@@ -580,6 +663,43 @@ app.get("/api/player/dashboard", async (request, reply) => {
   return reply.send(dashboard);
 });
 
+app.get("/api/player/steam/statistics", async (request, reply) => {
+  const session = await getSession(request);
+  if (!session) {
+    return reply.code(401).send({ error: "Authentication required" });
+  }
+
+  try {
+    return reply.send(
+      await getSteamCs2Statistics(session.userId),
+    );
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "STEAM_API_KEY is not configured"
+    ) {
+      return reply.code(503).send({
+        error: "STEAM_API_KEY is not configured",
+        code: "STEAM_API_KEY_NOT_CONFIGURED",
+      });
+    }
+    if (error instanceof SteamApiError && error.status === 429) {
+      return reply.code(503).send({
+        error: "Steam API rate limit reached",
+        code: "STEAM_RATE_LIMITED",
+      });
+    }
+    request.log.warn(
+      { stage: "steam_cs2_statistics_unavailable" },
+      "Steam CS2 statistics request failed",
+    );
+    return reply.code(502).send({
+      error: "Steam CS2 statistics are unavailable",
+      code: "STEAM_STATISTICS_UNAVAILABLE",
+    });
+  }
+});
+
 app.get("/api/player/matches", async (request, reply) => {
   const session = await getSession(request);
   if (!session) return reply.code(401).send({ error: "Authentication required" });
@@ -587,7 +707,9 @@ app.get("/api/player/matches", async (request, reply) => {
   const account = await pool.query(
     `SELECT provider_user_id
      FROM provider_accounts
-     WHERE user_id = $1 AND provider = 'faceit'`,
+     WHERE user_id = $1
+       AND provider = 'faceit'
+       AND linkage_status = 'verified'`,
     [session.userId],
   );
   if (!account.rowCount) {
@@ -599,18 +721,84 @@ app.get("/api/player/matches", async (request, reply) => {
     100,
   );
   const result = await pool.query(
-    `SELECT m.provider_match_id, m.map, m.status, m.started_at,
-            m.finished_at, m.result, m.score,
+    `SELECT m.provider_match_id, COALESCE(mp.map, m.map) AS map,
+            m.status, m.started_at, m.finished_at, mp.result, m.score,
+            m.demo_status,
+            m.demo_urls AS internal_demo_urls,
+            acquisition.status AS demo_acquisition_status,
             mp.kills, mp.deaths, mp.assists, mp.headshots,
-            mp.headshot_percentage, mp.kd_ratio
+            mp.headshot_percentage, mp.kd_ratio, mp.won
      FROM matches m
      JOIN match_players mp ON mp.match_id = m.id
+     LEFT JOIN faceit_demo_acquisitions acquisition
+       ON acquisition.match_id = m.id
+      AND acquisition.user_id = $3
      WHERE mp.provider = 'faceit' AND mp.provider_player_id = $1
      ORDER BY m.finished_at DESC NULLS LAST
      LIMIT $2`,
-    [account.rows[0].provider_user_id, limit],
+    [account.rows[0].provider_user_id, limit, session.userId],
   );
-  return reply.send({ matches: result.rows });
+  const matches = result.rows.map((row) => {
+    const {
+      internal_demo_urls: demoUrls,
+      demo_acquisition_status: acquisitionStatus,
+      ...match
+    } = row;
+    return {
+      ...match,
+      demo_acquisition_status: getPublicDemoStatus(
+        acquisitionStatus ?? null,
+        demoUrls,
+        faceitDemoAllowedHosts,
+      ),
+    };
+  });
+  return reply.send({ matches });
+});
+
+registerDemoRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+  allowedHosts: faceitDemoAllowedHosts,
+  maxAttempts: config.DEMO_JOB_MAX_ATTEMPTS,
+});
+
+app.get("/api/player/highlights/jobs", async (request, reply) => {
+  const session = await getSession(request);
+  if (!session) {
+    return reply.code(401).send({ error: "Authentication required" });
+  }
+
+  return reply.send({
+    jobs: await getUserHighlightJobs(session.userId),
+  });
+});
+
+registerHighlightMomentRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerSubscriptionRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerHighlightVideoRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerHighlightRenderRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerTelegramNotificationRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerTelegramLinkRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerSteamMatchCredentialRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
 });
 
 app.post("/api/player/sync", async (request, reply) => {
@@ -646,25 +834,78 @@ if (isMainModule) {
   await app.listen({ host: config.HOST, port: config.PORT });
 }
 
-if (isMainModule && config.FACEIT_API_KEY) {
-  const synchronizationInterval = setInterval(async () => {
-    const dueUsers = await pool.query(
-      `SELECT pa.user_id
-       FROM provider_accounts pa
-       LEFT JOIN provider_sync_state pss
-         ON pss.user_id = pa.user_id AND pss.provider = 'faceit'
-       WHERE pa.provider = 'faceit'
-         AND (pss.next_sync_at IS NULL OR pss.next_sync_at <= NOW())
-       LIMIT 50`,
-    );
+const scheduledSyncRuns = new Set<Promise<void>>();
+let synchronizationInterval: NodeJS.Timeout | null = null;
+let shutdownPromise: Promise<void> | null = null;
 
-    for (const row of dueUsers.rows) {
-      try {
-        await syncFaceitStatistics(String(row.user_id), "30d");
-      } catch (error) {
-        app.log.warn({ err: error, userId: row.user_id }, "scheduled synchronization failed");
-      }
+async function synchronizeDueUsers(): Promise<void> {
+  const dueUsers = await pool.query(
+    `SELECT pa.user_id
+     FROM provider_accounts pa
+     LEFT JOIN provider_sync_state pss
+       ON pss.user_id = pa.user_id AND pss.provider = 'faceit'
+     WHERE pa.provider = 'faceit'
+       AND pa.linkage_status = 'verified'
+       AND (pss.next_sync_at IS NULL OR pss.next_sync_at <= NOW())
+     LIMIT 50`,
+  );
+
+  for (const row of dueUsers.rows) {
+    try {
+      await syncFaceitStatistics(String(row.user_id), "30d");
+    } catch (error) {
+      app.log.warn(
+        { err: error, userId: row.user_id },
+        "scheduled synchronization failed",
+      );
     }
+  }
+}
+
+function scheduleFaceitSynchronization(): void {
+  if (scheduledSyncRuns.size > 0) return;
+  const run = synchronizeDueUsers().catch((error: unknown) => {
+    app.log.warn(
+      { err: error },
+      "scheduled synchronization scan failed",
+    );
+  });
+  scheduledSyncRuns.add(run);
+  void run.finally(() => scheduledSyncRuns.delete(run));
+}
+
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
+  if (shutdownPromise) return shutdownPromise;
+  shutdownPromise = (async () => {
+    if (synchronizationInterval) clearInterval(synchronizationInterval);
+    app.log.info({ signal }, "server shutdown started");
+    try {
+      await Promise.all([
+        app.close(),
+        ...scheduledSyncRuns,
+      ]);
+    } finally {
+      await pool.end();
+    }
+    app.log.info({ signal }, "server shutdown completed");
+  })();
+  return shutdownPromise;
+}
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  if (isMainModule) {
+    process.once(signal, () => {
+      void shutdown(signal).catch((error: unknown) => {
+        app.log.error({ err: error, signal }, "server shutdown failed");
+        process.exitCode = 1;
+      });
+    });
+  }
+}
+
+if (isMainModule && config.FACEIT_API_KEY) {
+  synchronizationInterval = setInterval(() => {
+    scheduleFaceitSynchronization();
   }, 15 * 60 * 1000);
   synchronizationInterval.unref();
 }

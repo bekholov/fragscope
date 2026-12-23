@@ -3,18 +3,24 @@ import type { NavigationId, NavigationItem } from "../../types/navigation";
 type SidebarProps = {
   menu: NavigationItem[];
   active: NavigationId;
+  sectionLabel: string;
   onNavigate: (id: NavigationId) => void;
 };
 
-function Sidebar({ menu, active, onNavigate }: SidebarProps) {
+function Sidebar({ menu, active, sectionLabel, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
-      <div className="brand">
+      <button
+        type="button"
+        className="brand"
+        onClick={() => onNavigate("home")}
+        aria-label="FRAGSCOPE dashboard"
+      >
         <span className="brand-icon">F</span>
-        <span>FRAG<span>SCOPE</span></span>
-      </div>
+        <span className="brand-wordmark">FRAG<span>SCOPE</span></span>
+      </button>
 
-      <div className="menu-label">MENU</div>
+      <div className="menu-label">{sectionLabel}</div>
 
       <nav>
         {menu.map((item) => (
@@ -22,20 +28,20 @@ function Sidebar({ menu, active, onNavigate }: SidebarProps) {
             key={item.id}
             className={`nav-item ${active === item.id ? "active" : ""}`}
             onClick={() => onNavigate(item.id)}
+            aria-current={active === item.id ? "page" : undefined}
           >
-            <span className="nav-icon">{item.icon}</span>
-            {item.label}
+            <item.icon className="nav-icon" size={18} strokeWidth={1.8} />
+            <span className="nav-label">{item.label}</span>
           </button>
         ))}
       </nav>
 
       <div className="sidebar-bottom">
-        <div className="pro-card">
-          <span className="pro-label">FRAGSCOPE PRO</span>
-          <p>Unlock your full potential.</p>
-          <button>Explore PRO ↗</button>
+        <div className="sidebar-product-note">
+          <span className="sidebar-product-dot" />
+          <span>CS2 ANALYTICS</span>
         </div>
-        <div className="sidebar-version">VERSION 0.1.0</div>
+        <div className="sidebar-version">FRAGSCOPE</div>
       </div>
     </aside>
   );

@@ -1,7 +1,9 @@
-export type NavigationId = "home" | "clips" | "league" | "profile";
+import type { LucideIcon } from "lucide-react";
+
+export type NavigationId = "home" | "matches" | "clips" | "league" | "profile";
 
 export type NavigationItem = {
   id: NavigationId;
-  icon: string;
+  icon: LucideIcon;
   label: string;
 };

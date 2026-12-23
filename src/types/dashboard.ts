@@ -1,9 +1,10 @@
+import type { LucideIcon } from "lucide-react";
+
 export type StatCardProps = {
   label: string;
-  symbol: string;
   value: string;
-  change: string;
-  changeClassName: "positive" | "muted";
+  detail: string;
+  icon: LucideIcon;
 };
 
 export type Highlight = {

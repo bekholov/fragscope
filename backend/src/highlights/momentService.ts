@@ -1,0 +1,153 @@
+import { pool } from "../db/pool.js";
+
+export type HighlightProcessingStatus =
+  | "queued"
+  | "processing"
+  | "completed"
+  | "failed"
+  | "blocked"
+  | "cancelled";
+
+export type FaceitDemoMoment = {
+  moment_id: string;
+  provider_match_id: string;
+  match_date: string | null;
+  map_name: string | null;
+  moment_type: string;
+  weapon: string | null;
+  kill_count: number;
+  headshot_count: number;
+  round_number: number;
+  tick: number;
+  timestamp_ms: number | null;
+  detection_status: "detected";
+  player_name: string | null;
+  score: number | null;
+  score_factors: Record<string, { value: number; weight: number; points: number }> | null;
+  render_status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
+  render_job_id: string | null;
+  render_error_code: string | null;
+};
+
+export type FaceitDemoProcessing = {
+  provider_match_id: string;
+  status: HighlightProcessingStatus;
+  stage: string;
+  progress: number;
+  error_code: string | null;
+  map_name: string | null;
+  round_count: number | null;
+  parsed_at: string | null;
+};
+
+export async function listUserFaceitDemoMoments(userId: string): Promise<{
+  processing: FaceitDemoProcessing[];
+  moments: FaceitDemoMoment[];
+}> {
+  const result = await pool.query(
+    `SELECT moment.id AS moment_id, m.finished_at AS match_date,
+            h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
+            parsed.map_name, parsed.round_count, parsed.parsed_at,
+            moment.moment_type, moment.weapon, moment.kill_count,
+            moment.headshot_count, moment.round_number, moment.tick,
+            moment.timestamp_ms, moment.detection_status, player.player_name,
+            score.score, score.factors AS score_factors,
+            render_job.id AS render_job_id,
+            render_job.status AS render_status,
+            render_job.error_code AS render_error_code
+     FROM highlight_jobs h
+     JOIN matches m
+       ON m.id = h.match_id
+      AND m.provider = 'faceit'
+      AND m.provider_match_id = h.provider_match_id
+     JOIN match_players mp
+       ON mp.match_id = m.id
+      AND mp.provider = 'faceit'
+     JOIN provider_accounts pa
+       ON pa.user_id = h.user_id
+      AND pa.provider = 'faceit'
+      AND pa.provider_user_id = mp.provider_player_id
+      AND pa.linkage_status = 'verified'
+     LEFT JOIN faceit_demo_parses parsed
+       ON parsed.highlight_job_id = h.id
+      AND parsed.user_id = h.user_id
+     LEFT JOIN faceit_demo_moments moment
+       ON moment.parse_id = parsed.id
+     LEFT JOIN faceit_demo_players player
+       ON player.parse_id = parsed.id
+      AND player.steam_id = moment.player_steam_id
+     LEFT JOIN LATERAL (
+       SELECT moment_score.score, moment_score.factors
+       FROM faceit_demo_moment_scores moment_score
+       WHERE moment_score.moment_id = moment.id
+         AND moment_score.user_id = h.user_id
+       ORDER BY moment_score.created_at DESC
+       LIMIT 1
+     ) score ON TRUE
+     LEFT JOIN highlight_render_jobs render_job
+       ON render_job.moment_id = moment.id
+      AND render_job.user_id = h.user_id
+     WHERE h.user_id = $1
+       AND h.source_provider = 'faceit'
+     ORDER BY h.created_at DESC,      moment.timestamp_ms ASC NULLS LAST`,
+    [userId],
+  );
+
+  const processing = new Map<string, FaceitDemoProcessing>();
+  const moments: FaceitDemoMoment[] = [];
+  for (const row of result.rows) {
+    const providerMatchId = String(row.provider_match_id);
+    if (!processing.has(providerMatchId)) {
+      processing.set(providerMatchId, {
+        provider_match_id: providerMatchId,
+        status: row.status as HighlightProcessingStatus,
+        stage: String(row.stage),
+        progress: Number(row.progress),
+        error_code: typeof row.error_code === "string" ? row.error_code : null,
+        map_name: typeof row.map_name === "string" ? row.map_name : null,
+        round_count: row.round_count === null ? null : Number(row.round_count),
+        parsed_at: row.parsed_at instanceof Date
+          ? row.parsed_at.toISOString()
+          : typeof row.parsed_at === "string"
+            ? row.parsed_at
+            : null,
+      });
+    }
+
+    if (typeof row.moment_type !== "string") continue;
+    moments.push({
+      moment_id: typeof row.moment_id === "string" ? row.moment_id : String(row.moment_id),
+      provider_match_id: providerMatchId,
+      match_date: row.match_date instanceof Date
+        ? row.match_date.toISOString()
+        : typeof row.match_date === "string"
+          ? row.match_date
+          : null,
+      map_name: typeof row.map_name === "string" ? row.map_name : null,
+      moment_type: row.moment_type,
+      weapon: typeof row.weapon === "string" ? row.weapon : null,
+      kill_count: Number(row.kill_count),
+      headshot_count: Number(row.headshot_count),
+      round_number: Number(row.round_number),
+      tick: Number(row.tick),
+      timestamp_ms: row.timestamp_ms === null ? null : Number(row.timestamp_ms),
+      detection_status: "detected",
+      player_name: typeof row.player_name === "string" ? row.player_name : null,
+      score: row.score === null || row.score === undefined ? null : Number(row.score),
+      score_factors: row.score_factors && typeof row.score_factors === "object"
+        ? row.score_factors as FaceitDemoMoment["score_factors"]
+        : null,
+      render_status: row.render_status && typeof row.render_status === "string"
+        ? row.render_status as FaceitDemoMoment["render_status"]
+        : null,
+      render_job_id: typeof row.render_job_id === "string"
+        ? row.render_job_id
+        : null,
+      render_error_code: typeof row.render_error_code === "string"
+        ? row.render_error_code
+        : null,
+    });
+  }
+
+  return { processing: [...processing.values()], moments };
+}

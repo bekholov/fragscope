@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   getDashboardStatistics,
+  getPlayerMatches,
   syncStatistics,
   type DashboardStatistics,
 } from "./api";
@@ -18,6 +19,7 @@ export function useStatistics(enabled: boolean) {
   );
   const [data, setData] = useState<DashboardStatistics | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
 
   const load = async () => {
     if (!enabled) {
@@ -28,7 +30,13 @@ export function useStatistics(enabled: boolean) {
     setError(null);
     try {
       const next = await getDashboardStatistics("30d");
-      setData(next);
+      let matches = next.matches;
+      try {
+        matches = await getPlayerMatches(20);
+      } catch {
+        // The dashboard response already contains the persisted recent history.
+      }
+      setData({ ...next, matches });
       setStatus(next.faceit || next.steam ? "ready" : "empty");
     } catch (loadError) {
       if (
@@ -55,7 +63,14 @@ export function useStatistics(enabled: boolean) {
       try {
         const next = await getDashboardStatistics("30d");
         if (cancelled) return;
-        setData(next);
+        let matches = next.matches;
+        try {
+          matches = await getPlayerMatches(20);
+        } catch {
+          // The dashboard response already contains the persisted recent history.
+        }
+        if (cancelled) return;
+        setData({ ...next, matches });
         setStatus(next.faceit || next.steam ? "ready" : "empty");
       } catch (loadError) {
         if (cancelled) return;
@@ -82,6 +97,8 @@ export function useStatistics(enabled: boolean) {
   }, [enabled]);
 
   const sync = async () => {
+    setSyncing(true);
+    setError(null);
     try {
       await syncStatistics("30d");
       await load();
@@ -92,8 +109,10 @@ export function useStatistics(enabled: boolean) {
           ? syncError.message
           : "STATISTICS_SYNC_FAILED",
       );
+    } finally {
+      setSyncing(false);
     }
   };
 
-  return { status, data, error, reload: load, sync };
+  return { status, data, error, syncing, reload: load, sync };
 }

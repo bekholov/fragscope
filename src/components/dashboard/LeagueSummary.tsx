@@ -1,22 +1,46 @@
 import type { Translations } from "../../i18n/types";
+import { ArrowRight, Trophy } from "lucide-react";
+import type { DashboardStatistics } from "../../statistics/api";
 
 type LeagueSummaryProps = {
   t: Translations;
+  faceit: DashboardStatistics["faceit"];
+  onNavigate: () => void;
 };
 
-function LeagueSummary({ t }: LeagueSummaryProps) {
+function LeagueSummary({ t, faceit, onNavigate }: LeagueSummaryProps) {
   return (
-    <div className="league-card">
-      <div className="eyebrow">COMPETE & WIN</div>
-      <h2>{t.leagueTitle}</h2>
-      <div className="league-trophy">♛</div>
-      <strong>BRONZE LEAGUE</strong>
-      <p>{t.rank}: #24</p>
-      <div className="progress">
-        <div />
+    <section className="league-status-card">
+      <div className="section-heading">
+        <div>
+          <div className="eyebrow">FRAGSCOPE</div>
+          <h2>{t.leagueTitle}</h2>
+        </div>
+        <Trophy size={20} aria-hidden="true" />
       </div>
-      <small>650 / 1000 XP</small>
-    </div>
+      {faceit ? (
+        <div className="league-rank-summary">
+          <div>
+            <span>{t.faceitLevel}</span>
+            <strong>{faceit.level ?? "—"}</strong>
+          </div>
+          <div>
+            <span>{t.elo}</span>
+            <strong>{faceit.elo?.toLocaleString() ?? "—"}</strong>
+          </div>
+        </div>
+      ) : (
+        <p className="muted">{t.faceitLinkRequiredDescription}</p>
+      )}
+      <p className="league-status-note">{t.leagueStatusUnavailable}</p>
+      <button
+        type="button"
+        className="text-button section-link"
+        onClick={onNavigate}
+      >
+        {t.league}<ArrowRight size={14} />
+      </button>
+    </section>
   );
 }
 

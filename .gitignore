@@ -13,6 +13,7 @@ dist-ssr
 *.local
 backend/.env
 backend/node_modules
+backend/var/private/
 .env
 *.env
 !.env.example

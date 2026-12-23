@@ -1,0 +1,265 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { detectDemoMoments } from "../src/highlights/eventDetection.js";
+import type {
+  ParsedDemo,
+  ParsedKillEvent,
+} from "../src/highlights/demoEventModel.js";
+
+const killer = "76561198000000001";
+const enemyIds = [
+  "76561198000000002",
+  "76561198000000003",
+  "76561198000000004",
+  "76561198000000005",
+  "76561198000000006",
+];
+
+function kill(
+  eventIndex: number,
+  victimIndex: number,
+  values: Partial<ParsedKillEvent> = {},
+): ParsedKillEvent {
+  const tick = 1000 + eventIndex * 64;
+  return {
+    eventIndex,
+    roundNumber: 1,
+    tick,
+    timestampMs: eventIndex * 1000,
+    killerSteamId: killer,
+    killerName: "Player",
+    victimSteamId: enemyIds[victimIndex],
+    victimName: `Enemy ${victimIndex}`,
+    assisterSteamId: null,
+    killerTeam: "CT",
+    victimTeam: "TERRORIST",
+    weapon: "M4A1-S",
+    isHeadshot: false,
+    ...values,
+  };
+}
+
+function demo(kills: ParsedKillEvent[]): ParsedDemo {
+  return {
+    mapName: "de_mirage",
+    tickRate: 64,
+    matchStartTick: 0,
+    totalTicks: 10_000,
+    players: [],
+    rounds: [{ roundNumber: 1, startTick: 100, endTick: 10_000, winnerTeam: "CT" }],
+    kills,
+    aliveSnapshots: [],
+  };
+}
+
+test("detects double, triple and quad kills within a round window", () => {
+  const moments = detectDemoMoments(demo([
+    kill(1, 0),
+    kill(2, 1),
+    kill(3, 2),
+    kill(4, 3),
+  ]));
+
+  assert.deepEqual(
+    moments.map((moment) => moment.momentType),
+    ["double_kill", "triple_kill", "quad_kill"],
+  );
+});
+
+test("detects an ace only from five distinct enemy victims", () => {
+  const repeatedVictim = kill(2, 0);
+  const moments = detectDemoMoments(demo([
+    kill(1, 0),
+    repeatedVictim,
+    kill(3, 1),
+    kill(4, 2),
+    kill(5, 3),
+    kill(6, 4),
+  ]));
+
+  assert.equal(moments.filter((moment) => moment.momentType === "ace").length, 1);
+  assert.equal(
+    moments.find((moment) => moment.momentType === "ace")?.killCount,
+    5,
+  );
+});
+
+test("detects one three-kill headshot streak and resets on a body kill", () => {
+  const moments = detectDemoMoments(demo([
+    kill(1, 0, { isHeadshot: true }),
+    kill(2, 1, { isHeadshot: true }),
+    kill(3, 2, { isHeadshot: true }),
+    kill(4, 3, { isHeadshot: true }),
+    kill(5, 4, { isHeadshot: false }),
+  ]));
+  const streaks = moments.filter((moment) => moment.momentType === "headshot_streak");
+
+  assert.equal(streaks.length, 1);
+  assert.equal(streaks[0].headshotCount, 3);
+  assert.equal(streaks[0].tick, 1000 + 3 * 64);
+});
+
+test("detects AWP and AK-47 multi-kills separately", () => {
+  const moments = detectDemoMoments(demo([
+    kill(1, 0, { weapon: "awp" }),
+    kill(2, 1, { weapon: "AWP" }),
+    kill(3, 2, { weapon: "weapon_ak47" }),
+    kill(4, 3, { weapon: "AK-47" }),
+  ]));
+
+  assert.ok(moments.some((moment) => moment.momentType === "awp_multi_kill"));
+  assert.ok(moments.some((moment) => moment.momentType === "ak47_multi_kill"));
+});
+
+test("clutch detection requires complete alive snapshots and a round winner", () => {
+  const survivors = [
+    { steamId: killer, name: "Player", team: "CT" as const, isAlive: true },
+    ...enemyIds.slice(0, 2).map((steamId, index) => ({
+      steamId,
+      name: `Enemy ${index}`,
+      team: "TERRORIST" as const,
+      isAlive: true,
+    })),
+    ...enemyIds.slice(2).map((steamId, index) => ({
+      steamId,
+      name: `Dead ${index}`,
+      team: "TERRORIST" as const,
+      isAlive: false,
+    })),
+    {
+      steamId: "76561198000000007",
+      name: "Dead teammate",
+      team: "CT" as const,
+      isAlive: false,
+    },
+    {
+      steamId: "76561198000000008",
+      name: "Dead teammate",
+      team: "CT" as const,
+      isAlive: false,
+    },
+    {
+      steamId: "76561198000000009",
+      name: "Dead teammate",
+      team: "CT" as const,
+      isAlive: false,
+    },
+  ];
+  const fixture = demo([]);
+  fixture.aliveSnapshots = [
+    { roundNumber: 1, tick: 2000, complete: true, players: survivors },
+    { roundNumber: 1, tick: 2100, complete: true, players: survivors },
+  ];
+
+  const moments = detectDemoMoments(fixture);
+  assert.equal(moments.length, 1);
+  assert.equal(moments[0].momentType, "clutch_1v2");
+
+  fixture.aliveSnapshots[0].complete = false;
+  fixture.rounds[0].winnerTeam = null;
+  assert.equal(detectDemoMoments(fixture).length, 0);
+});
+
+test("a clutch spans from the first solo tick to the round win with all its kills", () => {
+  const player = (steamId: string, team: "CT" | "TERRORIST", isAlive: boolean) =>
+    ({ steamId, name: null, team, isAlive });
+  const snapshot = (tick: number, enemiesAlive: number) => ({
+    roundNumber: 1,
+    tick,
+    complete: true,
+    players: [
+      player(killer, "CT", true),
+      ...enemyIds.map((id, index) => player(id, "TERRORIST", index < enemiesAlive)),
+    ],
+  });
+  const fixture = demo([
+    kill(1, 2, { tick: 2000 }),
+    kill(2, 1, { tick: 4000, timestampMs: 40_000 }),
+    kill(3, 0, { tick: 9000, timestampMs: 90_000 }),
+  ]);
+  fixture.aliveSnapshots = [snapshot(2000, 2), snapshot(4000, 1), snapshot(9000, 0)];
+
+  const clutch = detectDemoMoments(fixture)
+    .find((moment) => moment.momentType === "clutch_1v2");
+  assert.equal(clutch?.killCount, 2);
+  assert.equal(clutch?.tick, 9000);
+  assert.equal(clutch?.startTick, 2000);
+  assert.equal(clutch?.endTick, 10_000);
+});
+
+test("clutch detection supports verified 1v1 through 1v5 round wins", () => {
+  for (let opponents = 1; opponents <= 5; opponents += 1) {
+    const players = [
+      { steamId: killer, name: "Player", team: "CT" as const, isAlive: true },
+      ...Array.from({ length: 4 }, (_, index) => ({
+        steamId: `7656119800000001${index}`,
+        name: `Dead CT ${index}`,
+        team: "CT" as const,
+        isAlive: false,
+      })),
+      ...enemyIds.map((steamId, index) => ({
+        steamId,
+        name: `Enemy ${index}`,
+        team: "TERRORIST" as const,
+        isAlive: index < opponents,
+      })),
+    ];
+    const fixture = demo([]);
+    fixture.aliveSnapshots = [{
+      roundNumber: 1,
+      tick: 2000,
+      complete: true,
+      players,
+    }];
+
+    const moments = detectDemoMoments(fixture);
+    assert.deepEqual(
+      moments.map((moment) => moment.momentType),
+      [`clutch_1v${opponents}`],
+    );
+    assert.equal(moments[0].playerSteamId, killer);
+  }
+});
+
+test("round boundaries and duplicate kill rows do not inflate moments", () => {
+  const first = kill(1, 0);
+  const duplicate = { ...first, eventIndex: 2 };
+  const secondRound = kill(3, 1, {
+    roundNumber: 2,
+    tick: 2000,
+    timestampMs: 2000,
+  });
+  const moments = detectDemoMoments(demo([first, duplicate, secondRound]));
+
+  assert.equal(moments.some((moment) => moment.momentType === "double_kill"), false);
+  assert.equal(moments.filter((moment) => moment.momentType === "ace").length, 0);
+
+  const acrossRounds = demo([
+    kill(1, 0),
+    kill(2, 1, {
+      roundNumber: 2,
+      tick: 2000,
+      timestampMs: 2000,
+    }),
+  ]);
+  acrossRounds.rounds.push({
+    roundNumber: 2,
+    startTick: 10_001,
+    endTick: 20_000,
+    winnerTeam: null,
+  });
+  assert.deepEqual(detectDemoMoments(acrossRounds), []);
+});
+
+test("does not invent timed multi-kills when reliable tick-rate timestamps are missing", () => {
+  const fixture = demo([
+    kill(1, 0, { timestampMs: null }),
+    kill(2, 1, { timestampMs: null }),
+  ]);
+  fixture.tickRate = null;
+
+  assert.equal(
+    detectDemoMoments(fixture).some((moment) => moment.momentType === "double_kill"),
+    false,
+  );
+});

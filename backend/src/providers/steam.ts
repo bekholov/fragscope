@@ -6,7 +6,15 @@ const steamPlayerSchema = z.object({
   personaname: z.string().optional(),
   avatarfull: z.string().optional(),
   profileurl: z.string().optional(),
+  communityvisibilitystate: z.number().optional(),
 });
+
+export class SteamApiError extends Error {
+  constructor(readonly status: number) {
+    super(`Steam API returned ${status}`);
+    this.name = "SteamApiError";
+  }
+}
 
 export class SteamApi implements SteamApiService {
   constructor(private readonly apiKey: string | undefined) {}
@@ -22,9 +30,16 @@ export class SteamApi implements SteamApiService {
     url.searchParams.set("key", this.apiKey);
     url.searchParams.set("steamids", steamId);
 
-    const response = await fetch(url);
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10_000);
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: controller.signal });
+    } finally {
+      clearTimeout(timeout);
+    }
     if (!response.ok) {
-      throw new Error(`Steam API returned ${response.status}`);
+      throw new SteamApiError(response.status);
     }
 
     const body = await response.json() as {
@@ -40,6 +55,8 @@ export class SteamApi implements SteamApiService {
       personaName: player.data.personaname ?? null,
       avatarUrl: player.data.avatarfull ?? null,
       profileUrl: player.data.profileurl ?? null,
+      communityVisibilityState:
+        player.data.communityvisibilitystate ?? null,
       raw: player.data,
     };
   }

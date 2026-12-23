@@ -3,7 +3,58 @@ export type SteamProfile = {
   personaName: string | null;
   avatarUrl: string | null;
   profileUrl: string | null;
+  communityVisibilityState: number | null;
   raw: unknown;
+};
+
+export type SteamCs2UnavailableReason =
+  | "private_or_restricted"
+  | "rate_limited"
+  | "temporarily_unavailable"
+  | "not_returned";
+
+export type SteamCs2Statistics = {
+  source: "steam";
+  appId: 730;
+  profile: {
+    personaName: string | null;
+    avatarUrl: string | null;
+    profileUrl: string | null;
+    communityVisibilityState: number | null;
+  };
+  ownership:
+    | {
+        status: "owned";
+        playtimeForeverMinutes: number | null;
+        playtimeTwoWeeksMinutes: number | null;
+      }
+    | {
+        status: "unavailable";
+        reason: SteamCs2UnavailableReason;
+      };
+  playerStats:
+    | {
+        status: "available";
+        stats: Array<{ name: string; value: number | string }>;
+      }
+    | {
+        status: "unavailable";
+        reason: SteamCs2UnavailableReason;
+      };
+  achievements:
+    | {
+        status: "available";
+        items: Array<{
+          name: string;
+          achieved: boolean;
+          unlockTime: number | null;
+        }>;
+      }
+    | {
+        status: "unavailable";
+        reason: SteamCs2UnavailableReason;
+      };
+  fetchedAt: string;
 };
 
 export type FaceitProfile = {
@@ -30,6 +81,10 @@ export type FaceitMatch = {
   result: string | null;
   score: unknown;
   raw: unknown;
+};
+
+export type FaceitMatchDetails = {
+  demoUrls: string[];
 };
 
 export type FaceitPlayerMatchStats = {
@@ -75,6 +130,7 @@ export interface FaceitApiService {
   getPlayerByNickname(nickname: string): Promise<FaceitProfile>;
   getPlayerProfile(faceitId: string): Promise<FaceitProfile>;
   getMatchHistory(faceitId: string, limit?: number): Promise<FaceitMatch[]>;
+  getMatchDetails(matchId: string): Promise<FaceitMatchDetails>;
   getMatchStats(matchId: string, faceitId: string): Promise<FaceitPlayerMatchStats | null>;
   getPlayerStatistics(faceitId: string, period: string): Promise<PlayerStatistics>;
 }

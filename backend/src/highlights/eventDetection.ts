@@ -1,0 +1,268 @@
+import type {
+  DemoTeam,
+  DetectedMoment,
+  DetectedMomentType,
+  ParsedDemo,
+  ParsedKillEvent,
+} from "./demoEventModel.js";
+
+const multiKillWindowMs = 5_000;
+const headshotStreakSize = 3;
+
+function isEnemyKill(kill: ParsedKillEvent): boolean {
+  return Boolean(
+    kill.killerSteamId &&
+    kill.victimSteamId &&
+    kill.killerSteamId !== kill.victimSteamId &&
+    kill.killerTeam &&
+    kill.victimTeam &&
+    kill.killerTeam !== kill.victimTeam,
+  );
+}
+
+function canonicalWeapon(weapon: string | null): "awp" | "ak47" | null {
+  const normalized = weapon?.toLowerCase().replace(/[\s_-]/g, "") ?? "";
+  if (normalized === "awp" || normalized === "weaponawp") return "awp";
+  if (normalized === "ak47" || normalized === "weaponak47") return "ak47";
+  return null;
+}
+
+function makeMoment(
+  momentType: DetectedMomentType,
+  roundNumber: number,
+  playerSteamId: string,
+  kills: ParsedKillEvent[],
+): DetectedMoment {
+  const lastKill = kills[kills.length - 1];
+  return {
+    momentKey: `${momentType}:${roundNumber}:${playerSteamId}:${lastKill.tick}`,
+    momentType,
+    roundNumber,
+    playerSteamId,
+    weapon: lastKill.weapon,
+    killCount: kills.length,
+    headshotCount: kills.filter((kill) => kill.isHeadshot === true).length,
+    startTick: kills[0].tick,
+    endTick: lastKill.tick,
+    tick: lastKill.tick,
+    timestampMs: lastKill.timestampMs,
+    evidence: {
+      eventIndices: kills.map((kill) => kill.eventIndex),
+      completeAliveSnapshot: false,
+      opponentsRemaining: null,
+      roundWinner: null,
+      knownHeadshots: kills.filter((kill) => kill.isHeadshot !== null).length,
+      unknownHeadshots: kills.filter((kill) => kill.isHeadshot === null).length,
+    },
+  };
+}
+
+function teamAliveCounts(
+  alivePlayers: ParsedDemo["aliveSnapshots"][number]["players"],
+): Map<DemoTeam, ParsedDemo["aliveSnapshots"][number]["players"]> {
+  const counts = new Map<DemoTeam, ParsedDemo["aliveSnapshots"][number]["players"]>([
+    ["CT", []],
+    ["TERRORIST", []],
+  ]);
+  for (const player of alivePlayers) {
+    if (player.isAlive && player.team && player.steamId) {
+      counts.get(player.team)?.push(player);
+    }
+  }
+  return counts;
+}
+
+export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
+  const detections = new Map<string, DetectedMoment>();
+  const add = (moment: DetectedMoment) => {
+    detections.set(moment.momentKey, moment);
+  };
+
+  const killsByPlayerAndRound = new Map<string, ParsedKillEvent[]>();
+  const seenKills = new Set<string>();
+  for (const kill of demo.kills) {
+    if (kill.roundNumber === null || !kill.killerSteamId || !isEnemyKill(kill)) {
+      continue;
+    }
+    const killKey = [
+      kill.roundNumber,
+      kill.tick,
+      kill.killerSteamId,
+      kill.victimSteamId,
+      kill.weapon?.toLowerCase() ?? "",
+      kill.isHeadshot,
+    ].join(":");
+    if (seenKills.has(killKey)) continue;
+    seenKills.add(killKey);
+    const key = `${kill.roundNumber}:${kill.killerSteamId}`;
+    const group = killsByPlayerAndRound.get(key) ?? [];
+    group.push(kill);
+    killsByPlayerAndRound.set(key, group);
+  }
+
+  for (const [groupKey, unsortedKills] of killsByPlayerAndRound) {
+    const [roundText, playerSteamId] = groupKey.split(":");
+    const roundNumber = Number(roundText);
+    const kills = [...unsortedKills].sort(
+      (left, right) => left.tick - right.tick || left.eventIndex - right.eventIndex,
+    );
+
+    if (kills.every((kill) => kill.timestampMs !== null)) {
+      let windowStart = 0;
+      for (let index = 0; index < kills.length; index += 1) {
+        while (
+          windowStart < index &&
+          kills[index].timestampMs! - kills[windowStart].timestampMs! >
+            multiKillWindowMs
+        ) {
+          windowStart += 1;
+        }
+
+        const recentKills = kills.slice(windowStart, index + 1);
+        if (recentKills.length === 2) {
+          add(makeMoment("double_kill", roundNumber, playerSteamId, recentKills));
+        } else if (recentKills.length === 3) {
+          add(makeMoment("triple_kill", roundNumber, playerSteamId, recentKills));
+        } else if (recentKills.length === 4) {
+          add(makeMoment("quad_kill", roundNumber, playerSteamId, recentKills));
+        }
+
+        const weapon = canonicalWeapon(kills[index].weapon);
+        if (weapon && recentKills.filter((kill) => canonicalWeapon(kill.weapon) === weapon).length === 2) {
+          add(makeMoment(
+            weapon === "awp" ? "awp_multi_kill" : "ak47_multi_kill",
+            roundNumber,
+            playerSteamId,
+            recentKills.filter((kill) => canonicalWeapon(kill.weapon) === weapon),
+          ));
+        }
+      }
+    }
+
+    const victims = new Set<string>();
+    const aceKills: ParsedKillEvent[] = [];
+    for (const kill of kills) {
+      if (victims.has(kill.victimSteamId!)) continue;
+      victims.add(kill.victimSteamId!);
+      aceKills.push(kill);
+      if (victims.size === 5) {
+        add(makeMoment("ace", roundNumber, playerSteamId, aceKills));
+        break;
+      }
+    }
+
+    let headshotRun: ParsedKillEvent[] = [];
+    const addHeadshotStreak = () => {
+      if (headshotRun.length < headshotStreakSize) return;
+      add(makeMoment(
+        "headshot_streak",
+        roundNumber,
+        playerSteamId,
+        headshotRun.slice(0, headshotStreakSize),
+      ));
+    };
+    for (const kill of kills) {
+      if (kill.isHeadshot === true) {
+        headshotRun.push(kill);
+      } else {
+        addHeadshotStreak();
+        headshotRun = [];
+      }
+    }
+    addHeadshotStreak();
+  }
+
+  const roundsByNumber = new Map(
+    demo.rounds.map((round) => [round.roundNumber, round]),
+  );
+  const clutchByRound = new Map<number, DetectedMoment>();
+  for (const snapshot of demo.aliveSnapshots) {
+    const round = roundsByNumber.get(snapshot.roundNumber);
+    if (!round?.winnerTeam || !snapshot.complete) continue;
+
+    const alive = teamAliveCounts(snapshot.players);
+    const ct = alive.get("CT") ?? [];
+    const terrorists = alive.get("TERRORIST") ?? [];
+    const soloTeam: DemoTeam | null =
+      ct.length === 1 && round.winnerTeam === "CT"
+        ? "CT"
+        : terrorists.length === 1 && round.winnerTeam === "TERRORIST"
+          ? "TERRORIST"
+          : null;
+    if (!soloTeam) continue;
+
+    const soloPlayers = alive.get(soloTeam) ?? [];
+    const enemyCount = soloTeam === "CT" ? terrorists.length : ct.length;
+    if (enemyCount < 1 || enemyCount > 5) continue;
+
+    const soloPlayer = soloPlayers[0];
+    if (!soloPlayer.steamId) continue;
+    const clutchType = `clutch_1v${enemyCount}` as DetectedMomentType;
+    const firstSoloTick = demo.aliveSnapshots
+      .filter(
+        (candidate) =>
+          candidate.complete &&
+          candidate.roundNumber === snapshot.roundNumber &&
+          candidate.tick <= snapshot.tick,
+      )
+      .filter((candidate) => {
+        const candidateAlive = teamAliveCounts(candidate.players);
+        const side = candidateAlive.get(soloTeam) ?? [];
+        return side.length === 1 && side[0].steamId === soloPlayer.steamId;
+      })
+      .reduce(
+        (earliest, candidate) => Math.min(earliest, candidate.tick),
+        snapshot.tick,
+      );
+    const playerKills = demo.kills.filter(
+      (kill) =>
+        kill.roundNumber === snapshot.roundNumber &&
+        kill.tick > firstSoloTick &&
+        (round.endTick === null || kill.tick <= round.endTick) &&
+        kill.killerSteamId === soloPlayer.steamId &&
+        isEnemyKill(kill),
+    );
+    const lastKill = playerKills[playerKills.length - 1];
+    const momentTick = lastKill?.tick ?? snapshot.tick;
+    const moment: DetectedMoment = {
+      momentKey: `${clutchType}:${snapshot.roundNumber}:${soloPlayer.steamId}`,
+      momentType: clutchType,
+      roundNumber: snapshot.roundNumber,
+      playerSteamId: soloPlayer.steamId,
+      weapon: lastKill?.weapon ?? null,
+      killCount: playerKills.length,
+      headshotCount: playerKills.filter((kill) => kill.isHeadshot === true).length,
+      startTick: firstSoloTick,
+      endTick: round.endTick ?? momentTick,
+      tick: momentTick,
+      timestampMs: demo.tickRate === null
+        ? null
+        : Math.max(
+            0,
+            Math.round((momentTick - demo.matchStartTick) * 1000 / demo.tickRate),
+          ),
+      evidence: {
+        eventIndices: playerKills.map((kill) => kill.eventIndex),
+        completeAliveSnapshot: snapshot.complete,
+        opponentsRemaining: enemyCount,
+        roundWinner: round.winnerTeam,
+        knownHeadshots: playerKills.filter((kill) => kill.isHeadshot !== null).length,
+        unknownHeadshots: playerKills.filter((kill) => kill.isHeadshot === null).length,
+      },
+    };
+    const existing = clutchByRound.get(snapshot.roundNumber);
+    const existingOpponents = existing
+      ? Number(existing.momentType.slice("clutch_1v".length))
+      : 0;
+    if (enemyCount > existingOpponents) {
+      clutchByRound.set(snapshot.roundNumber, moment);
+    }
+  }
+  for (const moment of clutchByRound.values()) add(moment);
+
+  return [...detections.values()].sort(
+    (left, right) =>
+      left.tick - right.tick ||
+      left.momentType.localeCompare(right.momentType),
+  );
+}

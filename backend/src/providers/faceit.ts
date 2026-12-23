@@ -2,6 +2,7 @@ import { z } from "zod";
 import type {
   FaceitApiService,
   FaceitMatch,
+  FaceitMatchDetails,
   FaceitPlayerMatchStats,
   FaceitProfile,
   PlayerStatistics,
@@ -16,6 +17,13 @@ const faceitProfileSchema = z.object({
   region: z.string().optional(),
   country: z.string().optional(),
 });
+
+const faceitMatchDetailsSchema = z.object({
+  demo_url: z.array(z.string()).nullable().optional(),
+  instances: z.array(z.object({
+    demos: z.array(z.string()).nullable().optional(),
+  }).passthrough()).nullable().optional(),
+}).passthrough();
 
 export function calculateFaceitStatistics(
   profile: FaceitProfile,
@@ -91,6 +99,17 @@ export function calculateFaceitStatistics(
   };
 }
 
+export function isFaceitOwnershipVerified(
+  profile: FaceitProfile,
+  linkedSteamId: string | null,
+): boolean {
+  return Boolean(
+    linkedSteamId &&
+    profile.steamId &&
+    linkedSteamId === profile.steamId,
+  );
+}
+
 export class FaceitApi implements FaceitApiService {
   constructor(private readonly apiKey: string | undefined) {}
 
@@ -151,7 +170,7 @@ export class FaceitApi implements FaceitApiService {
     limit = 20,
   ): Promise<FaceitMatch[]> {
     const data = await this.request(
-      `/players/${faceitId}/history?game=cs2&limit=${Math.min(limit, 100)}`,
+      `/players/${encodeURIComponent(faceitId)}/history?game=cs2&limit=${Math.min(limit, 100)}`,
     ) as { items?: unknown[] };
 
     return (data.items ?? []).flatMap((item) => {
@@ -190,6 +209,33 @@ export class FaceitApi implements FaceitApiService {
         raw: value,
       }];
     });
+  }
+
+  async getMatchDetails(matchId: string): Promise<FaceitMatchDetails> {
+    const response = await this.request(
+      `/matches/${encodeURIComponent(matchId)}`,
+    );
+    const parsed = faceitMatchDetailsSchema.safeParse(response);
+    if (!parsed.success) {
+      throw new Error("FACEIT match details response is invalid");
+    }
+
+    const urls = [
+      ...(parsed.data.demo_url ?? []),
+      ...(parsed.data.instances ?? []).flatMap((instance) =>
+        instance.demos ?? [],
+      ),
+    ];
+    const demoUrls: string[] = [];
+    for (const value of urls) {
+      const parsedUrl = z.string().url().safeParse(value);
+      if (!parsedUrl.success) {
+        throw new Error("FACEIT match details contained an invalid demo URL");
+      }
+      demoUrls.push(parsedUrl.data);
+    }
+
+    return { demoUrls: [...new Set(demoUrls)] };
   }
 
   async getMatchStats(

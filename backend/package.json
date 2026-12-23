@@ -5,6 +5,11 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
+    "worker": "tsx src/highlights/worker.ts",
+    "parser-worker": "tsx src/highlights/parserWorker.ts",
+    "render-worker": "tsx src/highlights/videoWorker.ts",
+    "telegram-worker": "tsx src/highlights/telegramWorker.ts",
+    "telegram-link-worker": "tsx src/highlights/telegramLinkWorker.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/**/*.test.ts",
     "migrate": "tsx src/db/migrate.ts"
@@ -13,6 +18,7 @@
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^10.3.0",
+    "@laihoe/demoparser2": "0.42.3",
     "dotenv": "^17.2.3",
     "fastify": "^5.6.2",
     "pg": "^8.16.3",

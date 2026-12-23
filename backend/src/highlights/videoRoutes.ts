@@ -1,0 +1,144 @@
+import { createReadStream } from "node:fs";
+import type { FastifyInstance, FastifyRequest } from "fastify";
+import { z } from "zod";
+import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
+import { LocalPrivateVideoStorage } from "./videoStorage.js";
+
+export function parseByteRange(
+  header: string | undefined,
+  size: number,
+): { start: number; end: number } | null | "invalid" {
+  if (!header) return null;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header);
+  if (!match || (!match[1] && !match[2])) return "invalid";
+  if (!match[1]) {
+    const suffixLength = Number(match[2]);
+    if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) return "invalid";
+    return {
+      start: Math.max(0, size - suffixLength),
+      end: size - 1,
+    };
+  }
+  const start = Number(match[1]);
+  const end = match[2] ? Number(match[2]) : size - 1;
+  if (
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
+    start < 0 ||
+    end < start ||
+    start >= size
+  ) {
+    return "invalid";
+  }
+  return { start, end: Math.min(end, size - 1) };
+}
+
+export function registerHighlightVideoRoutes(
+  app: FastifyInstance,
+  options: {
+    getUserId: (request: FastifyRequest) => Promise<string | null>;
+    listVideos?: typeof listUserHighlightVideos;
+    findVideo?: typeof findUserHighlightVideo;
+    storage?: Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">;
+  },
+): void {
+  const storage = options.storage ?? new LocalPrivateVideoStorage();
+
+  app.get("/api/player/highlights/library", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return reply.code(401).send({ error: "Authentication required" });
+    const videos = await (options.listVideos ?? listUserHighlightVideos)(userId);
+    return reply.send({ videos });
+  });
+
+  app.get("/api/player/highlights/videos/:videoId/thumbnail", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return reply.code(401).send({ error: "Authentication required" });
+    const params = z.object({ videoId: z.string().uuid() }).safeParse(request.params);
+    if (!params.success) return reply.code(404).send({ error: "Thumbnail not found" });
+    const video = await (options.findVideo ?? findUserHighlightVideo)(
+      userId,
+      params.data.videoId,
+    );
+    if (
+      !video ||
+      !video.thumbnailStorageId ||
+      !video.thumbnailFileSizeBytes ||
+      !video.thumbnailSha256
+    ) {
+      return reply.code(404).send({ error: "Thumbnail not found" });
+    }
+    let path: string;
+    try {
+      path = await storage.resolveVerifiedThumbnail(
+        userId,
+        video.thumbnailStorageId,
+        video.thumbnailFileSizeBytes,
+        video.thumbnailSha256,
+      );
+    } catch {
+      request.log.error({ stage: "highlight_thumbnail_integrity_failed" });
+      return reply.code(503).send({ error: "Thumbnail is temporarily unavailable" });
+    }
+    reply
+      .header("Content-Type", "image/jpeg")
+      .header("Content-Length", String(video.thumbnailFileSizeBytes))
+      .header("Cache-Control", "private, no-store");
+    return reply.send(createReadStream(path));
+  });
+
+  app.get("/api/player/highlights/videos/:videoId", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return reply.code(401).send({ error: "Authentication required" });
+    const params = z.object({ videoId: z.string().uuid() }).safeParse(request.params);
+    if (!params.success) return reply.code(404).send({ error: "Video not found" });
+    const video = await (options.findVideo ?? findUserHighlightVideo)(
+      userId,
+      params.data.videoId,
+    );
+    if (!video) return reply.code(404).send({ error: "Video not found" });
+
+    let path: string;
+    try {
+      path = await storage.resolveVerifiedFile(
+        userId,
+        video.storageId,
+        video.fileSizeBytes,
+        video.sha256,
+      );
+    } catch {
+      request.log.error({ stage: "highlight_video_integrity_failed" });
+      return reply.code(503).send({ error: "Video is temporarily unavailable" });
+    }
+
+    const range = parseByteRange(
+      request.headers.range,
+      video.fileSizeBytes,
+    );
+    if (range === "invalid") {
+      reply.header("Content-Range", `bytes */${video.fileSizeBytes}`);
+      return reply.code(416).send();
+    }
+    const start = range?.start ?? 0;
+    const end = range?.end ?? video.fileSizeBytes - 1;
+    reply
+      .header("Accept-Ranges", "bytes")
+      .header("Content-Type", "video/mp4")
+      .header("Content-Length", String(end - start + 1))
+      .header("Cache-Control", "private, no-store")
+      .header(
+        "Content-Disposition",
+        request.query &&
+            typeof request.query === "object" &&
+            (request.query as Record<string, unknown>).download === "1"
+          ? `attachment; filename="fragscope-${video.videoId}.mp4"`
+          : `inline; filename="fragscope-${video.videoId}.mp4"`,
+      );
+    if (range) {
+      reply
+        .code(206)
+        .header("Content-Range", `bytes ${start}-${end}/${video.fileSizeBytes}`);
+    }
+    return reply.send(createReadStream(path, { start, end }));
+  });
+}
