@@ -70,6 +70,14 @@ export const app = Fastify({
     },
   },
 });
+const steamStateCookieName = "fragscope_steam_state";
+const steamStateCookieOptions = {
+  httpOnly: true,
+  secure: config.COOKIE_SECURE === "true" || config.NODE_ENV === "production",
+  // Steam returns through a cross-site top-level navigation, which Lax allows.
+  sameSite: "lax",
+  path: "/api/auth/steam",
+} as const;
 const faceitDemoAllowedHosts = parseAllowedDemoHosts(
   config.FACEIT_DEMO_ALLOWED_HOSTS,
 );
@@ -380,6 +388,10 @@ app.get("/api/auth/steam/start", async (request, reply) => {
     [state, session?.userId ?? null, config.FRONTEND_ORIGIN],
   );
 
+  reply.setCookie(steamStateCookieName, state, {
+    ...steamStateCookieOptions,
+    maxAge: 10 * 60,
+  });
   reply.redirect(
     buildSteamAuthorizationUrl(
       config.STEAM_RETURN_URL,
@@ -397,6 +409,13 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
     request.log.warn({ stage: "state_missing_or_duplicated" }, "Steam callback rejected");
     return reply.code(400).send({ error: "Missing or invalid state" });
   }
+  // The login must finish in the browser that started it. Otherwise a shared
+  // login link could attach a victim's Steam identity to the sender's account.
+  if (request.cookies[steamStateCookieName] !== state) {
+    request.log.warn({ stage: "state_browser_mismatch" }, "Steam callback rejected");
+    return reply.code(400).send({ error: "Invalid or expired state" });
+  }
+  reply.clearCookie(steamStateCookieName, steamStateCookieOptions);
 
   const authState = await pool.query(
     `SELECT id, user_id, return_origin
