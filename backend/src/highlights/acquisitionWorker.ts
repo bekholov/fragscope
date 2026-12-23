@@ -4,8 +4,8 @@ import {
   getAllowedDemoUrls,
 } from "./demoUrl.js";
 import { downloadFaceitDemo, isRetryableDemoError } from "./downloader.js";
-import { DemoAcquisitionError } from "./errors.js";
-import type { PrivateDemoStorage } from "./storage.js";
+import { DemoAcquisitionError, DemoDeferredError } from "./errors.js";
+import type { PrivateDemoStorage, StoredDemoInfo } from "./storage.js";
 
 export type ClaimedDemoAcquisition = {
   id: string;
@@ -15,6 +15,17 @@ export type ClaimedDemoAcquisition = {
   storage_id: string;
   attempts: number;
   max_attempts: number;
+  created_at: Date;
+};
+
+export type AcquisitionOptions = {
+  workerId: string;
+  storage: PrivateDemoStorage;
+  maxBytes: number;
+  leaseSeconds: number;
+  retryBaseSeconds: number;
+  retentionDays: number;
+  signal: AbortSignal;
 };
 
 export function getDemoRetryDelayMs(
@@ -28,6 +39,7 @@ export async function claimNextDemoAcquisition(
   workerId: string,
   leaseSeconds: number,
   retryBaseSeconds = 10,
+  provider: "faceit" | "steam" = "faceit",
 ): Promise<ClaimedDemoAcquisition | null> {
   await pool.query(
     `UPDATE faceit_demo_acquisitions
@@ -45,20 +57,22 @@ export async function claimNextDemoAcquisition(
 
   const result = await pool.query<ClaimedDemoAcquisition>(
     `WITH candidate AS (
-       SELECT id
-       FROM faceit_demo_acquisitions
-       WHERE (
-           status = 'queued'
-           AND next_run_at <= NOW()
+       SELECT queued.id
+       FROM faceit_demo_acquisitions queued
+       JOIN matches match
+         ON match.id = queued.match_id
+        AND match.provider = $4
+       WHERE queued.next_run_at <= NOW()
+         AND (
+           queued.status = 'queued'
+           OR (
+             queued.status IN ('downloading', 'validating')
+             AND queued.lease_expires_at <= NOW()
+             AND queued.attempts < queued.max_attempts
+           )
          )
-         OR (
-           status IN ('downloading', 'validating')
-           AND lease_expires_at <= NOW()
-           AND next_run_at <= NOW()
-           AND attempts < max_attempts
-         )
-       ORDER BY next_run_at, created_at
-       FOR UPDATE SKIP LOCKED
+       ORDER BY queued.next_run_at, queued.created_at
+       FOR UPDATE OF queued SKIP LOCKED
        LIMIT 1
      )
      UPDATE faceit_demo_acquisitions AS acquisition
@@ -81,8 +95,9 @@ export async function claimNextDemoAcquisition(
      WHERE acquisition.id = candidate.id
      RETURNING acquisition.id, acquisition.user_id, acquisition.match_id,
                acquisition.provider_match_id, acquisition.storage_id,
-               acquisition.attempts, acquisition.max_attempts`,
-    [leaseSeconds, retryBaseSeconds, workerId],
+               acquisition.attempts, acquisition.max_attempts,
+               acquisition.created_at`,
+    [leaseSeconds, retryBaseSeconds, workerId, provider],
   );
   return result.rows[0] ?? null;
 }
@@ -233,6 +248,21 @@ async function recordAttemptFailure(
   retryBaseSeconds: number,
   storageCleaned: boolean,
 ): Promise<void> {
+  if (storageCleaned && error instanceof DemoDeferredError) {
+    await pool.query(
+      `UPDATE faceit_demo_acquisitions
+       SET status = 'queued',
+           attempts = GREATEST(0, attempts - 1),
+           next_run_at = NOW() + ($3::int * INTERVAL '1 second'),
+           storage_id = NULL, file_size_bytes = NULL, sha256 = NULL,
+           error_code = $4,
+           locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
+           updated_at = NOW()
+       WHERE id = $1 AND locked_by = $2`,
+      [job.id, workerId, error.delaySeconds, error.code],
+    );
+    return;
+  }
   const retryable = isRetryableDemoError(error);
   const shouldRetry =
     storageCleaned && retryable && job.attempts < job.max_attempts;
@@ -276,27 +306,15 @@ async function recordAttemptFailure(
 
 export async function processDemoAcquisition(
   job: ClaimedDemoAcquisition,
-  options: {
-    workerId: string;
-    allowedHosts: ReadonlySet<string>;
-    storage: PrivateDemoStorage;
-    maxBytes: number;
-    leaseSeconds: number;
-    retryBaseSeconds: number;
-    retentionDays: number;
-    signal: AbortSignal;
-  },
+  options: AcquisitionOptions & { allowedHosts: ReadonlySet<string> },
 ): Promise<void> {
-  try {
+  await acquireDemo(job, options, async (onValidating) => {
     const urls = await getAuthorizedDemoUrls(
       job,
       options.workerId,
       options.allowedHosts,
     );
-    if (urls.length === 0) {
-      await markUnavailable(job, options.workerId);
-      return;
-    }
+    if (urls.length === 0) return null;
 
     let downloaded: { byteSize: number; sha256: string } | null = null;
     let lastError: unknown = null;
@@ -311,8 +329,7 @@ export async function processDemoAcquisition(
           storageId: job.storage_id,
           maxBytes: options.maxBytes,
           signal: options.signal,
-          onValidating: () =>
-            markValidating(job, options.workerId, options.leaseSeconds),
+          onValidating,
         });
         break;
       } catch (error) {
@@ -326,6 +343,23 @@ export async function processDemoAcquisition(
     }
 
     if (!downloaded) throw lastError ?? new DemoAcquisitionError("demo_download_failed", true);
+    return downloaded;
+  });
+}
+
+/** Runs one claimed job. `obtain` stores the demo, or returns null when it does not exist. */
+export async function acquireDemo(
+  job: ClaimedDemoAcquisition,
+  options: AcquisitionOptions,
+  obtain: (onValidating: () => Promise<void>) => Promise<StoredDemoInfo | null>,
+): Promise<void> {
+  try {
+    const downloaded = await obtain(() =>
+      markValidating(job, options.workerId, options.leaseSeconds));
+    if (!downloaded) {
+      await markUnavailable(job, options.workerId);
+      return;
+    }
     if (
       !(await markDownloaded(
         job,
@@ -463,6 +497,32 @@ async function removeExpiredFile(
   );
 }
 
+/** Keeps the lease while `run` works, and aborts it when the lease is lost. */
+export async function withAcquisitionLease(
+  job: ClaimedDemoAcquisition,
+  workerId: string,
+  leaseSeconds: number,
+  run: (signal: AbortSignal) => Promise<void>,
+): Promise<void> {
+  const controller = new AbortController();
+  const heartbeat = setInterval(() => {
+    void renewDemoAcquisitionLease(job.id, workerId, leaseSeconds)
+      .then((renewed) => {
+        if (!renewed) {
+          controller.abort(new DemoAcquisitionError("worker_lease_lost", false));
+        }
+      })
+      .catch(() => {
+        controller.abort(new DemoAcquisitionError("worker_lease_check_failed", true));
+      });
+  }, Math.max(1000, Math.floor(leaseSeconds * 1000 / 3)));
+  try {
+    await run(controller.signal);
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
 export async function runDemoAcquisitionWorker(
   options: {
     concurrency: number;
@@ -491,38 +551,12 @@ export async function runDemoAcquisitionWorker(
           options.retryBaseSeconds,
         );
         if (job) {
-          const jobController = new AbortController();
-          const heartbeat = setInterval(() => {
-            void renewDemoAcquisitionLease(
-              job.id,
-              workerId,
-              options.leaseSeconds,
-            ).then((renewed) => {
-              if (!renewed) {
-                jobController.abort(
-                  new DemoAcquisitionError("worker_lease_lost", false),
-                );
-              }
-            }).catch(() => {
-              jobController.abort(
-                new DemoAcquisitionError("worker_lease_check_failed", true),
-              );
-            });
-          }, Math.max(1000, Math.floor(options.leaseSeconds * 1000 / 3)));
-          try {
-            await processDemoAcquisition(job, {
-              workerId,
-              allowedHosts: options.allowedHosts,
-              storage: options.storage,
-              maxBytes: options.maxBytes,
-              leaseSeconds: options.leaseSeconds,
-              retryBaseSeconds: options.retryBaseSeconds,
-              retentionDays: options.retentionDays,
-              signal: jobController.signal,
-            });
-          } finally {
-            clearInterval(heartbeat);
-          }
+          await withAcquisitionLease(
+            job,
+            workerId,
+            options.leaseSeconds,
+            (signal) => processDemoAcquisition(job, { ...options, workerId, signal }),
+          );
         } else {
           await new Promise((resolve) => setTimeout(resolve, options.pollMs));
         }

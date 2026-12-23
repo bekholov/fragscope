@@ -103,6 +103,8 @@ const configSchema = z.object({
       .optional()
       .refine((value) => value === undefined || validEncryptionKey(value)),
   ),
+  STEAM_MATCH_SYNC_INTERVAL_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
+  STEAM_DEMO_DOWNLOADER: z.string().optional(),
   FACEIT_API_KEY: z.string().optional(),
   FACEIT_DEMO_ALLOWED_HOSTS: z.string().default(""),
   DEMO_STORAGE_DIR: z.string().optional(),

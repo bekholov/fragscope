@@ -34,7 +34,7 @@ type RenderJob = {
   max_attempts: number;
 };
 
-class RenderError extends Error {
+export class RenderError extends Error {
   constructor(
     readonly code: string,
     readonly retryable: boolean,
@@ -337,18 +337,21 @@ export function resolveAdapterCommand(adapter: string): [string, string[]] {
   return /\.[cm]?js$/i.test(adapter) ? [process.execPath, [adapter]] : [adapter, []];
 }
 
-export function readAdapterErrorCode(stderr: string): string | null {
+export function readAdapterErrorCode(
+  stderr: string,
+  prefix = "capture_",
+): string | null {
   try {
     const code: unknown = JSON.parse(stderr.trim().split("\n").at(-1) ?? "").code;
     return typeof code === "string" && /^[a-z_]{1,48}$/.test(code)
-      ? `capture_${code}`
+      ? `${prefix}${code}`
       : null;
   } catch {
     return null;
   }
 }
 
-async function runProcess(
+export async function runProcess(
   command: string,
   args: string[],
   options: {
@@ -356,7 +359,7 @@ async function runProcess(
     signal: AbortSignal;
     stdin?: string;
     maxOutputBytes?: number;
-    reportsErrorCode?: boolean;
+    errorCodePrefix?: string;
   },
 ): Promise<string> {
   return await new Promise((resolvePromise, reject) => {
@@ -415,7 +418,8 @@ async function runProcess(
       if (settled) return;
       if (code !== 0) {
         finish(new RenderError(
-          (options.reportsErrorCode && readAdapterErrorCode(stderr)) ||
+          (options.errorCodePrefix &&
+            readAdapterErrorCode(stderr, options.errorCodePrefix)) ||
             "render_process_failed",
           true,
         ));
@@ -819,7 +823,7 @@ export async function processRenderJob(
           outputPath: rawPath,
         }),
         maxOutputBytes: 64_000,
-        reportsErrorCode: true,
+        errorCodePrefix: "capture_",
       },
     );
     const rawInfo = await lstat(rawPath);

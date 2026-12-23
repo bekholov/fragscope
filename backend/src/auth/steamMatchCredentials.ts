@@ -151,7 +151,8 @@ export async function getSteamMatchCredentialsStatus(
   const client = await database.connect();
   try {
     const result = await client.query(
-      `SELECT credentials.updated_at
+      `SELECT credentials.updated_at, credentials.last_synced_at,
+              credentials.sync_error_code
        FROM provider_accounts account
        LEFT JOIN steam_match_credentials credentials
          ON credentials.provider_account_id = account.id
@@ -165,6 +166,8 @@ export async function getSteamMatchCredentialsStatus(
         steamLinked: false,
         configured: false,
         updatedAt: null,
+        lastSyncedAt: null,
+        syncErrorCode: null,
       };
     }
     const updatedAt = timestampValue(result.rows[0].updated_at);
@@ -172,6 +175,10 @@ export async function getSteamMatchCredentialsStatus(
       steamLinked: true,
       configured: updatedAt !== null,
       updatedAt,
+      lastSyncedAt: timestampValue(result.rows[0].last_synced_at),
+      syncErrorCode: typeof result.rows[0].sync_error_code === "string"
+        ? result.rows[0].sync_error_code
+        : null,
     };
   } finally {
     client.release();
@@ -266,7 +273,13 @@ export async function storeSteamMatchCredentials(
          iv = EXCLUDED.iv,
          auth_tag = EXCLUDED.auth_tag,
          encryption_version = EXCLUDED.encryption_version,
-         updated_at = NOW()
+         updated_at = NOW(),
+         next_sync_at = NOW(),
+         last_synced_at = NULL,
+         sync_error_code = NULL,
+         sync_failures = 0,
+         locked_by = NULL,
+         lease_expires_at = NULL
        RETURNING updated_at`,
       [
         account.rows[0].id,
@@ -282,6 +295,8 @@ export async function storeSteamMatchCredentials(
       steamLinked: true,
       configured: true,
       updatedAt: timestampValue(result.rows[0].updated_at),
+      lastSyncedAt: null,
+      syncErrorCode: null,
     };
   } catch (error) {
     if (transactionStarted) await client.query("ROLLBACK");

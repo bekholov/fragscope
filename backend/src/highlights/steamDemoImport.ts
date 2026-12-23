@@ -6,6 +6,7 @@ import { pool } from "../db/pool.js";
 import type { DemoParserOutput } from "./demoEventModel.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { parseDemoInChildProcess } from "./parserProcess.js";
+import { saveSteamMatch } from "./steamMatches.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
 
 export type SteamDemoImportResult = {
@@ -103,21 +104,7 @@ async function saveSteamDemo(demo: {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const match = await client.query<{ id: string }>(
-      `INSERT INTO matches (provider, provider_match_id, map)
-       VALUES ('steam', $1, $2)
-       ON CONFLICT (provider, provider_match_id) DO UPDATE SET
-         map = COALESCE(EXCLUDED.map, matches.map), updated_at = NOW()
-       RETURNING id`,
-      [demo.providerMatchId, demo.mapName],
-    );
-    const matchId = match.rows[0].id;
-    await client.query(
-      `INSERT INTO match_players (match_id, provider, provider_player_id, map)
-       VALUES ($1, 'steam', $2, $3)
-       ON CONFLICT (match_id, provider, provider_player_id) DO NOTHING`,
-      [matchId, demo.steamId, demo.mapName],
-    );
+    const matchId = await saveSteamMatch(client, demo);
     // A demo that was removed after its retention period can be stored again.
     const saved = await client.query<{ id: string }>(
       `INSERT INTO faceit_demo_acquisitions

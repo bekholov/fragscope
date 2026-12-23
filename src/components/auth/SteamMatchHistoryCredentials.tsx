@@ -14,6 +14,8 @@ type SteamMatchHistoryCredentialsProps = {
   steamLinked: boolean;
 };
 
+const rejectedCodes = new Set(["steam_access_denied", "steam_match_code_rejected"]);
+
 function SteamMatchHistoryCredentials({
   t,
   authenticated,
@@ -23,6 +25,8 @@ function SteamMatchHistoryCredentials({
     requestId: number;
     state: "ready" | "error";
     configured: boolean;
+    lastSyncedAt?: string | null;
+    syncErrorCode?: string | null;
   } | null>(null);
   const [reloadCounter, setReloadCounter] = useState(0);
   const [authenticationCode, setAuthenticationCode] = useState("");
@@ -42,6 +46,8 @@ function SteamMatchHistoryCredentials({
         requestId: reloadCounter,
         state: "ready",
         configured: result.configured,
+        lastSyncedAt: result.lastSyncedAt,
+        syncErrorCode: result.syncErrorCode,
       });
     }).catch(() => {
       if (!active) return;
@@ -81,6 +87,8 @@ function SteamMatchHistoryCredentials({
         requestId: reloadCounter,
         state: "ready",
         configured: result.configured,
+        lastSyncedAt: result.lastSyncedAt,
+        syncErrorCode: result.syncErrorCode,
       });
       setSaved(true);
     } catch (error) {
@@ -250,9 +258,19 @@ function SteamMatchHistoryCredentials({
               {actionError}
             </p>
           ) : null}
-          <p className="profile-account-warning">
-            {t.steamMatchHistoryNotVerifiedNotice}
-          </p>
+          {!configured ? null : statusResult?.syncErrorCode ? (
+            <p className="profile-account-error" role="alert">
+              {rejectedCodes.has(statusResult.syncErrorCode)
+                ? t.steamMatchHistoryRejected
+                : t.steamMatchHistorySyncFailed}
+            </p>
+          ) : (
+            <p className="profile-account-note">
+              {statusResult?.lastSyncedAt
+                ? `${t.steamMatchHistoryLastSynced}: ${new Date(statusResult.lastSyncedAt).toLocaleString()}`
+                : t.steamMatchHistoryNotSynced}
+            </p>
+          )}
         </>
       )}
     </section>

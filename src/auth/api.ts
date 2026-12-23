@@ -25,6 +25,8 @@ export type SteamMatchHistoryCredentialStatus = {
     steamLinked: boolean;
     configured: boolean;
     updatedAt: string | null;
+    lastSyncedAt?: string | null;
+    syncErrorCode?: string | null;
 };
 
 const apiBaseUrl = resolveApiBaseUrl(

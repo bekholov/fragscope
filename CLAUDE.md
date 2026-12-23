@@ -23,7 +23,7 @@ Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) �
 Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiyada avtomatik Steam ulanishi shart.
 
 Bizda yetishmaydi:
-- Ikki kodni saqlash formasi va shifrlash bor, lekin yangi match qidirish va demo olish yo'q.
+- Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), lekin haqiqiy Steam kodlari bilan hali sinalmagan. Production'da ishlamaydi.
 - Matchdan keyin eng yaxshi momentni avtomatik render qilish yo'q (hozir faqat Create Clip). 6.5-qarorni qayta ko'rish kerak.
 - Vertikal video formati, ADR, KAST, reyting va noscope aniqlash yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
@@ -34,6 +34,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Adapter `cs-demo-manager.exe` ni `ELECTRON_RUN_AS_NODE=1` va `resources/app.asar/cli.js` bilan chaqiradi: `csdm.cmd` shell'siz ishga tushmaydi.
 - `--recording-system CS` bilan HLAE kerak emas. `--no-show-x-ray` qo'shish kerak. csdm video navbati pauzada bo'lsa, buyruq kutib qoladi.
 - csdm videoni `--output` ichida o'zi yaratgan UUID papkaga `sequence-1-tick-...mp4` nomi bilan qo'yadi, `--output-file-name` ta'sir qilmadi.
+- `csdm dl-valve` xato bo'lsa ham 0 kodini qaytaradi, natijani JSON va fayl bo'yicha tekshiring. 251 MB demo 32 soniyada yuklandi.
 - `csdm dl-valve <share-code>`: sinaldi, demoni yuklaydi va arxivdan ochadi. Steam ochiq bo'lishi kerak. Rasmiy Valve API'si emas, serverda alohida Steam akkaunt bilan sinash kerak.
 - Production render uchun CS2 o'rnatilgan, videokartali alohida kompyuter kerak. Sinov uchun shu kompyuter yetadi (CS2, csdm 3.21.1, FFmpeg bor). Render.com'dagi server bunga yaramaydi.
 - Protokolga `playerSteamId` maydoni qo'shildi.
@@ -52,7 +53,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
-- `backend/src/db/migrations/`: 001-016. 015 va 016 production'da hali qo'llanmagan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-017. 015, 016 va 017 production'da hali qo'llanmagan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -60,7 +61,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 Frontend, ildizdan: `npm.cmd run dev | test | lint | build`
 Backend, `backend/` dan: `npm.cmd run dev | start | migrate | typecheck | test`
-Workerlar, har biri alohida jarayon: `worker` (demo yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (akkaunt bog'lash).
+Workerlar, har biri alohida jarayon: `worker` (FACEIT demo yuklash), `steam-worker` (Steam matchini topish va demosini yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (akkaunt bog'lash).
 
 Backendda `build` va `lint` skripti yo'q. Ildizdagi `lint` backendni ham tekshiradi.
 Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TESTS=true`, faqat test bazasida.
@@ -73,9 +74,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 138 o'tdi, 11 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 10/10 o'tdi |
-| Migration 001-016, bo'sh bazada, 014 dan 015 ga va 015 dan 016 ga | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 141 o'tdi, 12 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 11/11 o'tdi |
+| Migration 001-017, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -110,7 +111,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 |---|---|
 | Migration 009 da UPDATE bor, completed yozuvlarga ta'sir qiladi | Hozirgi 009 da bunday UPDATE yo'q, jadval, ustun va trigger qo'shadi. Haqiqiy migration xavfi: checksum (4-band) |
 | Production konfiguratsiyasi to'liq validatsiya qilinmagan | Lokal `config.ts` HTTPS, secret, proxy va origin'ni tekshiradi, graceful shutdown ham bor. GitHub versiyasida bu tekshiruvlar yo'q |
-| Steam match-history uchun rasmiy API aniqlanmagan | Valve wiki'sida `ICSGOPlayers_730/GetNextMatchSharingCode/v1` hujjatlashtirilgan. U faqat keyingi sharing code'ni beradi, demo havolasini emas. Sahifa CS:GO davridan, CS2 bilan sinash kerak. Kodda hali chaqirilmaydi |
+| Steam match-history uchun rasmiy API aniqlanmagan | Valve wiki'sida `ICSGOPlayers_730/GetNextMatchSharingCode/v1` hujjatlashtirilgan. U faqat keyingi sharing code'ni beradi, demo havolasini emas. Sahifa CS:GO davridan, CS2 bilan sinash kerak. `steam-worker` chaqiradi |
 | FACEIT demo uchun allowlist sozlash yetarli | Downloads API ruxsati va arxiv ochish ham kerak (2 va 3-band) |
 | React Router ishlatilishi noma'lum | Ishlatilmaydi |
 | Redis tasdiqlanmagan | Ishlatilmaydi |
@@ -133,7 +134,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
 3. (Bajarildi) Migration 015: demo, moment va video qismi Steam uchun ham ochiq. Demo hozircha `npm run import-steam-demo -- <fayl.dem> <SteamID64>` bilan qo'lda qo'shiladi (`steamDemoImport.ts`). Jadval nomlari `faceit_demo_*` bo'lib qoldi, manbani `matches.provider` va `source_provider` ajratadi.
 4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish qoldi.
-5. Avtomatik Steam oqimi: `GetNextMatchSharingCode` → demo yuklash → `.bz2` ochish → parsing.
+5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` ning muvaffaqiyatli javobi haqiqiy kalit bilan sinalmagan: javob shakli va 412 ma'nosi taxmin.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.
 7. To'lov, pullik tariflar, liga.
 

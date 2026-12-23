@@ -168,7 +168,10 @@ describe("Steam account translations", () => {
       "steamMatchHistoryRetry",
       "steamMatchHistoryLinkSteamFirst",
       "steamMatchHistoryDisconnectConfirm",
-      "steamMatchHistoryNotVerifiedNotice",
+      "steamMatchHistoryLastSynced",
+  "steamMatchHistoryNotSynced",
+  "steamMatchHistoryRejected",
+  "steamMatchHistorySyncFailed",
       "steamMatchHistoryEncryptionUnavailable",
     ] as const;
     for (const language of Object.keys(translations) as Array<keyof typeof translations>) {

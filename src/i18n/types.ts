@@ -107,7 +107,10 @@ export type Translations = {
   steamMatchHistoryRetry: string;
   steamMatchHistoryLinkSteamFirst: string;
   steamMatchHistoryDisconnectConfirm: string;
-  steamMatchHistoryNotVerifiedNotice: string;
+  steamMatchHistoryLastSynced: string;
+  steamMatchHistoryNotSynced: string;
+  steamMatchHistoryRejected: string;
+  steamMatchHistorySyncFailed: string;
   steamMatchHistoryEncryptionUnavailable: string;
   updatingAccount: string;
   linkedAccounts: string;

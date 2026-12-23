@@ -153,11 +153,19 @@ test("Steam credential update, status, and revocation are scoped to the linked a
       steamLinked: true,
       configured: true,
       updatedAt: "2026-12-20T12:00:00.000Z",
+      lastSyncedAt: null,
+      syncErrorCode: null,
     },
   );
   assert.deepEqual(
     await getSteamMatchCredentialsStatus(otherId, fixture.database),
-    { steamLinked: true, configured: false, updatedAt: null },
+    {
+      steamLinked: true,
+      configured: false,
+      updatedAt: null,
+      lastSyncedAt: null,
+      syncErrorCode: null,
+    },
   );
 
   const ownerAccountId = fixture.accounts.get(ownerId)!;
@@ -198,7 +206,13 @@ test("Steam credential update, status, and revocation are scoped to the linked a
   assert.equal(fixture.credentials.has(ownerAccountId), false);
   assert.deepEqual(
     await getSteamMatchCredentialsStatus(ownerId, fixture.database),
-    { steamLinked: true, configured: false, updatedAt: null },
+    {
+      steamLinked: true,
+      configured: false,
+      updatedAt: null,
+      lastSyncedAt: null,
+      syncErrorCode: null,
+    },
   );
 });
 
@@ -273,6 +287,8 @@ test("Steam match credential API authenticates users, validates input, and never
       steamLinked: true,
       configured: true,
       updatedAt: "2026-12-20T12:00:00.000Z",
+      lastSyncedAt: null,
+      syncErrorCode: null,
     });
     assert.equal(JSON.stringify(status.json()).includes(secrets.authenticationCode), false);
     assert.equal(JSON.stringify(status.json()).includes(secrets.matchToken), false);

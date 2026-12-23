@@ -155,11 +155,28 @@ decrypting and re-encrypting existing rows makes those credentials unavailable.
 The credential endpoints fail closed for writes when the key is missing or
 invalid. Steam OpenID remains separate from these credentials.
 
-This phase only stores and revokes the submitted values. It does not contact
-Steam, validate that the values are current, detect expiration, synchronize
-matches, or download demos. The public Steamworks Web API reference does not
-currently document a CS2 match-sharing API contract, so no Steam match endpoint
-is called.
+The `steam-worker` uses these values to find new matches with Valve's
+`ICSGOPlayers_730/GetNextMatchSharingCode/v1` method. Every
+`STEAM_MATCH_SYNC_INTERVAL_SECONDS` it asks for the match after the stored one,
+moves the stored position forward and queues the demo. The match the user entered
+is queued too, once Steam has accepted both values. Errors are kept in
+`steam_match_credentials.sync_error_code` and shown on the Profile page; checks
+then slow down to at most one every six hours until the user saves new values.
+
+Demos are downloaded by the program in `STEAM_DEMO_DOWNLOADER`.
+`adapters/csdm-download.mjs` does this with CS Demo Manager, which needs Windows
+and Steam running and logged in. It waits while CS2 is open. It is not an official
+Valve API. The program reads one JSON object from stdin:
+
+```json
+{
+  "protocol": "fragscope-cs2-demo-download-v1",
+  "shareCode": "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx",
+  "outputPath": "<private temporary match.dem>"
+}
+```
+
+A demo is about 250 MB and is kept for `DEMO_RETENTION_DAYS`.
 
 ## API
 
@@ -317,8 +334,7 @@ status update to `completed` also requires a video record.
 
 ### Importing a Steam demo
 
-Automatic Steam match discovery is not implemented. Until then, store an
-unpacked `.dem` file for a user who has already signed in with Steam:
+To add a match without the `steam-worker`, store an unpacked `.dem` file for a user who has already signed in with Steam:
 
 ```powershell
 npm.cmd run import-steam-demo -- "D:\demos\match.dem" 76561198000000000
@@ -417,6 +433,7 @@ Run the workers from `backend` in separate terminals:
 
 ```powershell
 npm.cmd run worker
+npm.cmd run steam-worker
 npm.cmd run parser-worker
 npm.cmd run render-worker
 npm.cmd run telegram-worker
