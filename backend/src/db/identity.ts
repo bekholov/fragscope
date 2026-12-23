@@ -1,4 +1,20 @@
+import type { Pool, PoolClient } from "pg";
 import { pool } from "./pool.js";
+
+// Does nothing when the user already has a current subscription.
+async function ensureFreeSubscription(
+  database: Pool | PoolClient,
+  userId: string,
+): Promise<void> {
+  await database.query(
+    `INSERT INTO user_subscriptions (user_id, plan_id, status, period_start)
+     SELECT $1, id, 'active', NOW()
+     FROM subscription_plans
+     WHERE plan_code = 'free' AND is_active = TRUE
+     ON CONFLICT DO NOTHING`,
+    [userId],
+  );
+}
 
 export async function findOrCreateProviderUser(
   provider: "telegram" | "steam",
@@ -23,7 +39,9 @@ export async function findOrCreateProviderUser(
        WHERE provider = $1 AND provider_user_id = $2`,
       [provider, providerUserId, displayName, avatarUrl],
     );
-    return account.rows[0].user_id as string;
+    const existingUserId = account.rows[0].user_id as string;
+    await ensureFreeSubscription(pool, existingUserId);
+    return existingUserId;
   }
 
   const client = await pool.connect();
@@ -39,6 +57,7 @@ export async function findOrCreateProviderUser(
        VALUES ($1, $2, $3, $4, $5, NOW())`,
       [userId, provider, providerUserId, displayName, avatarUrl],
     );
+    await ensureFreeSubscription(client, userId);
     await client.query("COMMIT");
     return userId;
   } catch (error) {

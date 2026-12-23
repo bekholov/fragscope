@@ -21,6 +21,7 @@ const migrationNames = [
   "013_telegram_account_linking.sql",
   "014_steam_match_credentials.sql",
   "015_steam_demos.sql",
+  "016_free_plan.sql",
 ];
 
 type Scenario = {

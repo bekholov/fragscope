@@ -225,6 +225,7 @@ export const ru: Translations = {
   renderBlocked: "Создание видео заблокировано",
   renderCancelled: "Создание видео отменено",
   subscriptionTitle: "План хайлайтов",
+  subscriptionFreePlan: "Бесплатный",
   subscriptionLoading: "Загрузка плана и использования...",
   subscriptionError: "Не удалось загрузить план и использование.",
   subscriptionRequired: "Для создания видео нужен активный план, назначенный оператором.",

@@ -351,10 +351,13 @@ moment. A new version should be used when weights change.
 clips, which stay between the round start and the next round start or demo end. Unknown time bounds result in a blocked
 render job rather than guessed timestamps.
 
-No subscription plan or price is seeded. The subscription endpoint reports
+Migration `016_free_plan.sql` seeds the `free` plan (five clips a month, 2 GB of
+video storage, one render at a time) and gives it to users without a current
+subscription. Sign-in does the same for new users and never replaces another
+plan. No paid plan or price is seeded. The subscription endpoint reports
 operator-configured active plans and usage; billing and plan purchases are not
 implemented. Render jobs require an active subscription record, the monthly
-highlight quota, available storage, and a positive concurrency limit. Plans
+highlight quota, available storage, and a positive concurrency limit. Other plans
 must be created and assigned by an authorized operator through a controlled
 administrative process; there is no public plan-assignment endpoint. Do not
 represent these tables as a payment integration.

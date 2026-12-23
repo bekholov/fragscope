@@ -225,6 +225,7 @@ export const en: Translations = {
   renderBlocked: "Video generation blocked",
   renderCancelled: "Video generation cancelled",
   subscriptionTitle: "Highlight plan",
+  subscriptionFreePlan: "Free",
   subscriptionLoading: "Loading plan and usage...",
   subscriptionError: "Unable to load plan and usage.",
   subscriptionRequired: "Video rendering requires an active operator-assigned plan.",

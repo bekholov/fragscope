@@ -225,6 +225,7 @@ export const uz: Translations = {
   renderBlocked: "Video yaratish bloklangan",
   renderCancelled: "Video yaratish bekor qilindi",
   subscriptionTitle: "Highlight rejasi",
+  subscriptionFreePlan: "Bepul",
   subscriptionLoading: "Reja va foydalanish yuklanmoqda...",
   subscriptionError: "Reja va foydalanishni yuklab bo‘lmadi.",
   subscriptionRequired: "Video yaratish uchun operator tayinlagan faol reja kerak.",

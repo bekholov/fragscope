@@ -223,6 +223,7 @@ export type Translations = {
   renderBlocked: string;
   renderCancelled: string;
   subscriptionTitle: string;
+  subscriptionFreePlan: string;
   subscriptionLoading: string;
   subscriptionError: string;
   subscriptionRequired: string;

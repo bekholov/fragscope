@@ -498,7 +498,9 @@ function ClipsPage({
         ) : subscriptionStatus === "ready" && subscription ? (
           <>
             <p className="subscription-plan-name">
-              {subscription.subscription?.display_name ?? t.subscriptionRequired}
+              {subscription.subscription?.plan_code === "free"
+                ? t.subscriptionFreePlan
+                : subscription.subscription?.display_name ?? t.subscriptionRequired}
             </p>
             <p className="muted">{t.subscriptionBillingUnavailable}</p>
             <div className="subscription-usage">
