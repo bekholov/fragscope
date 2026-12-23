@@ -39,6 +39,7 @@ const migrationNames = [
   "012_highlight_library_create_flow.sql",
   "013_telegram_account_linking.sql",
   "014_steam_match_credentials.sql",
+  "015_steam_demos.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

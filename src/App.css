@@ -1245,6 +1245,7 @@ footer span {
 }
 
 .library-video-card .clip-info small {
+  overflow-wrap: anywhere;
   color: #a8abb5;
 }
 

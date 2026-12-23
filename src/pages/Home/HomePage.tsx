@@ -82,7 +82,11 @@ function HomePage({
       )?.display_name
     : null;
   const momentAccountId = authStatus === "authenticated"
-      ? faceitAccount?.provider_user_id ?? null
+      ? authSession.authenticated
+        ? authSession.user.accounts.find(
+            (account) => account.provider === "steam",
+          )?.provider_user_id ?? faceitAccount?.provider_user_id ?? null
+        : null
       : null;
   const [momentResult, setMomentResult] = useState<{
       accountId: string;
@@ -345,7 +349,7 @@ function HomePage({
       <section className="dashboard-section">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">FACEIT / DEMO EVENTS</div>
+            <div className="eyebrow">CS2 DEMO EVENTS</div>
             <h2>{t.bestMomentsSection}</h2>
             <p className="section-subtitle">{t.bestMomentsSubtitle}</p>
           </div>
@@ -390,7 +394,7 @@ function HomePage({
           <div className="dashboard-empty">
             <Target size={20} />
             <p>
-              {faceitAccount ? t.bestMomentsEmpty : t.faceitLinkRequiredDescription}
+              {momentAccountId ? t.bestMomentsEmpty : t.detectedMomentsUnlinked}
             </p>
           </div>
         )}

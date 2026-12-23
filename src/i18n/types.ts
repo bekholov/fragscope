@@ -240,6 +240,7 @@ export type Translations = {
   clipsSortFilter: string;
   clipsFilterAny: string;
   clipsSourceFaceit: string;
+  clipsSourceSteam: string;
   clipsDate7d: string;
   clipsDate30d: string;
   clipsSortScore: string;

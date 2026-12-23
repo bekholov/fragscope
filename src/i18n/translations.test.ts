@@ -91,6 +91,7 @@ const momentKeys = [
   "clipsSortFilter",
   "clipsFilterAny",
   "clipsSourceFaceit",
+  "clipsSourceSteam",
   "clipsDate7d",
   "clipsDate30d",
   "clipsSortScore",

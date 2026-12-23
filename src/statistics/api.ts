@@ -57,6 +57,7 @@ export type FaceitDemoMomentType =
 
 export type FaceitDemoMoment = {
   moment_id: string;
+  source_provider: "faceit" | "steam";
   provider_match_id: string;
   match_date: string | null;
   map_name: string | null;
@@ -77,6 +78,7 @@ export type FaceitDemoMoment = {
 };
 
 export type FaceitDemoProcessing = {
+  source_provider: "faceit" | "steam";
   provider_match_id: string;
   status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled";
   stage: string;
@@ -127,7 +129,7 @@ export type TelegramLinkCode = {
 
 export type HighlightVideo = {
   video_id: string;
-  source_provider: "faceit";
+  source_provider: "faceit" | "steam";
   file_size_bytes: number;
   duration_ms: number;
   width: number;

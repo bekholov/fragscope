@@ -10,6 +10,7 @@ export type HighlightProcessingStatus =
 
 export type FaceitDemoMoment = {
   moment_id: string;
+  source_provider: "faceit" | "steam";
   provider_match_id: string;
   match_date: string | null;
   map_name: string | null;
@@ -30,6 +31,7 @@ export type FaceitDemoMoment = {
 };
 
 export type FaceitDemoProcessing = {
+  source_provider: "faceit" | "steam";
   provider_match_id: string;
   status: HighlightProcessingStatus;
   stage: string;
@@ -48,7 +50,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
 }> {
   const result = await pool.query(
     `SELECT moment.id AS moment_id, m.finished_at AS match_date,
-            h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
+            h.source_provider, h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
             parsed.map_name, parsed.round_count, parsed.parsed_at,
             moment.moment_type, moment.weapon, moment.kill_count,
             moment.headshot_count, moment.round_number, moment.tick,
@@ -60,16 +62,17 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
      FROM highlight_jobs h
      JOIN matches m
        ON m.id = h.match_id
-      AND m.provider = 'faceit'
+      AND m.provider = h.source_provider
       AND m.provider_match_id = h.provider_match_id
      JOIN match_players mp
        ON mp.match_id = m.id
-      AND mp.provider = 'faceit'
+      AND mp.provider = m.provider
      JOIN provider_accounts pa
        ON pa.user_id = h.user_id
-      AND pa.provider = 'faceit'
+      AND pa.provider = m.provider
       AND pa.provider_user_id = mp.provider_player_id
-      AND pa.linkage_status = 'verified'
+      AND (pa.linkage_status = 'verified'
+        OR (pa.provider = 'steam' AND pa.verified_at IS NOT NULL))
      LEFT JOIN faceit_demo_parses parsed
        ON parsed.highlight_job_id = h.id
       AND parsed.user_id = h.user_id
@@ -97,7 +100,6 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
        ON render_job.moment_id = moment.id
       AND render_job.user_id = h.user_id
      WHERE h.user_id = $1
-       AND h.source_provider = 'faceit'
      ORDER BY h.created_at DESC, moment.timestamp_ms ASC NULLS LAST`,
     [userId],
   );
@@ -108,6 +110,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
     const providerMatchId = String(row.provider_match_id);
     if (!processing.has(providerMatchId)) {
       processing.set(providerMatchId, {
+        source_provider: row.source_provider,
         provider_match_id: providerMatchId,
         status: row.status as HighlightProcessingStatus,
         stage: String(row.stage),
@@ -126,6 +129,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
     if (typeof row.moment_type !== "string") continue;
     moments.push({
       moment_id: typeof row.moment_id === "string" ? row.moment_id : String(row.moment_id),
+      source_provider: row.source_provider,
       provider_match_id: providerMatchId,
       match_date: row.match_date instanceof Date
         ? row.match_date.toISOString()

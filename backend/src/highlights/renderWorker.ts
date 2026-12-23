@@ -187,7 +187,7 @@ async function blockUnrunnableRenderJobs(): Promise<void> {
   for (const row of blocked) await refreshParentJobState(row.highlight_job_id);
 }
 
-// A job is claimable only while its demo and FACEIT link are still valid. The
+// A job is claimable only while its demo and account link are still valid. The
 // user selection and the job selection must share these rules: otherwise a user
 // whose jobs cannot run keeps being selected and blocks everyone behind them.
 const claimableRenderJobs = `
@@ -204,19 +204,19 @@ const claimableRenderJobs = `
        JOIN highlight_jobs highlight
          ON highlight.id = render.highlight_job_id
         AND highlight.user_id = render.user_id
-        AND highlight.source_provider = 'faceit'
        JOIN matches match
          ON match.id = highlight.match_id
-        AND match.provider = 'faceit'
+        AND match.provider = highlight.source_provider
         AND match.provider_match_id = highlight.provider_match_id
        JOIN match_players match_player
          ON match_player.match_id = match.id
-        AND match_player.provider = 'faceit'
+        AND match_player.provider = match.provider
        JOIN provider_accounts account
          ON account.user_id = render.user_id
-        AND account.provider = 'faceit'
+        AND account.provider = match.provider
         AND account.provider_user_id = match_player.provider_player_id
-        AND account.linkage_status = 'verified'
+        AND (account.linkage_status = 'verified'
+          OR (account.provider = 'steam' AND account.verified_at IS NOT NULL))
        WHERE render.entitlement_reserved = TRUE
          AND render.attempts < render.max_attempts
          AND render.next_run_at <= NOW()
@@ -609,7 +609,8 @@ async function publishValidatedVideo(
         file_size_bytes, sha256, duration_ms, width, height,
         video_codec, audio_codec, capture_adapter_version,
         thumbnail_storage_id, thumbnail_file_size_bytes, thumbnail_sha256
-      ) VALUES ($1, $2, $3, 'faceit', $4, $5, $6, $7, $8, $9, $10, $11, $12,
+      ) VALUES ($1, $2, $3,
+                (SELECT source_provider FROM highlight_render_jobs WHERE id = $1), $4, $5, $6, $7, $8, $9, $10, $11, $12,
                 $13, $14, $15)
       RETURNING id`,
       [

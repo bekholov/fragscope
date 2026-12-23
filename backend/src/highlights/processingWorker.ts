@@ -33,27 +33,27 @@ const storage = new LocalPrivateDemoStorage(
   config.DEMO_STORAGE_DIR || undefined,
 );
 
-export async function enqueueDownloadedFaceitDemos(): Promise<void> {
+export async function enqueueDownloadedDemos(): Promise<void> {
   await pool.query(
     `INSERT INTO highlight_jobs
        (user_id, match_id, source_provider, provider_match_id,
         status, stage, progress, max_attempts)
      SELECT DISTINCT
-       d.user_id, d.match_id, 'faceit', d.provider_match_id,
+       d.user_id, d.match_id, m.provider, d.provider_match_id,
        'queued', 'parsing', 0, $1::int
      FROM faceit_demo_acquisitions d
      JOIN matches m
        ON m.id = d.match_id
-      AND m.provider = 'faceit'
       AND m.provider_match_id = d.provider_match_id
      JOIN match_players mp
        ON mp.match_id = d.match_id
-      AND mp.provider = 'faceit'
+      AND mp.provider = m.provider
      JOIN provider_accounts pa
        ON pa.user_id = d.user_id
-      AND pa.provider = 'faceit'
+      AND pa.provider = m.provider
       AND pa.provider_user_id = mp.provider_player_id
-      AND pa.linkage_status = 'verified'
+      AND (pa.linkage_status = 'verified'
+        OR (pa.provider = 'steam' AND pa.verified_at IS NOT NULL))
      WHERE d.status = 'downloaded'
        AND d.expires_at > NOW()
        AND d.storage_id IS NOT NULL
@@ -102,18 +102,17 @@ export async function claimNextDemoParseJob(
         AND d.expires_at > NOW()
        JOIN matches m
          ON m.id = d.match_id
-        AND m.provider = 'faceit'
         AND m.provider_match_id = d.provider_match_id
        JOIN match_players mp
          ON mp.match_id = m.id
-        AND mp.provider = 'faceit'
+        AND mp.provider = m.provider
        JOIN provider_accounts pa
          ON pa.user_id = d.user_id
-        AND pa.provider = 'faceit'
+        AND pa.provider = m.provider
         AND pa.provider_user_id = mp.provider_player_id
-        AND pa.linkage_status = 'verified'
-       WHERE h.source_provider = 'faceit'
-         AND h.attempts < h.max_attempts
+        AND (pa.linkage_status = 'verified'
+          OR (pa.provider = 'steam' AND pa.verified_at IS NOT NULL))
+       WHERE h.attempts < h.max_attempts
          AND h.next_run_at <= NOW()
          AND (
            (h.status = 'queued' AND h.stage IN ('preparing', 'parsing'))
@@ -220,16 +219,16 @@ async function persistParsedDemo(
       FROM faceit_demo_acquisitions d
       JOIN matches m
         ON m.id = d.match_id
-       AND m.provider = 'faceit'
        AND m.provider_match_id = d.provider_match_id
       JOIN match_players mp
         ON mp.match_id = m.id
-       AND mp.provider = 'faceit'
+       AND mp.provider = m.provider
       JOIN provider_accounts pa
         ON pa.user_id = d.user_id
-       AND pa.provider = 'faceit'
+       AND pa.provider = m.provider
        AND pa.provider_user_id = mp.provider_player_id
-       AND pa.linkage_status = 'verified'
+       AND (pa.linkage_status = 'verified'
+         OR (pa.provider = 'steam' AND pa.verified_at IS NOT NULL))
       WHERE d.id = $1 AND d.user_id = $2
         AND d.status = 'downloaded'
         AND d.storage_id = $3
@@ -529,7 +528,7 @@ export async function runDemoProcessingWorker(options: {
       try {
         if (Date.now() - lastEnqueueAt > options.pollMs) {
           lastEnqueueAt = Date.now();
-          await enqueueDownloadedFaceitDemos();
+          await enqueueDownloadedDemos();
         }
         const job = await claimNextDemoParseJob(workerId, options.leaseSeconds);
         if (!job) {

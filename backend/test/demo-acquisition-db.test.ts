@@ -6,7 +6,7 @@ import { claimNextDemoAcquisition } from "../src/highlights/acquisitionWorker.js
 import { parseAllowedDemoHosts } from "../src/highlights/demoUrl.js";
 import {
   claimNextDemoParseJob,
-  enqueueDownloadedFaceitDemos,
+  enqueueDownloadedDemos,
 } from "../src/highlights/processingWorker.js";
 import { listUserFaceitDemoMoments } from "../src/highlights/momentService.js";
 
@@ -150,8 +150,8 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
        WHERE id = $1`,
       [recovered.id, storageId, sha256],
     );
-    await enqueueDownloadedFaceitDemos();
-    await enqueueDownloadedFaceitDemos();
+    await enqueueDownloadedDemos();
+    await enqueueDownloadedDemos();
     const queued = await pool.query(
       `SELECT id
        FROM highlight_jobs

@@ -42,6 +42,7 @@ type ClipsPageProps = {
   statisticsStatus: "loading" | "ready" | "empty" | "error" | "disconnected";
   matches: DashboardStatistics["matches"];
   faceitId: string | null;
+  steamId: string | null;
   authenticated: boolean;
   t: Translations;
 };
@@ -53,6 +54,7 @@ function ClipsPage({
   statisticsStatus,
   matches,
   faceitId,
+  steamId,
   authenticated,
   t,
 }: ClipsPageProps) {
@@ -69,7 +71,7 @@ function ClipsPage({
   const [faceitMoments, setFaceitMoments] = useState<FaceitDemoMoment[]>([]);
   const [faceitProcessing, setFaceitProcessing] = useState<FaceitDemoProcessing[]>([]);
   const [momentRequestState, setMomentRequestState] = useState<{
-    faceitId: string;
+    accountId: string;
     status: "ready" | "empty" | "error";
   } | null>(null);
   const [subscription, setSubscription] = useState<SubscriptionOverview | null>(null);
@@ -133,8 +135,12 @@ function ClipsPage({
     return () => { active = false; };
   }, [authenticated]);
 
+  const momentAccountId = steamId ?? faceitId;
+  const sourceLabel = (source: HighlightVideo["source_provider"]) =>
+    source === "steam" ? t.clipsSourceSteam : t.clipsSourceFaceit;
+
   const refreshFaceitMoments = useCallback(async (
-    requestedFaceitId: string,
+    requestedAccountId: string,
     isActive: () => boolean = () => true,
   ) => {
     const result = await getFaceitDemoMoments();
@@ -142,7 +148,7 @@ function ClipsPage({
     setFaceitMoments(result.moments);
     setFaceitProcessing(result.processing);
     setMomentRequestState({
-      faceitId: requestedFaceitId,
+      accountId: requestedAccountId,
       status: result.moments.length > 0 || result.processing.length > 0
         ? "ready"
         : "empty",
@@ -151,35 +157,35 @@ function ClipsPage({
 
   useEffect(() => {
     let active = true;
-    if (authenticated && faceitId) {
+    if (authenticated && momentAccountId) {
       void getFaceitDemoMoments().then((result) => {
         if (!active) return;
         setFaceitMoments(result.moments);
         setFaceitProcessing(result.processing);
         setMomentRequestState({
-          faceitId,
+          accountId: momentAccountId,
           status: result.moments.length > 0 || result.processing.length > 0
             ? "ready"
             : "empty",
         });
       }).catch(() => {
-        if (active) setMomentRequestState({ faceitId, status: "error" });
+        if (active) setMomentRequestState({ accountId: momentAccountId, status: "error" });
       });
     }
     return () => { active = false; };
-  }, [authenticated, faceitId, refreshFaceitMoments]);
+  }, [authenticated, momentAccountId, refreshFaceitMoments]);
 
   useEffect(() => {
     const hasProcessingJobs =
-      momentRequestState?.faceitId === faceitId &&
+      momentRequestState?.accountId === momentAccountId &&
       faceitProcessing.some(
         (item) => item.status === "queued" || item.status === "processing",
       );
-    if (!authenticated || !faceitId || !hasProcessingJobs) return;
+    if (!authenticated || !momentAccountId || !hasProcessingJobs) return;
     let active = true;
     const interval = window.setInterval(() => {
-      void refreshFaceitMoments(faceitId, () => active).catch(() => {
-        if (active) setMomentRequestState({ faceitId, status: "error" });
+      void refreshFaceitMoments(momentAccountId, () => active).catch(() => {
+        if (active) setMomentRequestState({ accountId: momentAccountId, status: "error" });
       });
     }, 2500);
     return () => {
@@ -188,7 +194,7 @@ function ClipsPage({
     };
   }, [
     authenticated,
-    faceitId,
+    momentAccountId,
     faceitProcessing,
     momentRequestState,
     refreshFaceitMoments,
@@ -196,9 +202,9 @@ function ClipsPage({
 
   const momentsStatus = !authenticated
     ? "unauthenticated"
-    : !faceitId
+    : !momentAccountId
       ? "unlinked"
-      : momentRequestState?.faceitId !== faceitId
+      : momentRequestState?.accountId !== momentAccountId
         ? "loading"
         : momentRequestState.status;
 
@@ -278,7 +284,7 @@ function ClipsPage({
     setCreateError(null);
     try {
       await createHighlightClip(momentId);
-      if (faceitId) await refreshFaceitMoments(faceitId);
+      if (momentAccountId) await refreshFaceitMoments(momentAccountId);
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : "CLIP_CREATE_FAILED");
     } finally {
@@ -291,7 +297,7 @@ function ClipsPage({
     setRenderRetryError(false);
     try {
       await retryHighlightRender(renderJobId);
-      if (faceitId) await refreshFaceitMoments(faceitId);
+      if (momentAccountId) await refreshFaceitMoments(momentAccountId);
     } catch {
       setRenderRetryError(true);
     } finally {
@@ -518,7 +524,7 @@ function ClipsPage({
       <section className="match-detail detected-moments" aria-live="polite">
         <div className="match-detail-heading">
           <div>
-            <div className="eyebrow">FACEIT / CS2 DEMO EVENTS</div>
+            <div className="eyebrow">CS2 DEMO EVENTS</div>
             <h2>{t.detectedMomentsTitle}</h2>
             <p className="muted">{t.detectedMomentsSubtitle}</p>
           </div>
@@ -599,7 +605,7 @@ function ClipsPage({
                     </span>
                   </div>
                   <div className="detected-moment-details">
-                    <span>{t.detectedMomentSource}: FACEIT</span>
+                    <span>{t.detectedMomentSource}: {sourceLabel(moment.source_provider)}</span>
                     <span>{t.highlightScore}: {moment.score ?? "—"}</span>
                     <span>{t.detectedMomentMap}: {moment.map_name ?? t.matchMapUnknown}</span>
                     {moment.match_date ? (
@@ -745,6 +751,7 @@ function ClipsPage({
                 {t.clipsSourceFilter}
                 <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
                   <option value="all">{t.clipsFilterAny}</option>
+                  <option value="steam">{t.clipsSourceSteam}</option>
                   <option value="faceit">{t.clipsSourceFaceit}</option>
                 </select>
               </label>
@@ -822,7 +829,7 @@ function ClipsPage({
                       ) : (
                         <MapArtwork
                           mapName={video.map_name}
-                          source={t.clipsSourceFaceit}
+                          source={sourceLabel(video.source_provider)}
                           labels={{
                             kicker: t.mapArtworkKicker,
                             unavailable: t.matchMapUnknown,
@@ -840,7 +847,7 @@ function ClipsPage({
                           {video.weapon ? `${video.weapon} · ` : ""}
                           {t[momentTitleKey[video.moment_type]]}
                         </strong>
-                        <small>{t.detectedMomentSource}: {t.clipsSourceFaceit}</small>
+                        <small>{t.detectedMomentSource}: {sourceLabel(video.source_provider)}</small>
                         <small>{t.detectedMomentMap}: {video.map_name ?? t.matchMapUnknown}</small>
                         <small>{t.matchId}: {video.provider_match_id}</small>
                         <small>{t.detectedMomentRound}: {video.round_number}</small>

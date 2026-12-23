@@ -16,6 +16,7 @@ test("highlight moments require authentication and use the session user", async 
       return {
         processing: [],
         moments: [{
+          source_provider: "faceit",
           moment_id: "00000000-0000-4000-8000-000000000001",
           match_date: null,
           provider_match_id: "faceit-match",
@@ -55,6 +56,7 @@ test("highlight moments require authentication and use the session user", async 
     assert.equal(authenticated.statusCode, 200);
     assert.deepEqual(requestedUsers, ["session-user"]);
     assert.deepEqual(authenticated.json().moments[0], {
+      source_provider: "faceit",
       moment_id: "00000000-0000-4000-8000-000000000001",
       match_date: null,
       provider_match_id: "faceit-match",

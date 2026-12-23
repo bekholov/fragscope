@@ -54,6 +54,12 @@ function DashboardApp() {
       ) ?? null
     : null;
 
+  const steamId = auth.session.authenticated
+    ? auth.session.user.accounts.find(
+        (account) => account.provider === "steam",
+      )?.provider_user_id ?? null
+    : null;
+
   const menu: NavigationItem[] = [
     { id: "home", icon: LayoutDashboard, label: t.home },
     { id: "matches", icon: Swords, label: t.matches },
@@ -130,6 +136,7 @@ function DashboardApp() {
           statisticsStatus={statistics.status}
           matches={statistics.data?.matches ?? []}
           faceitId={faceitId}
+          steamId={steamId}
           authenticated={auth.status === "authenticated"}
           t={t}
         />

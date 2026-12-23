@@ -285,11 +285,12 @@ Its Rust/N-API implementation was selected to keep parsing out of the
 JavaScript event loop; throughput has not been benchmarked with FRAGSCOPE demos.
 The worker's bounded concurrency and parser timeout limit resource contention.
 
-The worker processes only downloaded FACEIT demos whose stored size, CS2 demo
+The worker processes only stored FACEIT and Steam demos whose size, CS2 demo
 signature, SHA-256 checksum, acquisition owner, match association, and current
-verified FACEIT account are rechecked. Parsing runs in a child process with a
+verified account of the match's provider are rechecked. Parsing runs in a child process with a
 timeout so native parsing cannot block the PostgreSQL lease heartbeat. Parsed
-players, rounds, kill events, and detected moments remain FACEIT-specific.
+players, rounds, kill events, and detected moments share the `faceit_demo_*`
+tables; the match provider tells the two sources apart (migration 015).
 Clutch detection requires complete participant alive-state snapshots and a
 known round winner; it does not infer a clutch from kill count alone. Missing
 event fields are kept unknown, and detections requiring those fields are
@@ -313,6 +314,18 @@ be marked `completed` even when no render jobs exist. On a parent status update
 to `completed`, if render jobs exist, all must be `completed` and each must have
 a video record with `thumbnail_storage_id` and `thumbnail_sha256`. A render job
 status update to `completed` also requires a video record.
+
+### Importing a Steam demo
+
+Automatic Steam match discovery is not implemented. Until then, store an
+unpacked `.dem` file for a user who has already signed in with Steam:
+
+```powershell
+npm.cmd run import-steam-demo -- "D:\demos\match.dem" 76561198000000000
+```
+
+The demo is rejected unless that SteamID is linked and played in it. The parser
+worker then picks it up. Importing the same file twice stores it once.
 
 ## Scoring, private video library, and rendering boundary
 

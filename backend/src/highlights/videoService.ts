@@ -24,18 +24,18 @@ export async function listUserHighlightVideos(userId: string) {
      JOIN highlight_jobs highlight
        ON highlight.id = render_job.highlight_job_id
       AND highlight.user_id = video.user_id
-      AND highlight.source_provider = 'faceit'
      JOIN matches match
        ON match.id = highlight.match_id
-      AND match.provider = 'faceit'
+      AND match.provider = highlight.source_provider
      JOIN match_players match_player
        ON match_player.match_id = match.id
-      AND match_player.provider = 'faceit'
+      AND match_player.provider = match.provider
      JOIN provider_accounts account
        ON account.user_id = video.user_id
-      AND account.provider = 'faceit'
+      AND account.provider = match.provider
       AND account.provider_user_id = match_player.provider_player_id
-      AND account.linkage_status = 'verified'
+      AND (account.linkage_status = 'verified'
+        OR (account.provider = 'steam' AND account.verified_at IS NOT NULL))
      LEFT JOIN faceit_demo_players player
        ON player.parse_id = parsed.id
       AND player.steam_id = moment.player_steam_id
@@ -54,7 +54,7 @@ export async function listUserHighlightVideos(userId: string) {
   );
   return result.rows.map((row) => ({
     video_id: String(row.video_id),
-    source_provider: "faceit" as const,
+    source_provider: row.source_provider as "faceit" | "steam",
     file_size_bytes: Number(row.file_size_bytes),
     duration_ms: Number(row.duration_ms),
     width: Number(row.width),

@@ -52,7 +52,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
-- `backend/src/db/migrations/`: 001-014. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-015. 015 production'da hali qo'llanmagan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -73,9 +73,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 138 o'tdi, 9 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 8/8 o'tdi |
-| Migration 001-014, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 138 o'tdi, 10 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 9/9 o'tdi |
+| Migration 001-015, bo'sh bazada va 014 dan 015 ga | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -92,7 +92,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
-9. Tarif rejalari bazada yo'q, ularni yaratish yoki biriktirish vositasi ham yo'q. Faol obunasiz clip yaratilmaydi. To'lov tizimi yo'q.
+9. **Keyingi to'siq.** Tarif rejalari bazada yo'q, ularni yaratish yoki biriktirish vositasi ham yo'q. Faol obunasiz clip yaratilmaydi. To'lov tizimi yo'q.
 10. Media faqat lokal diskda saqlanadi.
 11. **Hal qilindi:** frontend va backend birga chiqarildi.
 
@@ -114,7 +114,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 | FACEIT demo uchun allowlist sozlash yetarli | Downloads API ruxsati va arxiv ochish ham kerak (2 va 3-band) |
 | React Router ishlatilishi noma'lum | Ishlatilmaydi |
 | Redis tasdiqlanmagan | Ishlatilmaydi |
-| Kutubxona funksiyalari qisman pending | Tablar, qidiruv, filterlar, retry, thumbnail, ko'rish va yuklab olish kodda bor. Haqiqiy video bilan sinalmagan |
+| Kutubxona funksiyalari qisman pending | Tablar, qidiruv, filterlar, retry, thumbnail, ko'rish va yuklab olish kodda bor. 2026-12-24 da haqiqiy klip lokal sahifada ochildi va o'ynadi |
 | QR login tasdiqlanmagan | Alohida QR login yo'q (8-band) |
 | HANDOFF.md va CLAUDE.md mavjudligini tekshirish | Loyiha papkasida ikkalasi ham yo'q edi |
 
@@ -131,7 +131,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 
 1. (Bajarildi) `feature/highlight-pipeline` `main` ga push qilindi va production'ga chiqdi.
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
-3. Migration 015: demo, moment va video qismini Steam uchun ochish. Momentlarni foydalanuvchi SteamID'si bo'yicha saralash.
+3. (Bajarildi) Migration 015: demo, moment va video qismi Steam uchun ham ochiq. Demo hozircha `npm run import-steam-demo -- <fayl.dem> <SteamID64>` bilan qo'lda qo'shiladi (`steamDemoImport.ts`). Jadval nomlari `faceit_demo_*` bo'lib qoldi, manbani `matches.provider` va `source_provider` ajratadi.
 4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish qoldi.
 5. Avtomatik Steam oqimi: `GetNextMatchSharingCode` → demo yuklash → `.bz2` ochish → parsing.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.

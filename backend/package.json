@@ -7,6 +7,7 @@
     "start": "tsx src/server.ts",
     "worker": "tsx src/highlights/worker.ts",
     "parser-worker": "tsx src/highlights/parserWorker.ts",
+    "import-steam-demo": "tsx src/highlights/importSteamDemo.ts",
     "render-worker": "tsx src/highlights/videoWorker.ts",
     "telegram-worker": "tsx src/highlights/telegramWorker.ts",
     "telegram-link-worker": "tsx src/highlights/telegramLinkWorker.ts",

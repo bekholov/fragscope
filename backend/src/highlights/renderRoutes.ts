@@ -28,6 +28,7 @@ export async function createUserClipJob(
     await client.query("BEGIN");
     const result = await client.query<{
       highlight_job_id: string;
+      source_provider: string;
       parse_id: string;
       clip_start_tick: string | number | null;
       clip_end_tick: string | number | null;
@@ -36,6 +37,7 @@ export async function createUserClipJob(
       existing_status: string | null;
     }>(
       `SELECT moment.id, highlight.id AS highlight_job_id,
+              highlight.source_provider,
               moment.parse_id, moment.clip_start_tick, moment.clip_end_tick,
               parsed.tick_rate,
               render.id AS existing_render_id, render.status AS existing_status
@@ -46,18 +48,18 @@ export async function createUserClipJob(
        JOIN highlight_jobs highlight
          ON highlight.id = parsed.highlight_job_id
         AND highlight.user_id = $2
-        AND highlight.source_provider = 'faceit'
        JOIN matches match
          ON match.id = highlight.match_id
-        AND match.provider = 'faceit'
+        AND match.provider = highlight.source_provider
        JOIN match_players match_player
          ON match_player.match_id = match.id
-        AND match_player.provider = 'faceit'
+        AND match_player.provider = match.provider
        JOIN provider_accounts account
          ON account.user_id = $2
-        AND account.provider = 'faceit'
+        AND account.provider = match.provider
         AND account.provider_user_id = match_player.provider_player_id
-        AND account.linkage_status = 'verified'
+        AND (account.linkage_status = 'verified'
+          OR (account.provider = 'steam' AND account.verified_at IS NOT NULL))
        LEFT JOIN highlight_render_jobs render
          ON render.moment_id = moment.id
         AND render.user_id = $2
@@ -114,11 +116,18 @@ export async function createUserClipJob(
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO highlight_render_jobs
          (highlight_job_id, moment_id, parse_id, user_id, status, stage,
-          entitlement_reserved, quota_period_start)
-       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5)
+          entitlement_reserved, quota_period_start, source_provider)
+       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6)
        ON CONFLICT (moment_id) DO NOTHING
        RETURNING id`,
-      [job.highlight_job_id, momentId, job.parse_id, userId, periodStart],
+      [
+        job.highlight_job_id,
+        momentId,
+        job.parse_id,
+        userId,
+        periodStart,
+        job.source_provider,
+      ],
     );
     if (!inserted.rowCount) {
       await client.query("ROLLBACK");
@@ -164,16 +173,16 @@ export async function retryUserRenderJob(
        JOIN highlight_jobs highlight
          ON highlight.id = render.highlight_job_id
         AND highlight.user_id = render.user_id
-        AND highlight.source_provider = 'faceit'
        JOIN matches match
-         ON match.id = highlight.match_id AND match.provider = 'faceit'
+         ON match.id = highlight.match_id AND match.provider = highlight.source_provider
        JOIN match_players match_player
-         ON match_player.match_id = match.id AND match_player.provider = 'faceit'
+         ON match_player.match_id = match.id AND match_player.provider = match.provider
        JOIN provider_accounts account
          ON account.user_id = render.user_id
-        AND account.provider = 'faceit'
+        AND account.provider = match.provider
         AND account.provider_user_id = match_player.provider_player_id
-        AND account.linkage_status = 'verified'
+        AND (account.linkage_status = 'verified'
+          OR (account.provider = 'steam' AND account.verified_at IS NOT NULL))
        WHERE render.id = $1 AND render.user_id = $2
        FOR UPDATE OF render`,
       [renderJobId, userId],
