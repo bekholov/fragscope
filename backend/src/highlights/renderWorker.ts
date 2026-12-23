@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import { lstat, readFile, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pool } from "../db/pool.js";
@@ -27,6 +27,7 @@ type RenderJob = {
   clip_start_ms: string | number | null;
   clip_end_ms: string | number | null;
   tick_rate: number | null;
+  player_steam_id: string;
   quota_period_start: string;
   entitlement_reserved: boolean;
   attempts: number;
@@ -302,7 +303,8 @@ export async function claimNextRenderJob(
        acquisition.file_size_bytes AS demo_file_size_bytes,
        acquisition.sha256 AS demo_sha256,
        moment.clip_start_tick, moment.clip_end_tick, moment.clip_start_ms,
-       moment.clip_end_ms, parsed.tick_rate, render.quota_period_start::text,
+       moment.clip_end_ms, moment.player_steam_id, parsed.tick_rate,
+       render.quota_period_start::text,
        render.entitlement_reserved, render.attempts, render.max_attempts`,
       [renderId, leaseSeconds, workerId, userId],
     );
@@ -316,6 +318,36 @@ export async function claimNextRenderJob(
   }
 }
 
+// Windows does not end child processes with their parent, which would leave the
+// game running after a cancelled capture.
+function killProcessTree(child: ChildProcess): void {
+  if (process.platform === "win32" && child.pid) {
+    spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], {
+      shell: false,
+      windowsHide: true,
+      stdio: "ignore",
+    }).once("error", () => child.kill("SIGKILL"));
+    return;
+  }
+  child.kill("SIGKILL");
+}
+
+// Script adapters cannot be spawned directly on Windows.
+export function resolveAdapterCommand(adapter: string): [string, string[]] {
+  return /\.[cm]?js$/i.test(adapter) ? [process.execPath, [adapter]] : [adapter, []];
+}
+
+export function readAdapterErrorCode(stderr: string): string | null {
+  try {
+    const code: unknown = JSON.parse(stderr.trim().split("\n").at(-1) ?? "").code;
+    return typeof code === "string" && /^[a-z_]{1,48}$/.test(code)
+      ? `capture_${code}`
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function runProcess(
   command: string,
   args: string[],
@@ -324,6 +356,7 @@ async function runProcess(
     signal: AbortSignal;
     stdin?: string;
     maxOutputBytes?: number;
+    reportsErrorCode?: boolean;
   },
 ): Promise<string> {
   return await new Promise((resolvePromise, reject) => {
@@ -339,11 +372,11 @@ async function runProcess(
     let settled = false;
     const maxOutputBytes = options.maxOutputBytes ?? 1_000_000;
     const timeout = setTimeout(() => {
-      child.kill("SIGKILL");
+      killProcessTree(child);
       finish(new RenderError("render_process_timeout", true));
     }, options.timeoutMs);
     const abort = () => {
-      child.kill("SIGKILL");
+      killProcessTree(child);
       finish(new RenderError("render_worker_shutdown", true));
     };
     const finish = (error?: Error, value?: string) => {
@@ -358,7 +391,7 @@ async function runProcess(
     child.stdout.on("data", (chunk: Buffer) => {
       outputBytes += chunk.length;
       if (outputBytes > maxOutputBytes) {
-        child.kill("SIGKILL");
+        killProcessTree(child);
         finish(new RenderError("render_process_output_too_large", false));
         return;
       }
@@ -382,7 +415,8 @@ async function runProcess(
       if (settled) return;
       if (code !== 0) {
         finish(new RenderError(
-          "render_process_failed",
+          (options.reportsErrorCode && readAdapterErrorCode(stderr)) ||
+            "render_process_failed",
           true,
         ));
         return;
@@ -391,7 +425,6 @@ async function runProcess(
     });
     child.stdin.on("error", () => undefined);
     child.stdin.end(options.stdin ?? "");
-    void stderr;
   });
 }
 
@@ -767,9 +800,12 @@ export async function processRenderJob(
     const rawPath = resolve(tempDirectory, "capture.mp4");
     const outputPath = resolve(tempDirectory, "highlight.mp4");
     await updateRenderProgress(job.id, options.workerId, "capture", 15);
-    await runProcess(
+    const [adapter, adapterArguments] = resolveAdapterCommand(
       config.CS2_CAPTURE_ADAPTER,
-      [],
+    );
+    await runProcess(
+      adapter,
+      adapterArguments,
       {
         timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS,
         signal: options.signal,
@@ -778,9 +814,11 @@ export async function processRenderJob(
           demoPath,
           startTick,
           endTick,
+          playerSteamId: job.player_steam_id,
           outputPath: rawPath,
         }),
         maxOutputBytes: 64_000,
+        reportsErrorCode: true,
       },
     );
     const rawInfo = await lstat(rawPath);

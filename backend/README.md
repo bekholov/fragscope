@@ -353,10 +353,18 @@ and SHA-256, and never placed under static assets. The implementation is local
 filesystem storage only; S3-compatible storage, lifecycle cleanup, and
 multi-instance shared storage are not configured.
 
-No CS2 capture adapter is shipped. Rendering remains blocked unless all of the
-following are provided by the operator:
+`adapters/csdm-capture.mjs` records clips with CS Demo Manager. It needs Windows
+with a GPU, CS2, Steam running and logged in, and CS Demo Manager with its
+FFmpeg installed. It refuses to start while CS2 is already running and never
+resumes a paused CS Demo Manager queue that contains other videos. Set
+`CSDM_EXECUTABLE` when CS Demo Manager is not in its default location. Run a
+single render worker per machine (`VIDEO_WORKER_CONCURRENCY=1`).
 
-- `CS2_CAPTURE_ADAPTER`: absolute executable path to a vetted adapter.
+Rendering remains blocked unless all of the following are provided by the
+operator:
+
+- `CS2_CAPTURE_ADAPTER`: absolute path to a vetted adapter: an executable or a
+  `.mjs`/`.js`/`.cjs` script, which runs with the worker's Node.js.
 - `CS2_CAPTURE_ADAPTER_VERSION`: explicit adapter version to record in video
   metadata.
 - A compatible FFmpeg encoder at `FFMPEG_PATH` and FFprobe at `FFPROBE_PATH`.
@@ -370,9 +378,13 @@ The adapter contract is a single JSON object on stdin:
   "demoPath": "<private verified demo file>",
   "startTick": 1000,
   "endTick": 1800,
+  "playerSteamId": "<17-digit SteamID64 to follow>",
   "outputPath": "<private temporary capture.mp4>"
 }
 ```
+
+On failure the adapter may print `{"code":"lower_snake_case"}` as its last stderr
+line; it is stored as `capture_<code>`.
 
 The adapter must render the requested in-game replay interval and exit with
 code zero only after writing a real MP4 to `outputPath`. FRAGSCOPE invokes it

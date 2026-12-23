@@ -3,14 +3,14 @@
 Tekshirilgan sana: 2026-12-24. Manba: lokal working tree (`Desktop\FRAGSCOPE`), HANDOFF hujjati, amalda ishga tushirilgan testlar va bitta haqiqiy Competitive demo (`D:\demos`).
 Bu fayl bilan kod farq qilsa, kodga ishoning va shu faylni yangilang.
 
-Tekshirilmagan: ChatGPT chat tarixi (havola 503 berdi), `backend/.env` qiymatlari (ataylab o'qilmagan), production database.
+Tekshirilmagan: ChatGPT chat tarixi (havola 503 berdi), `backend/.env` qiymatlari (ataylab o'qilmagan).
 
 ## Mahsulot
 
 CS2 statistikasi va highlight platformasi. Asosiy zanjir:
 match data → demo yuklash → parsing → moment aniqlash → clip render → video kutubxona → Telegram.
 
-Kod zanjirning hamma bosqichi uchun yozilgan. Haqiqiy demo bilan faqat parser va moment aniqlash sinaldi. FRAGSCOPE workerlari orqali boshidan oxirigacha hech qachon ishlamagan. Birinchi MP4 csdm bilan qo'lda olindi.
+2026-12-24 da haqiqiy Competitive demo lokal, vaqtinchalik bazada boshidan oxirigacha o'tdi: demo saqlash → parser worker → Create Clip → render worker (csdm, CS2) → MP4 → video API. Demo qo'lda berildi, match va obuna sinov yozuvlari edi. Telegram'ga yuborish hali sinalmagan.
 
 ## Mahsulot qarori (2026-12-23)
 
@@ -31,19 +31,20 @@ Bizda yetishmaydi:
 
 Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-demo-manager.com/docs/cli
 - `csdm video <demo> <start-tick> <end-tick> --focus-player <steamID64>`: sinaldi, 720p60 MP4 berdi. Avval `csdm analyze` kerak.
-- csdm'ni to'g'ridan-to'g'ri adapter qilib bo'lmaydi. `renderWorker.ts` adapterni argumentsiz, `shell: false` bilan ishga tushirib, JSON'ni stdin orqali beradi. `csdm.cmd` esa argument kutadi va Windows'da bunday chaqiruvda `EINVAL` beradi. Oraliq dastur kerak.
+- Adapter `cs-demo-manager.exe` ni `ELECTRON_RUN_AS_NODE=1` va `resources/app.asar/cli.js` bilan chaqiradi: `csdm.cmd` shell'siz ishga tushmaydi.
 - `--recording-system CS` bilan HLAE kerak emas. `--no-show-x-ray` qo'shish kerak. csdm video navbati pauzada bo'lsa, buyruq kutib qoladi.
 - csdm videoni `--output` ichida o'zi yaratgan UUID papkaga `sequence-1-tick-...mp4` nomi bilan qo'yadi, `--output-file-name` ta'sir qilmadi.
 - `csdm dl-valve <share-code>`: sinaldi, demoni yuklaydi va arxivdan ochadi. Steam ochiq bo'lishi kerak. Rasmiy Valve API'si emas, serverda alohida Steam akkaunt bilan sinash kerak.
 - Production render uchun CS2 o'rnatilgan, videokartali alohida kompyuter kerak. Sinov uchun shu kompyuter yetadi (CS2, csdm 3.21.1, FFmpeg bor). Render.com'dagi server bunga yaramaydi.
-- Adapterga o'yinchi SteamID'si ham uzatilishi kerak, hozirgi protokolda bu maydon yo'q.
+- Protokolga `playerSteamId` maydoni qo'shildi.
 
-## Eng muhim: highlight qismi hali GitHub'da yo'q
+## Production holati (2026-12-24)
 
-- `main` va `origin/main`: `200019b` "Fix PostgreSQL SSL configuration and safe diagnostics".
-- Qolgan hamma ish `feature/highlight-pipeline` branch'ida lokal commit qilingan, push qilinmagan: butun `backend/src/highlights/`, migration 004-014, Matches sahifasi, Steam credential kodi, `vercel.json`, testlarning ko'pi.
-- GitHub'dagi versiyada faqat login, FACEIT statistikasi va migration 001-003 bor.
-- Render'da ham highlight qismi yo'q: 2026-12-23 da `/api/ready` "ready" (baza ulangan), `/api/player/highlights/library` esa 404 qaytardi.
+- `main` = `feature/highlight-pipeline` = `4710798`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
+- Vercel `/api/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`. Migration 001-014 qo'llangan, checksum'lar yozilgan.
+- `/api/auth/steam/start` Steam'ga to'g'ri yo'naltiradi. Haqiqiy Steam akkaunt bilan to'liq login hali tasdiqlanmagan.
+- Workerlar production'da ishga tushirilmagan, faqat API ishlaydi. `STEAM_API_KEY`, `FACEIT_API_KEY` va Telegram sozlamalari Render'da yo'q.
+- Bepul Render bazasi 2027-01-19 da o'chiriladi. Ungacha pullik reja yoki ko'chirish kerak.
 - `git reset --hard`, `git clean`, `git checkout .` va `git stash -u` ni foydalanuvchi ruxsatisiz ishlatmang.
 
 ## Tuzilma
@@ -53,7 +54,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/db/migrations/`: 001-014. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
-- Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`, hali push qilinmagan).
+- Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
 ## Buyruqlar (Windows)
 
@@ -72,7 +73,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 135 o'tdi, 9 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 138 o'tdi, 9 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 8/8 o'tdi |
 | Migration 001-014, bo'sh bazada | o'tdi |
 
@@ -86,20 +87,20 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 2. **FACEIT demo'sini hozirgi usulda yuklab bo'lmaydi.** FACEIT hujjatiga ko'ra Data API `demo_url` manzili yopiq: Downloads API orqali imzolangan havola va alohida ruxsatli token kerak. Kod `demo_url` ga to'g'ridan-to'g'ri murojaat qiladi. Hujjatda yangi arizalar qabuli yopilgani yozilgan. Allowlist to'ldirish bu muammoni hal qilmaydi.
    https://docs.faceit.com/getting-started/Guides/download-api
 3. **Siqilgan demo rad etiladi.** FACEIT hujjatidagi misol `.dem.gz`. `storage.ts` faqat `PBDEMS2` bilan boshlanadigan faylni qabul qiladi, arxiv ochish kodi yo'q.
-4. **Yangi `migrate` eski bazada to'xtaydi.** Commit qilingan versiya checksum yozmaydi, yangisi esa checksum'siz yozuvni ko'rsa `MIGRATION_CHECKSUM_MISSING` bilan to'xtaydi (sinaldi). Production'da 001-003 eski versiya bilan qo'llangan bo'lsa, avval checksum baseline'ini kelishib olish kerak.
-5. **CS2 capture adapter yo'q.** Keyingi qadam. Usiz MP4 yaratilmaydi. Protokol: `backend/README.md`.
+4. **Hal qilindi: migration checksum.** Production bazasi bo'sh edi, 001-014 yangi `migrate` bilan qo'llandi.
+5. **Bajarildi: capture adapter** (`backend/adapters/csdm-capture.mjs`). `CS2_CAPTURE_ADAPTER` ga shu fayl yo'li, `CS2_CAPTURE_ADAPTER_VERSION` ga masalan `csdm-3.21.1` beriladi. 15 soniyalik klip 111 soniyada tayyor bo'ldi (720p60, 18 MB). CS2 ochiq bo'lsa, `capture_game_already_running` xatosini beradi. Yozish to'xtatilsa CS2 yopiladi, lekin csdm navbati pauzasiz qolishi mumkin.
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
 9. Tarif rejalari bazada yo'q, ularni yaratish yoki biriktirish vositasi ham yo'q. Faol obunasiz clip yaratilmaydi. To'lov tizimi yo'q.
 10. Media faqat lokal diskda saqlanadi.
-11. Yangi frontendni eski backend bilan chiqarib bo'lmaydi: Steam ulanganini `verified_at` yoki `linkage_status` orqali biladi, `200019b` esa ularni qaytarmaydi. Ikkalasi birga chiqishi kerak.
+11. **Hal qilindi:** frontend va backend birga chiqarildi.
 
-12. **Tuzatildi, production'ga chiqarilmagan: Steam login brauzerga bog'landi.** `/start` `fragscope_steam_state` cookie'sini qo'yadi, callback uni `state` bilan solishtiradi. `main` da (`200019b`) hali tuzatilmagan. Production'da start va callback bir xil hostda bo'lishi shart, aks holda login ishlamaydi.
+12. **Tuzatildi va production'da: Steam login brauzerga bog'landi.** `/start` `fragscope_steam_state` cookie'sini qo'yadi, callback uni `state` bilan solishtiradi. `STEAM_RETURN_URL` Vercel domenida qolishi shart. `SESSION_SECRET` da katta-kichik harf, raqam va belgi bo'lishi kerak.
 13. **Tuzatildi: render navbati.** Ishi bajarilmaydigan foydalanuvchi endi boshqalarni to'xtatmaydi. Demosi eskirgan ish `blocked` / `demo_expired` bo'ladi va band qilingan kvota qaytariladi.
 14. **So'rov limiti umumiy bo'lishi mumkin.** `TRUST_PROXY=false` bo'lsa, proxy ortidagi hamma foydalanuvchi bir IP bilan ko'rinadi.
 15. **Tuzatildi: Range so'rovlari.** Video fayli o'zgarmagan bo'lsa, qayta xeshlanmaydi (`videoStorage.ts`).
-16. Clutch clipi raund oxirigacha davom etadi, sinov demosida 62 soniyagacha chiqdi. Uzunlik chegarasi yo'q, Telegram limiti 49 MB. Mahsulot qarori kerak.
+16. Clutch clipi raund oxirigacha davom etadi, sinov demosida 62 soniyagacha chiqdi. Hozirgi sifatda (~10 Mbit/s) 40 soniyadan uzun klip Telegram'ning 49 MB limitidan oshadi. Uzunlik yoki bitrate chegarasi kerak.
 17. **Tuzatildi: worker xatolari yozilmasdi.** Demo yuklash, parser, render va Telegram workerlarining xato holatini yozadigan so'rovlari hamda render'dan keyingi ota-ish yangilanishi PostgreSQL'da `42P08` bilan yiqilardi. `SET status = $n` va `$n = '...'` birga kelsa, `$n::varchar` yozing.
 18. **Tuzatildi: migration checksum Windows va Linux'da har xil edi** (CRLF/LF). Endi LF bo'yicha yoziladi, eski CRLF checksum ham qabul qilinadi.
 
@@ -123,17 +124,15 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 
 ## Noma'lum
 
-- Render va Vercel'dagi aniq commit.
-- Production bazasida qaysi migrationlar qo'llangani. VS Code'dagi Copilot hisobotida oldingi auditda baza bo'sh bo'lgani yozilgan, qayta tekshirilmagan.
 - FACEIT demosini parsing qilish, bizning worker orqali MP4 render va Telegram'ga video yuborish natijasi.
 - Premier demo (sinalgani Competitive edi).
 
 ## Tavsiya etilgan tartib
 
-1. (Commit qilindi) Lokal ish `feature/highlight-pipeline` branch'ida. Zaxira uchun push qilish kerak.
+1. (Bajarildi) `feature/highlight-pipeline` `main` ga push qilindi va production'ga chiqdi.
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
 3. Migration 015: demo, moment va video qismini Steam uchun ochish. Momentlarni foydalanuvchi SteamID'si bo'yicha saralash.
-4. Capture adapter (csdm) va birinchi haqiqiy MP4, keyin Telegram'ga yuborish.
+4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish qoldi.
 5. Avtomatik Steam oqimi: `GetNextMatchSharingCode` → demo yuklash → `.bz2` ochish → parsing.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.
 7. To'lov, tariflar, liga.
