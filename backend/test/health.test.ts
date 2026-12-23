@@ -85,3 +85,55 @@ test("readiness logs only a safe database error name and code", async () => {
   assert.equal(logEntry.err, undefined);
   assert.doesNotMatch(serializedLog, /connection details|sensitive database detail/);
 });
+
+test("readiness omits unrecognized hostname-like and credential-like error fields", async () => {
+  const logStream = new PassThrough();
+  const logEntries: string[] = [];
+  logStream.on("data", (chunk: Buffer) => logEntries.push(chunk.toString("utf8")));
+
+  const errors = [
+    { name: "private-db.example", code: "SYNTHETIC_SECRET" },
+    { name: "SYNTHETIC_PASSWORD", code: "private-db.example" },
+    ...["ECONNREFUSED", "ETIMEDOUT", "ECONNRESET"].map((code) => ({
+      name: "Error",
+      code,
+    })),
+    { name: "Error", code: "EISDIR" },
+  ];
+  let index = 0;
+  const app = Fastify({ logger: { level: "warn", stream: logStream } });
+  registerHealthRoutes(app, {
+    async query() {
+      throw Object.assign(new Error("sensitive connection details"), errors[index++]);
+    },
+  });
+
+  try {
+    for (const _error of errors) {
+      const response = await app.inject({ method: "GET", url: "/ready" });
+      assert.equal(response.statusCode, 503);
+      assert.deepEqual(response.json(), { status: "not_ready" });
+    }
+  } finally {
+    await app.close();
+    logStream.end();
+  }
+
+  const serializedLog = logEntries.join("");
+  assert.doesNotMatch(serializedLog, /private-db\.example|SYNTHETIC_SECRET|SYNTHETIC_PASSWORD|sensitive connection details/);
+  const entries = serializedLog.trim().split("\n").map((line) =>
+    JSON.parse(line) as Record<string, unknown>,
+  );
+  assert.equal(entries.length, errors.length);
+  for (const entry of entries.slice(0, 2)) {
+    assert.equal(entry.errorName, undefined);
+    assert.equal(entry.errorCode, undefined);
+  }
+  assert.deepEqual(entries.slice(2, 5).map((entry) => [entry.errorName, entry.errorCode]), [
+    ["Error", "ECONNREFUSED"],
+    ["Error", "ETIMEDOUT"],
+    ["Error", "ECONNRESET"],
+  ]);
+  assert.equal(entries[5].errorName, "Error");
+  assert.equal(entries[5].errorCode, undefined);
+});

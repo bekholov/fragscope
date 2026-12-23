@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { getDatabaseErrorDiagnostics } from "./errorDiagnostics.js";
 import { pool } from "./pool.js";
 
 async function migrate() {
@@ -46,6 +47,6 @@ async function migrate() {
 }
 
 migrate().catch((error) => {
-  console.error(error);
+  console.error(JSON.stringify(getDatabaseErrorDiagnostics(error)));
   process.exitCode = 1;
 });

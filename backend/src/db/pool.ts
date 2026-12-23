@@ -3,5 +3,5 @@ import { config } from "../config.js";
 
 export const pool = new pg.Pool({
   connectionString: config.DATABASE_URL,
-  ssl: config.NODE_ENV === "production" ? { rejectUnauthorized: true } : false,
+  ssl: config.DATABASE_SSL_MODE === "verify" ? { rejectUnauthorized: true } : false,
 });

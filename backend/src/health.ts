@@ -3,33 +3,12 @@ import type {
   FastifyReply,
   FastifyRequest,
 } from "fastify";
+import { getDatabaseErrorDiagnostics } from "./db/errorDiagnostics.js";
 import { pool } from "./db/pool.js";
 
 type ReadinessDatabase = {
   query: (query: { text: string; query_timeout: number }) => Promise<unknown>;
 };
-
-function safeDiagnosticToken(value: unknown): string | undefined {
-  return typeof value === "string" &&
-      /^[A-Za-z0-9_.-]{1,64}$/.test(value)
-    ? value
-    : undefined;
-}
-
-function getDatabaseErrorDiagnostics(error: unknown): {
-  errorName?: string;
-  errorCode?: string;
-} {
-  if (typeof error !== "object" || error === null) return {};
-
-  const databaseError = error as { name?: unknown; code?: unknown };
-  const errorName = safeDiagnosticToken(databaseError.name);
-  const errorCode = safeDiagnosticToken(databaseError.code);
-  return {
-    ...(errorName ? { errorName } : {}),
-    ...(errorCode ? { errorCode } : {}),
-  };
-}
 
 export function registerHealthRoutes(
   app: FastifyInstance,

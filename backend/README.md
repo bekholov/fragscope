@@ -28,6 +28,21 @@ already exist. Example local connection:
 postgresql://fragscope:fragscope@127.0.0.1:5432/fragscope
 ```
 
+For a Render service and PostgreSQL instance in the same region, use Render's
+Internal Database URL and set `DATABASE_SSL_MODE=disable` on every backend
+service, worker, and migration process using that private network. This sends
+database traffic without TLS; do not use it for external connections.
+In production, `disable` requires a short hostname matching `dpg-<id>-a`,
+where `<id>` contains only letters and digits, and rejects URL `host`
+overrides. This hostname check does not verify DNS or the network path; the
+service and database must still use Render's same-region private network.
+
+Otherwise, `DATABASE_SSL_MODE=verify` enables TLS with certificate verification.
+It is the production default; development and test default to `disable`.
+Set `verify` explicitly when a non-production connection needs TLS. SSL-related
+parameters in the database URL are rejected so they cannot override this mode.
+Setting the mode does not change the database URL.
+
 Apply migrations from the backend directory:
 
 ```powershell
@@ -36,6 +51,8 @@ npm.cmd run migrate
 
 Migration state is recorded in the `migrations` table. Apply migrations only once
 for a database; rerunning the command skips migrations already recorded.
+Migration and readiness failures log only allowlisted error names and codes;
+unknown values are omitted.
 
 Start the development server after migrations:
 
