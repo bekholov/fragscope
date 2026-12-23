@@ -248,9 +248,9 @@ async function recordAttemptFailure(
 
   await pool.query(
     `UPDATE faceit_demo_acquisitions
-     SET status = $3,
+     SET status = $3::varchar,
          next_run_at = CASE
-           WHEN $3 = 'queued'
+           WHEN $3::varchar = 'queued'
              THEN NOW() + ($4::bigint * INTERVAL '1 millisecond')
            ELSE next_run_at
          END,

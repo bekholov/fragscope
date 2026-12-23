@@ -1,6 +1,6 @@
 # FRAGSCOPE: loyiha holati
 
-Tekshirilgan sana: 2026-12-23. Manba: lokal working tree (`Desktop\FRAGSCOPE`), HANDOFF hujjati, amalda ishga tushirilgan testlar va bitta haqiqiy Competitive demo (`D:\demos`).
+Tekshirilgan sana: 2026-12-24. Manba: lokal working tree (`Desktop\FRAGSCOPE`), HANDOFF hujjati, amalda ishga tushirilgan testlar va bitta haqiqiy Competitive demo (`D:\demos`).
 Bu fayl bilan kod farq qilsa, kodga ishoning va shu faylni yangilang.
 
 Tekshirilmagan: ChatGPT chat tarixi (havola 503 berdi), `backend/.env` qiymatlari (ataylab o'qilmagan), production database.
@@ -64,24 +64,21 @@ Workerlar, har biri alohida jarayon: `worker` (demo yuklash), `parser-worker`, `
 Backendda `build` va `lint` skripti yo'q. Ildizdagi `lint` backendni ham tekshiradi.
 Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TESTS=true`, faqat test bazasida.
 
-## Tekshiruv natijalari (2026-12-23, Linux nusxada, PostgreSQL 16)
+## Tekshiruv natijalari (2026-12-24, Windows, vaqtinchalik PostgreSQL 18)
 
 | Tekshiruv | Natija |
 |---|---|
 | Frontend test | 49/49 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
-| Lint | 3 xato: `migrate.ts` 164 va 168-qator, `health.test.ts` 112-qator |
-| Backend test, DB'siz (Windows, haqiqiy demo testi bilan) | 132 o'tdi, 6 skip, 0 xato |
-| Backend test, DB bilan | 129 o'tdi, 1 xato, 3 skip |
-| Telegram DB testlari (soxta token bilan alohida) | 1 o'tdi, 1 xato |
+| Lint | 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 135 o'tdi, 9 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 8/8 o'tdi |
 | Migration 001-014, bo'sh bazada | o'tdi |
 
-Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi. DB testlari parser tuzatishlaridan keyin qayta ishga tushirilmagan.
-
-Ikkala yiqilgan testda ham test migrationga mos emas:
-- `demo-acquisition-db.test.ts`: 009 dagi eski qoidani kutadi, 012 uni ataylab yumshatgan.
-- `telegram-linking-db.test.ts`: `expires_at` ni `created_at` dan oldinga qo'yadi, 013 dagi CHECK buni taqiqlaydi.
+Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
+DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
+`sql-statements-db.test.ts` koddagi hamma statik SQL so'rovni bazada `PREPARE` qilib tekshiradi.
 
 ## Topilgan xatolar va to'siqlar
 
@@ -91,18 +88,20 @@ Ikkala yiqilgan testda ham test migrationga mos emas:
 3. **Siqilgan demo rad etiladi.** FACEIT hujjatidagi misol `.dem.gz`. `storage.ts` faqat `PBDEMS2` bilan boshlanadigan faylni qabul qiladi, arxiv ochish kodi yo'q.
 4. **Yangi `migrate` eski bazada to'xtaydi.** Commit qilingan versiya checksum yozmaydi, yangisi esa checksum'siz yozuvni ko'rsa `MIGRATION_CHECKSUM_MISSING` bilan to'xtaydi (sinaldi). Production'da 001-003 eski versiya bilan qo'llangan bo'lsa, avval checksum baseline'ini kelishib olish kerak.
 5. **CS2 capture adapter yo'q.** Keyingi qadam. Usiz MP4 yaratilmaydi. Protokol: `backend/README.md`.
-6. **`VIDEO_STORAGE_DIR` API'da ishlatilmaydi.** Render va Telegram workerlari uni o'qiydi, `videoRoutes.ts` esa doim standart papkadan qidiradi. O'zgaruvchi berilsa, tayyor video saytda ochilmaydi.
-7. **Momentlar faqat foydalanuvchiniki emas.** Detektor matchdagi hamma o'yinchini oladi, API va Clips sahifasi foydalanuvchining SteamID'si bo'yicha saralamaydi. Mahsulot qarori kerak.
+6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
+7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
 9. Tarif rejalari bazada yo'q, ularni yaratish yoki biriktirish vositasi ham yo'q. Faol obunasiz clip yaratilmaydi. To'lov tizimi yo'q.
 10. Media faqat lokal diskda saqlanadi.
 11. Yangi frontendni eski backend bilan chiqarib bo'lmaydi: Steam ulanganini `verified_at` yoki `linkage_status` orqali biladi, `200019b` esa ularni qaytarmaydi. Ikkalasi birga chiqishi kerak.
 
-12. **Steam login brauzerga bog'lanmagan.** `/api/auth/steam/callback` `state` ni faqat bazadan tekshiradi, cookie bilan solishtirmaydi. Begona odamning Steam'i hujumchi akkauntiga ulanib qolishi mumkin. `200019b` da ham bor. Ommaga chiqishdan oldin tuzatish shart.
-13. **Bitta foydalanuvchi render navbatini to'xtatishi mumkin.** `claimNextRenderJob` avval obunani tanlaydi. Uning demosi eskirgan yoki FACEIT'i uzilgan bo'lsa, `null` qaytaradi va har safar yana uni tanlaydi. Koddan topilgan, bazada sinalmagan.
+12. **Tuzatildi, production'ga chiqarilmagan: Steam login brauzerga bog'landi.** `/start` `fragscope_steam_state` cookie'sini qo'yadi, callback uni `state` bilan solishtiradi. `main` da (`200019b`) hali tuzatilmagan. Production'da start va callback bir xil hostda bo'lishi shart, aks holda login ishlamaydi.
+13. **Tuzatildi: render navbati.** Ishi bajarilmaydigan foydalanuvchi endi boshqalarni to'xtatmaydi. Demosi eskirgan ish `blocked` / `demo_expired` bo'ladi va band qilingan kvota qaytariladi.
 14. **So'rov limiti umumiy bo'lishi mumkin.** `TRUST_PROXY=false` bo'lsa, proxy ortidagi hamma foydalanuvchi bir IP bilan ko'rinadi.
-15. **Har bir Range so'rovida butun video qayta xeshlanadi** (`videoRoutes.ts`).
-16. Clutch clipi raund oxirigacha davom etadi, sinov demosida 62 soniyagacha chiqdi. Uzunlik chegarasi yo'q, Telegram limiti 49 MB.
+15. **Tuzatildi: Range so'rovlari.** Video fayli o'zgarmagan bo'lsa, qayta xeshlanmaydi (`videoStorage.ts`).
+16. Clutch clipi raund oxirigacha davom etadi, sinov demosida 62 soniyagacha chiqdi. Uzunlik chegarasi yo'q, Telegram limiti 49 MB. Mahsulot qarori kerak.
+17. **Tuzatildi: worker xatolari yozilmasdi.** Demo yuklash, parser, render va Telegram workerlarining xato holatini yozadigan so'rovlari hamda render'dan keyingi ota-ish yangilanishi PostgreSQL'da `42P08` bilan yiqilardi. `SET status = $n` va `$n = '...'` birga kelsa, `$n::varchar` yozing.
+18. **Tuzatildi: migration checksum Windows va Linux'da har xil edi** (CRLF/LF). Endi LF bo'yicha yoziladi, eski CRLF checksum ham qabul qilinadi.
 
 ## HANDOFF bilan kod orasidagi farqlar
 

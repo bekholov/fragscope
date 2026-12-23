@@ -75,7 +75,8 @@ test("PostgreSQL Telegram linking expires, consumes, and uniquely owns link code
       .digest("hex");
     await pool.query(
       `UPDATE telegram_link_codes
-       SET expires_at = NOW() - INTERVAL '1 second'
+       SET created_at = NOW() - INTERVAL '1 hour',
+           expires_at = NOW() - INTERVAL '1 second'
        WHERE code_hash = $1`,
       [codeHash],
     );

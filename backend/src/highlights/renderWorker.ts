@@ -107,7 +107,8 @@ async function recoverExhaustedRenderJobs(): Promise<void> {
   }
 }
 
-async function recoverUnentitledRenderJobs(): Promise<void> {
+// Blocks queued jobs that can no longer run and returns their reserved quota.
+async function blockUnrunnableRenderJobs(): Promise<void> {
   const client = await pool.connect();
   let blocked: Array<{
     id: string;
@@ -129,12 +130,29 @@ async function recoverUnentitledRenderJobs(): Promise<void> {
                  AND subscription.period_start <= NOW()
                  AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
              ) THEN 'subscription_required'
+             WHEN NOT EXISTS (
+               SELECT 1
+               FROM faceit_demo_parses parsed
+               JOIN faceit_demo_acquisitions acquisition
+                 ON acquisition.id = parsed.acquisition_id
+               WHERE parsed.id = render.parse_id
+                 AND acquisition.status = 'downloaded'
+                 AND acquisition.expires_at > NOW()
+             ) THEN 'demo_expired'
              ELSE 'rendering_disabled'
            END,
            entitlement_reserved = FALSE, updated_at = NOW()
        WHERE render.status = 'queued'
          AND render.entitlement_reserved = TRUE
-         AND NOT EXISTS (
+         AND (NOT EXISTS (
+               SELECT 1
+               FROM faceit_demo_parses parsed
+               JOIN faceit_demo_acquisitions acquisition
+                 ON acquisition.id = parsed.acquisition_id
+               WHERE parsed.id = render.parse_id
+                 AND acquisition.status = 'downloaded'
+                 AND acquisition.expires_at > NOW()
+         ) OR NOT EXISTS (
            SELECT 1
            FROM user_subscriptions subscription
            JOIN subscription_plans plan ON plan.id = subscription.plan_id
@@ -144,7 +162,7 @@ async function recoverUnentitledRenderJobs(): Promise<void> {
              AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
              AND plan.is_active = TRUE
              AND plan.max_concurrent_renders > 0
-         )
+         ))
        RETURNING render.id, render.highlight_job_id, render.user_id,
                  render.quota_period_start::text, TRUE AS entitlement_reserved`,
     );
@@ -168,57 +186,10 @@ async function recoverUnentitledRenderJobs(): Promise<void> {
   for (const row of blocked) await refreshParentJobState(row.highlight_job_id);
 }
 
-export async function claimNextRenderJob(
-  workerId: string,
-  leaseSeconds: number,
-): Promise<RenderJob | null> {
-  await recoverExhaustedRenderJobs();
-  await recoverUnentitledRenderJobs();
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const entitlement = await client.query<{
-      user_id: string;
-    }>(
-      `SELECT subscription.user_id
-       FROM user_subscriptions subscription
-       JOIN subscription_plans plan
-         ON plan.id = subscription.plan_id
-        AND plan.is_active = TRUE
-       WHERE subscription.status IN ('active', 'trialing')
-         AND subscription.period_start <= NOW()
-         AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
-         AND plan.max_concurrent_renders > (
-           SELECT COUNT(*)
-           FROM highlight_render_jobs active_render
-           WHERE active_render.user_id = subscription.user_id
-             AND active_render.status = 'processing'
-             AND active_render.lease_expires_at > NOW()
-         )
-         AND EXISTS (
-           SELECT 1 FROM highlight_render_jobs pending
-           WHERE pending.user_id = subscription.user_id
-             AND pending.entitlement_reserved = TRUE
-             AND pending.attempts < pending.max_attempts
-             AND pending.next_run_at <= NOW()
-             AND (
-               pending.status = 'queued'
-               OR (pending.status = 'processing' AND
-                   (pending.lease_expires_at IS NULL OR pending.lease_expires_at <= NOW()))
-             )
-         )
-       ORDER BY subscription.period_start DESC, subscription.created_at DESC
-       FOR UPDATE OF subscription, plan SKIP LOCKED
-       LIMIT 1`,
-    );
-    const userId = entitlement.rows[0]?.user_id;
-    if (!userId) {
-      await client.query("COMMIT");
-      return null;
-    }
-
-    const candidate = await client.query<{ id: string }>(
-      `SELECT render.id
+// A job is claimable only while its demo and FACEIT link are still valid. The
+// user selection and the job selection must share these rules: otherwise a user
+// whose jobs cannot run keeps being selected and blocks everyone behind them.
+const claimableRenderJobs = `
        FROM highlight_render_jobs render
        JOIN faceit_demo_moments moment ON moment.id = render.moment_id
        JOIN faceit_demo_parses parsed
@@ -245,8 +216,7 @@ export async function claimNextRenderJob(
         AND account.provider = 'faceit'
         AND account.provider_user_id = match_player.provider_player_id
         AND account.linkage_status = 'verified'
-       WHERE render.user_id = $1
-         AND render.entitlement_reserved = TRUE
+       WHERE render.entitlement_reserved = TRUE
          AND render.attempts < render.max_attempts
          AND render.next_run_at <= NOW()
          AND (
@@ -255,7 +225,53 @@ export async function claimNextRenderJob(
              render.status = 'processing'
              AND (render.lease_expires_at IS NULL OR render.lease_expires_at <= NOW())
            )
+         )`;
+
+export async function claimNextRenderJob(
+  workerId: string,
+  leaseSeconds: number,
+): Promise<RenderJob | null> {
+  await recoverExhaustedRenderJobs();
+  await blockUnrunnableRenderJobs();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const entitlement = await client.query<{
+      user_id: string;
+    }>(
+      `SELECT subscription.user_id
+       FROM user_subscriptions subscription
+       JOIN subscription_plans plan
+         ON plan.id = subscription.plan_id
+        AND plan.is_active = TRUE
+       WHERE subscription.status IN ('active', 'trialing')
+         AND subscription.period_start <= NOW()
+         AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
+         AND plan.max_concurrent_renders > (
+           SELECT COUNT(*)
+           FROM highlight_render_jobs active_render
+           WHERE active_render.user_id = subscription.user_id
+             AND active_render.status = 'processing'
+             AND active_render.lease_expires_at > NOW()
          )
+         AND EXISTS (
+           SELECT 1 ${claimableRenderJobs}
+             AND render.user_id = subscription.user_id
+         )
+       ORDER BY subscription.period_start DESC, subscription.created_at DESC
+       FOR UPDATE OF subscription, plan SKIP LOCKED
+       LIMIT 1`,
+    );
+    const userId = entitlement.rows[0]?.user_id;
+    if (!userId) {
+      await client.query("COMMIT");
+      return null;
+    }
+
+    const candidate = await client.query<{ id: string }>(
+      `SELECT render.id
+       ${claimableRenderJobs}
+         AND render.user_id = $1
        ORDER BY render.next_run_at, render.created_at
        FOR UPDATE OF render SKIP LOCKED
        LIMIT 1`,
@@ -484,11 +500,11 @@ async function refreshParentJobState(highlightJobId: string): Promise<void> {
   const status = done ? "completed" : blocked ? "blocked" : "queued";
   await pool.query(
     `UPDATE highlight_jobs
-     SET status = $2,
-         stage = CASE WHEN $2 = 'completed' THEN 'publishing' ELSE 'rendering' END,
+     SET status = $2::varchar,
+         stage = CASE WHEN $2::varchar = 'completed' THEN 'publishing' ELSE 'rendering' END,
          progress = $3,
-         error_code = CASE WHEN $2 = 'blocked' THEN 'render_jobs_not_completed' ELSE NULL END,
-         completed_at = CASE WHEN $2 = 'completed' THEN NOW() ELSE NULL END,
+         error_code = CASE WHEN $2::varchar = 'blocked' THEN 'render_jobs_not_completed' ELSE NULL END,
+         completed_at = CASE WHEN $2::varchar = 'completed' THEN NOW() ELSE NULL END,
          updated_at = NOW()
      WHERE id = $1 AND status <> 'cancelled'`,
     [
@@ -672,13 +688,13 @@ async function recordRenderFailure(
     }
     await client.query(
       `UPDATE highlight_render_jobs
-       SET status = $2, error_code = $3,
-           progress = CASE WHEN $2 = 'queued' THEN 0 ELSE progress END,
+       SET status = $2::varchar, error_code = $3,
+           progress = CASE WHEN $2::varchar = 'queued' THEN 0 ELSE progress END,
            next_run_at = CASE
-             WHEN $2 = 'queued' THEN NOW() + ($4::int * INTERVAL '1 second')
+             WHEN $2::varchar = 'queued' THEN NOW() + ($4::int * INTERVAL '1 second')
              ELSE next_run_at
            END,
-           entitlement_reserved = CASE WHEN $2 = 'queued' THEN entitlement_reserved ELSE FALSE END,
+           entitlement_reserved = CASE WHEN $2::varchar = 'queued' THEN entitlement_reserved ELSE FALSE END,
            locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
            updated_at = NOW()
        WHERE id = $1`,

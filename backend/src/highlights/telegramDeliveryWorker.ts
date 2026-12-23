@@ -142,9 +142,9 @@ async function failTelegramDelivery(
   const retry = error.retryable && job.attempts < job.max_attempts;
   await pool.query(
     `UPDATE telegram_video_deliveries
-     SET status = $4,
+     SET status = $4::varchar,
          error_code = $5,
-         next_run_at = CASE WHEN $4 = 'queued'
+         next_run_at = CASE WHEN $4::varchar = 'queued'
            THEN NOW() + ($6::int * INTERVAL '1 second')
            ELSE next_run_at END,
          locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,

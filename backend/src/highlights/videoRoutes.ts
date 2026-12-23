@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { config } from "../config.js";
 import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
 import { LocalPrivateVideoStorage } from "./videoStorage.js";
 
@@ -42,7 +43,9 @@ export function registerHighlightVideoRoutes(
     storage?: Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">;
   },
 ): void {
-  const storage = options.storage ?? new LocalPrivateVideoStorage();
+  const storage = options.storage ?? new LocalPrivateVideoStorage(
+    config.VIDEO_STORAGE_DIR || undefined,
+  );
 
   app.get("/api/player/highlights/library", async (request, reply) => {
     const userId = await options.getUserId(request);

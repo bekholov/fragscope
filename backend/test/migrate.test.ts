@@ -23,7 +23,7 @@ const migrationNames = [
 ];
 
 type Scenario = {
-  applied?: Array<{ name: string; checksum: "correct" | "incorrect" | "present" | null }>;
+  applied?: Array<{ name: string; checksum: "correct" | "crlf" | "incorrect" | "present" | null }>;
   locked?: boolean;
   unlocked?: boolean;
   hasDuplicates?: boolean | null;
@@ -67,8 +67,11 @@ function runScenario(scenario: Scenario) {
      ]));
      const applied = (scenario.applied ?? []).map(({ name, checksum }) => ({
        name,
-       checksum: checksum === "correct"
-         ? createHash("sha256").update(readFileSync(resolve("src/db/migrations", name))).digest("hex")
+       checksum: checksum === "correct" || checksum === "crlf"
+         ? createHash("sha256").update(
+             readFileSync(resolve("src/db/migrations", name), "utf8")
+               .replace(/\\r?\\n/g, checksum === "crlf" ? "\\r\\n" : "\\n"),
+           ).digest("hex")
          : checksum === "incorrect" ? "incorrect"
          : checksum === "present" ? "a".repeat(64) : null,
      }));
@@ -306,7 +309,7 @@ test("new migrations record the content checksum in their transaction", () => {
   for (const name of migrationNames.slice(9)) {
     const recorded = result.events.find((event) => event.type === "record" && event.name === name);
     const expected = createHash("sha256")
-      .update(readFileSync(resolve("src/db/migrations", name)))
+      .update(readFileSync(resolve("src/db/migrations", name), "utf8").replaceAll("\r\n", "\n"))
       .digest("hex");
     assert.equal(recorded?.checksum, expected);
   }
@@ -315,6 +318,17 @@ test("new migrations record the content checksum in their transaction", () => {
     result.events.find((event) => event.type === "unlock")?.keys,
   );
   assert.deepEqual(types.slice(-3), ["unlock", "release", "end"]);
+});
+
+test("checksums recorded from either line ending are accepted", () => {
+  const applied = migrationNames.map((name, index) => ({
+    name,
+    checksum: index % 2 ? "crlf" as const : "correct" as const,
+  }));
+  const result = runScenario({ applied });
+  assert.equal(result.error, null);
+  assert.equal(result.status, 0);
+  assert.equal(result.events.some((event) => event.type === "BEGIN"), false);
 });
 
 test("migration failure rolls back and releases the advisory lock", () => {

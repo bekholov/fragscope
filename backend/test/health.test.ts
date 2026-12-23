@@ -109,7 +109,7 @@ test("readiness omits unrecognized hostname-like and credential-like error field
   });
 
   try {
-    for (const _error of errors) {
+    while (index < errors.length) {
       const response = await app.inject({ method: "GET", url: "/ready" });
       assert.equal(response.statusCode, 503);
       assert.deepEqual(response.json(), { status: "not_ready" });

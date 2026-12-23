@@ -64,7 +64,7 @@ names and codes are omitted.
 The runner takes a PostgreSQL session-level advisory lock before checking
 migrations. All migration runners must use the lock, and the connection must
 provide session affinity; the lock does not stop application or older runner
-writes. Each migration and its SHA-256 checksum of the exact file bytes are
+writes. Each migration and its SHA-256 checksum of the LF-normalized file are
 recorded together. Checksums for recorded migrations in this release are
 verified before any new migration runs. A mismatch stops the runner.
 An applied migration unknown to this release also stops the runner. Its name
@@ -75,7 +75,7 @@ An existing `migrations` table is extended with a nullable checksum column.
 If any previously recorded migration has no checksum, the runner stops rather
 than trusting or automatically backfilling the current file. Establish and
 approve a baseline against the actual deployed artifacts before proceeding.
-Keep migration file bytes consistent between releases, including line endings.
+Never edit an applied migration. CRLF and LF checkouts of a file are equivalent.
 
 Before migration 010, the runner locks `user_subscriptions` against writes and
 checks for duplicate `active`/`trialing` subscriptions. Duplicates stop the
@@ -135,7 +135,9 @@ GET /api/auth/steam/start
 
 The backend creates a short-lived server-side OpenID state, redirects to Steam,
 verifies the OpenID callback, validates the Steam identity, and creates or
-links the account. The callback URL must match `STEAM_RETURN_URL`.
+links the account. The callback URL must match `STEAM_RETURN_URL`. The start route
+sets a short-lived `fragscope_steam_state` cookie and the callback rejects any
+other browser, so both routes must be served from the same host.
 
 The Profile page can also store a user's CS2 Match History Authentication Code
 and most recent `CSGO-...` match token. These values are encrypted with

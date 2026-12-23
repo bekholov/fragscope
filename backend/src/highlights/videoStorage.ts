@@ -60,6 +60,9 @@ export function getDefaultVideoTempRoot(): string {
 
 export class LocalPrivateVideoStorage {
   private readonly root: string;
+  // Players request a video in many byte ranges. Re-hash it only when the file
+  // on disk has changed since the last successful check.
+  private readonly verifiedVideos = new Map<string, string>();
 
   constructor(root = getDefaultVideoStorageRoot()) {
     assertPrivateRoot(root);
@@ -224,6 +227,11 @@ export class LocalPrivateVideoStorage {
     if (info.isSymbolicLink() || !info.isFile() || info.size !== expectedSize) {
       throw new Error("stored_video_integrity_failed");
     }
+    const fingerprint = [
+      info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs,
+      expectedSha256.toLowerCase(),
+    ].join(":");
+    if (this.verifiedVideos.get(path) === fingerprint) return path;
     const digest = createHash("sha256");
     for await (const chunk of createReadStream(path)) {
       digest.update(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
@@ -231,6 +239,8 @@ export class LocalPrivateVideoStorage {
     if (digest.digest("hex") !== expectedSha256.toLowerCase()) {
       throw new Error("stored_video_integrity_failed");
     }
+    if (this.verifiedVideos.size >= 1_000) this.verifiedVideos.clear();
+    this.verifiedVideos.set(path, fingerprint);
     return path;
   }
 

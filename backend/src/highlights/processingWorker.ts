@@ -456,11 +456,11 @@ async function recordParseFailure(
   );
   await pool.query(
     `UPDATE highlight_jobs
-     SET status = $3,
-         progress = CASE WHEN $3 = 'queued' THEN 0 ELSE progress END,
-         stage = CASE WHEN $3 = 'queued' THEN 'parsing' ELSE stage END,
+     SET status = $3::varchar,
+         progress = CASE WHEN $3::varchar = 'queued' THEN 0 ELSE progress END,
+         stage = CASE WHEN $3::varchar = 'queued' THEN 'parsing' ELSE stage END,
          next_run_at = CASE
-           WHEN $3 = 'queued'
+           WHEN $3::varchar = 'queued'
              THEN NOW() + ($4::bigint * INTERVAL '1 millisecond')
            ELSE next_run_at
          END,

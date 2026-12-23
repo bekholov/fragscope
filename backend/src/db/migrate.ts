@@ -44,9 +44,112 @@ const migrationNames = [
 // These keys must remain stable across migration runner versions.
 const migrationLock = [0x46524147, 0x53434f50];
 
+function sha256(contents: string): string {
+  return createHash("sha256").update(contents).digest("hex");
+}
+
+async function applyMigrations(client: PoolClient): Promise<void> {
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS migrations (
+      name VARCHAR(255) PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      checksum VARCHAR(64)
+    )
+  `);
+  await client.query(
+    "ALTER TABLE migrations ADD COLUMN IF NOT EXISTS checksum VARCHAR(64)",
+  );
+
+  const applied = await client.query<{ name: string; checksum: string | null }>(
+    "SELECT name, checksum FROM migrations",
+  );
+  const appliedChecksums = new Map(
+    applied.rows.map((row) => [row.name, row.checksum]),
+  );
+  const unknownMigration = applied.rows.find((row) => !migrationNames.includes(row.name));
+  if (unknownMigration) {
+    const files = await readdir(resolve("src/db/migrations"), { withFileTypes: true })
+      .catch(() => {
+        throw new MigrationError(
+          "MIGRATION_UNKNOWN_APPLIED",
+          "[REDACTED]",
+          "MIGRATION_NAME_LOOKUP_FAILED",
+        );
+      });
+    const trustedFile = files.find((file) =>
+      file.isFile() && file.name.endsWith(".sql") && file.name === unknownMigration.name,
+    );
+    throw new MigrationError(
+      "MIGRATION_UNKNOWN_APPLIED",
+      trustedFile?.name ?? "[REDACTED]",
+    );
+  }
+  for (const row of applied.rows) {
+    if (row.checksum === null || row.checksum === undefined) {
+      throw new MigrationError("MIGRATION_CHECKSUM_MISSING", row.name);
+    }
+  }
+  const migrations = await Promise.all(migrationNames.map(async (name) => {
+    const sql = await readFile(resolve("src/db/migrations", name), "utf8");
+    // Git checks these files out with CRLF on Windows and LF on Linux. Record
+    // the LF checksum, and accept the CRLF one written by earlier Windows runs.
+    const normalized = sql.replaceAll("\r\n", "\n");
+    return {
+      name,
+      sql,
+      checksum: sha256(normalized),
+      crlfChecksum: sha256(normalized.replaceAll("\n", "\r\n")),
+    };
+  }));
+
+  for (const migration of migrations) {
+    if (!appliedChecksums.has(migration.name)) continue;
+    const checksum = appliedChecksums.get(migration.name);
+    if (checksum !== migration.checksum && checksum !== migration.crlfChecksum) {
+      throw new MigrationError("MIGRATION_CHECKSUM_MISMATCH", migration.name);
+    }
+  }
+
+  for (const migration of migrations) {
+    if (appliedChecksums.has(migration.name)) continue;
+    await client.query("BEGIN");
+    try {
+      if (migration.name === "010_one_active_subscription_per_user.sql") {
+        await client.query("LOCK TABLE user_subscriptions IN SHARE MODE");
+        const duplicates = await client.query<{ has_duplicates: boolean }>(`
+          SELECT EXISTS (
+            SELECT 1 FROM user_subscriptions
+            WHERE status IN ('active', 'trialing')
+            GROUP BY user_id
+            HAVING COUNT(*) > 1
+          ) AS has_duplicates
+        `);
+        if (duplicates.rows[0]?.has_duplicates === true) {
+          throw new MigrationError(
+            "MIGRATION_DUPLICATE_ACTIVE_SUBSCRIPTIONS",
+            migration.name,
+          );
+        }
+        if (duplicates.rows[0]?.has_duplicates !== false) {
+          throw new MigrationError("MIGRATION_DUPLICATE_CHECK_FAILED", migration.name);
+        }
+      }
+      await client.query(migration.sql);
+      await client.query(
+        "INSERT INTO migrations (name, checksum) VALUES ($1, $2)",
+        [migration.name, migration.checksum],
+      );
+      await client.query("COMMIT");
+      console.log(`Applied migration ${migration.name}`);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    }
+  }
+}
+
 async function migrate() {
   let client: PoolClient | undefined;
-  let locked = false;
   let discardClient = false;
   try {
     client = await pool.connect();
@@ -57,121 +160,29 @@ async function migrate() {
     if (lockResult.rows[0]?.locked !== true) {
       throw new MigrationError("MIGRATION_LOCK_UNAVAILABLE");
     }
-    locked = true;
 
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS migrations (
-        name VARCHAR(255) PRIMARY KEY,
-        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-        checksum VARCHAR(64)
-      )
-    `);
-    await client.query(
-      "ALTER TABLE migrations ADD COLUMN IF NOT EXISTS checksum VARCHAR(64)",
-    );
-
-    const applied = await client.query<{ name: string; checksum: string | null }>(
-      "SELECT name, checksum FROM migrations",
-    );
-    const appliedChecksums = new Map(
-      applied.rows.map((row) => [row.name, row.checksum]),
-    );
-    const unknownMigration = applied.rows.find((row) => !migrationNames.includes(row.name));
-    if (unknownMigration) {
-      const files = await readdir(resolve("src/db/migrations"), { withFileTypes: true })
-        .catch(() => {
-          throw new MigrationError(
-            "MIGRATION_UNKNOWN_APPLIED",
-            "[REDACTED]",
-            "MIGRATION_NAME_LOOKUP_FAILED",
-          );
-        });
-      const trustedFile = files.find((file) =>
-        file.isFile() && file.name.endsWith(".sql") && file.name === unknownMigration.name,
-      );
-      throw new MigrationError(
-        "MIGRATION_UNKNOWN_APPLIED",
-        trustedFile?.name ?? "[REDACTED]",
-      );
-    }
-    for (const row of applied.rows) {
-      if (row.checksum === null || row.checksum === undefined) {
-        throw new MigrationError("MIGRATION_CHECKSUM_MISSING", row.name);
-      }
-    }
-    const migrations = await Promise.all(migrationNames.map(async (name) => {
-      const contents = await readFile(resolve("src/db/migrations", name));
-      return {
-        name,
-        sql: contents.toString("utf8"),
-        checksum: createHash("sha256").update(contents).digest("hex"),
-      };
-    }));
-
-    for (const migration of migrations) {
-      if (!appliedChecksums.has(migration.name)) continue;
-      const checksum = appliedChecksums.get(migration.name);
-      if (checksum !== migration.checksum) {
-        throw new MigrationError("MIGRATION_CHECKSUM_MISMATCH", migration.name);
-      }
-    }
-
-    for (const migration of migrations) {
-      if (appliedChecksums.has(migration.name)) continue;
-      await client.query("BEGIN");
-      try {
-        if (migration.name === "010_one_active_subscription_per_user.sql") {
-          await client.query("LOCK TABLE user_subscriptions IN SHARE MODE");
-          const duplicates = await client.query<{ has_duplicates: boolean }>(`
-            SELECT EXISTS (
-              SELECT 1 FROM user_subscriptions
-              WHERE status IN ('active', 'trialing')
-              GROUP BY user_id
-              HAVING COUNT(*) > 1
-            ) AS has_duplicates
-          `);
-          if (duplicates.rows[0]?.has_duplicates === true) {
-            throw new MigrationError(
-              "MIGRATION_DUPLICATE_ACTIVE_SUBSCRIPTIONS",
-              migration.name,
-            );
-          }
-          if (duplicates.rows[0]?.has_duplicates !== false) {
-            throw new MigrationError("MIGRATION_DUPLICATE_CHECK_FAILED", migration.name);
-          }
-        }
-        await client.query(migration.sql);
-        await client.query(
-          "INSERT INTO migrations (name, checksum) VALUES ($1, $2)",
-          [migration.name, migration.checksum],
-        );
-        await client.query("COMMIT");
-        console.log(`Applied migration ${migration.name}`);
-      } catch (error) {
-        await client.query("ROLLBACK");
-        throw error;
-      }
-    }
-  } finally {
+    let failure: { error: unknown } | undefined;
     try {
-      if (client && locked) {
-        try {
-          const result = await client.query<{ unlocked: boolean }>(
-            "SELECT pg_advisory_unlock($1, $2) AS unlocked",
-            migrationLock,
-          );
-          if (result.rows[0]?.unlocked !== true) {
-            throw new MigrationError("MIGRATION_LOCK_RELEASE_FAILED");
-          }
-        } catch (error) {
-          discardClient = true;
-          throw error;
-        }
-      }
-    } finally {
-      client?.release(discardClient);
-      await pool.end();
+      await applyMigrations(client);
+    } catch (error) {
+      failure = { error };
     }
+    try {
+      const result = await client.query<{ unlocked: boolean }>(
+        "SELECT pg_advisory_unlock($1, $2) AS unlocked",
+        migrationLock,
+      );
+      if (result.rows[0]?.unlocked !== true) {
+        throw new MigrationError("MIGRATION_LOCK_RELEASE_FAILED");
+      }
+    } catch (error) {
+      discardClient = true;
+      failure ??= { error };
+    }
+    if (failure) throw failure.error;
+  } finally {
+    client?.release(discardClient);
+    await pool.end();
   }
 }
 

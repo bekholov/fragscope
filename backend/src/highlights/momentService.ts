@@ -40,6 +40,8 @@ export type FaceitDemoProcessing = {
   parsed_at: string | null;
 };
 
+// Once Steam is linked, only the user's own moments are listed. Without Steam
+// their player in the demo is unknown, so every detected moment is returned.
 export async function listUserFaceitDemoMoments(userId: string): Promise<{
   processing: FaceitDemoProcessing[];
   moments: FaceitDemoMoment[];
@@ -73,6 +75,13 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       AND parsed.user_id = h.user_id
      LEFT JOIN faceit_demo_moments moment
        ON moment.parse_id = parsed.id
+      AND NOT EXISTS (
+        SELECT 1 FROM provider_accounts steam
+        WHERE steam.user_id = h.user_id
+          AND steam.provider = 'steam'
+          AND (steam.linkage_status = 'verified' OR steam.verified_at IS NOT NULL)
+          AND steam.provider_user_id <> moment.player_steam_id
+      )
      LEFT JOIN faceit_demo_players player
        ON player.parse_id = parsed.id
       AND player.steam_id = moment.player_steam_id
@@ -89,7 +98,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       AND render_job.user_id = h.user_id
      WHERE h.user_id = $1
        AND h.source_provider = 'faceit'
-     ORDER BY h.created_at DESC,      moment.timestamp_ms ASC NULLS LAST`,
+     ORDER BY h.created_at DESC, moment.timestamp_ms ASC NULLS LAST`,
     [userId],
   );
 

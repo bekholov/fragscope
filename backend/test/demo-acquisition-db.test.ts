@@ -188,15 +188,6 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
        WHERE id = $1`,
       [recoveredParseJob.id],
     );
-    await assert.rejects(
-      pool.query(
-        `UPDATE highlight_jobs
-         SET status = 'completed', completed_at = NOW()
-         WHERE id = $1`,
-        [recoveredParseJob.id],
-      ),
-      /cannot complete before all videos are validated/,
-    );
     const parsed = await pool.query<{ id: string }>(
       `INSERT INTO faceit_demo_parses
          (highlight_job_id, acquisition_id, user_id, demo_sha256,
@@ -232,6 +223,58 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
     assert.equal(ownMoments.moments.length, 1);
     assert.equal(ownMoments.moments[0].provider_match_id, providerMatchId);
     assert.equal(ownMoments.moments[0].map_name, "de_mirage");
+
+    const teammateSteamId = "76561198000000009";
+    await pool.query(
+      `INSERT INTO faceit_demo_players (parse_id, steam_id, player_name)
+       VALUES ($1, $2, 'Teammate')`,
+      [parsed.rows[0].id, teammateSteamId],
+    );
+    const teammateMoment = await pool.query<{ id: string }>(
+      `INSERT INTO faceit_demo_moments
+         (parse_id, round_number, moment_key, moment_type,
+          player_steam_id, kill_count, headshot_count, tick, timestamp_ms)
+       VALUES ($1, 1, 'double:1:teammate:300', 'double_kill',
+               $2, 2, 0, 300, 4688)
+       RETURNING id`,
+      [parsed.rows[0].id, teammateSteamId],
+    );
+    assert.equal((await listUserFaceitDemoMoments(userId)).moments.length, 2);
+    await pool.query(
+      `INSERT INTO provider_accounts
+         (user_id, provider, provider_user_id, linkage_status, verified_at)
+       VALUES ($1, 'steam', $2, 'verified', NOW())`,
+      [userId, playerSteamId],
+    );
+    const steamMoments = await listUserFaceitDemoMoments(userId);
+    assert.deepEqual(
+      steamMoments.moments.map((moment) => moment.player_name),
+      ["Test player"],
+    );
+    assert.equal(steamMoments.processing.length, 1);
+
+    // Parsing alone may complete a job; a requested clip must be published first.
+    const completeJob = () => pool.query(
+      `UPDATE highlight_jobs
+       SET status = 'completed', completed_at = NOW()
+       WHERE id = $1`,
+      [recoveredParseJob.id],
+    );
+    await completeJob();
+    await pool.query(
+      `UPDATE highlight_jobs SET status = 'blocked', completed_at = NULL WHERE id = $1`,
+      [recoveredParseJob.id],
+    );
+    await pool.query(
+      `INSERT INTO highlight_render_jobs
+         (highlight_job_id, moment_id, parse_id, user_id, quota_period_start)
+       VALUES ($1, $2, $3, $4, date_trunc('month', NOW())::date)`,
+      [recoveredParseJob.id, teammateMoment.rows[0].id, parsed.rows[0].id, userId],
+    );
+    await assert.rejects(
+      completeJob(),
+      /cannot complete before all videos and thumbnails are published/,
+    );
     const otherMoments = await listUserFaceitDemoMoments(otherUserId);
     assert.deepEqual(otherMoments, { processing: [], moments: [] });
   } finally {
