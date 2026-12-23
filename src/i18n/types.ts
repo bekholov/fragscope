@@ -260,6 +260,12 @@ export type Translations = {
   retryingVideo: string;
   retryVideoError: string;
   createClip: string;
+  clipProgressQueued: string;
+  clipProgressCapture: string;
+  clipProgressFinishing: string;
+  clipReady: string;
+  clipErrorUnavailable: string;
+  clipErrorMonthlyLimit: string;
   creatingClip: string;
   clipCreateError: string;
   libraryTabAll: string;

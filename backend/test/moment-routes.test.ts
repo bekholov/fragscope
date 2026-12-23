@@ -33,6 +33,7 @@ test("highlight moments require authentication and use the session user", async 
           score: null,
           score_factors: null,
           render_status: null,
+          render_stage: null,
           render_job_id: null,
           render_error_code: null,
         }],
@@ -73,6 +74,7 @@ test("highlight moments require authentication and use the session user", async 
       score: null,
       score_factors: null,
       render_status: null,
+      render_stage: null,
       render_job_id: null,
       render_error_code: null,
     });

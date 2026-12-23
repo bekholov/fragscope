@@ -23,7 +23,7 @@ Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) �
 Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiyada avtomatik Steam ulanishi shart.
 
 Bizda yetishmaydi:
-- Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), lekin haqiqiy Steam kodlari bilan hali sinalmagan. Production'da ishlamaydi.
+- Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), 2026-12-24 da haqiqiy Steam kodlari bilan lokal ishladi: Steam kodlarni qabul qildi, kiritilgan matchning demosi yuklandi va momentlari chiqdi. Keyingi (yangi) match kodi qaytgan holat hali kuzatilmagan. Production'da ishlamaydi.
 - Matchdan keyin eng yaxshi momentni avtomatik render qilish yo'q (hozir faqat Create Clip). 6.5-qarorni qayta ko'rish kerak.
 - Vertikal video formati, ADR, KAST, reyting va noscope aniqlash yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
@@ -105,6 +105,10 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 17. **Tuzatildi: worker xatolari yozilmasdi.** Demo yuklash, parser, render va Telegram workerlarining xato holatini yozadigan so'rovlari hamda render'dan keyingi ota-ish yangilanishi PostgreSQL'da `42P08` bilan yiqilardi. `SET status = $n` va `$n = '...'` birga kelsa, `$n::varchar` yozing.
 18. **Tuzatildi: migration checksum Windows va Linux'da har xil edi** (CRLF/LF). Endi LF bo'yicha yoziladi, eski CRLF checksum ham qabul qilinadi.
 
+19. **Tuzatildi: klip yaratish xatosi va jarayoni ko'rinmasdi.** Endi xato, bosqich va "tayyor" holati moment kartasida chiqadi, tayyor video kutubxonada o'zi paydo bo'ladi. 2026-12-24 da foydalanuvchi lokal saytda haqiqiy klip yaratdi: 92 soniya, 720p, 15 soniyalik, 23 MB.
+20. `.env` o'zgarsa, API va workerlarni qayta ishga tushiring: `tsx watch` `.env` ni kuzatmaydi. `render-worker` ning kirish fayli `videoWorker.ts`, `renderWorker.ts` emas.
+21. Steam orqali topilgan matchda `matches.map` bo'sh qoladi (xarita faqat `faceit_demo_parses.map_name` da bor).
+
 ## HANDOFF bilan kod orasidagi farqlar
 
 | HANDOFF | Haqiqatda |
@@ -134,7 +138,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
 3. (Bajarildi) Migration 015: demo, moment va video qismi Steam uchun ham ochiq. Demo hozircha `npm run import-steam-demo -- <fayl.dem> <SteamID64>` bilan qo'lda qo'shiladi (`steamDemoImport.ts`). Jadval nomlari `faceit_demo_*` bo'lib qoldi, manbani `matches.provider` va `source_provider` ajratadi.
 4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish qoldi.
-5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` ning muvaffaqiyatli javobi haqiqiy kalit bilan sinalmagan: javob shakli va 412 ma'nosi taxmin.
+5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` haqiqiy kalit bilan "yangi match yo'q" javobini berdi. Yangi kod qaytgan javob va 412 ma'nosi hali tasdiqlanmagan.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.
 7. To'lov, pullik tariflar, liga.
 

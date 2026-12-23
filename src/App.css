@@ -962,6 +962,25 @@ footer span {
   opacity: .65;
 }
 
+.clip-progress {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.clip-progress progress {
+  width: 100%;
+  height: 6px;
+  accent-color: #ff8a2b;
+}
+
+.clip-ready {
+  margin: 12px 0 0;
+  color: #4ade80;
+  font-size: 13px;
+}
+
 .demo-acquisition-error {
   color: #ff8b79;
   font-size: 12px;

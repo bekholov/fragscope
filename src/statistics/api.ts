@@ -73,6 +73,7 @@ export type FaceitDemoMoment = {
   score: number | null;
   score_factors: Record<string, { value: number; weight: number; points: number }> | null;
   render_status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
+  render_stage: string | null;
   render_job_id: string | null;
   render_error_code: string | null;
 };

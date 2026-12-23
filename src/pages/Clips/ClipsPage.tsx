@@ -93,7 +93,13 @@ function ClipsPage({
   const [libraryTab, setLibraryTab] = useState<"all" | "uncreated" | "progress" | "created">("all");
   const [librarySearch, setLibrarySearch] = useState("");
   const [creatingMomentId, setCreatingMomentId] = useState<string | null>(null);
-  const [createError, setCreateError] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<{
+    momentId: string;
+    code: string;
+  } | null>(null);
+  const completedRenders = faceitMoments.filter(
+    (moment) => moment.render_status === "completed",
+  ).length;
 
   useEffect(() => {
     let active = true;
@@ -122,7 +128,7 @@ function ClipsPage({
     }
     const request = Promise.resolve().then(() => {
       if (!active) return null;
-      setLibraryStatus("loading");
+      setLibraryStatus((current) => current === "ready" ? current : "loading");
       return getHighlightLibrary();
     });
     void request.then((items) => {
@@ -133,7 +139,7 @@ function ClipsPage({
       if (active) setLibraryStatus("error");
     });
     return () => { active = false; };
-  }, [authenticated]);
+  }, [authenticated, completedRenders]);
 
   const momentAccountId = steamId ?? faceitId;
   const sourceLabel = (source: HighlightVideo["source_provider"]) =>
@@ -286,7 +292,10 @@ function ClipsPage({
       await createHighlightClip(momentId);
       if (momentAccountId) await refreshFaceitMoments(momentAccountId);
     } catch (error) {
-      setCreateError(error instanceof Error ? error.message : "CLIP_CREATE_FAILED");
+      setCreateError({
+        momentId,
+        code: error instanceof Error ? error.message : "CLIP_CREATE_FAILED",
+      });
     } finally {
       setCreatingMomentId(null);
     }
@@ -476,11 +485,6 @@ function ClipsPage({
       {renderRetryError ? (
         <p className="demo-acquisition-error" role="alert">{t.retryVideoError}</p>
       ) : null}
-      {createError ? (
-        <p className="demo-acquisition-error" role="alert">
-          {t.clipCreateError} ({createError})
-        </p>
-      ) : null}
 
       <section className="match-detail subscription-overview" aria-live="polite">
         <div className="match-detail-heading">
@@ -588,6 +592,11 @@ function ClipsPage({
                     blocked: t.renderBlocked,
                     cancelled: t.renderCancelled,
                   };
+                  const createErrors: Record<string, string> = {
+                    capture_adapter_not_configured: t.clipErrorUnavailable,
+                    monthly_highlight_limit_reached: t.clipErrorMonthlyLimit,
+                    subscription_required: t.subscriptionRequired,
+                  };
                   const renderJobId = moment.render_job_id;
                   const timestamp = moment.timestamp_ms === null
                     ? "—"
@@ -620,6 +629,28 @@ function ClipsPage({
                     <span>{t.detectedMomentWeapon}: {moment.weapon ?? "—"}</span>
                     <span>{t.detectedMomentTimestamp}: {timestamp}</span>
                   </div>
+                  {moment.render_status === "queued" ||
+                  moment.render_status === "processing" ? (
+                    <div className="clip-progress" role="status">
+                      <progress aria-label={t.creatingClip} />
+                      <span>
+                        {moment.render_status === "queued"
+                          ? t.clipProgressQueued
+                          : moment.render_stage === "capture"
+                            ? t.clipProgressCapture
+                            : t.clipProgressFinishing}
+                      </span>
+                    </div>
+                  ) : null}
+                  {moment.render_status === "completed" ? (
+                    <p className="clip-ready">{t.clipReady}</p>
+                  ) : null}
+                  {createError?.momentId === moment.moment_id ? (
+                    <p className="demo-acquisition-error" role="alert">
+                      {createErrors[createError.code] ??
+                        `${t.clipCreateError} (${createError.code})`}
+                    </p>
+                  ) : null}
                   {renderJobId &&
                   (moment.render_status === "failed" || moment.render_status === "blocked") ? (
                     <button

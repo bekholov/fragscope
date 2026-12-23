@@ -26,6 +26,7 @@ export type FaceitDemoMoment = {
   score: number | null;
   score_factors: Record<string, { value: number; weight: number; points: number }> | null;
   render_status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
+  render_stage: string | null;
   render_job_id: string | null;
   render_error_code: string | null;
 };
@@ -58,6 +59,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
             score.score, score.factors AS score_factors,
             render_job.id AS render_job_id,
             render_job.status AS render_status,
+            render_job.stage AS render_stage,
             render_job.error_code AS render_error_code
      FROM highlight_jobs h
      JOIN matches m
@@ -153,6 +155,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       render_status: row.render_status && typeof row.render_status === "string"
         ? row.render_status as FaceitDemoMoment["render_status"]
         : null,
+      render_stage: typeof row.render_stage === "string" ? row.render_stage : null,
       render_job_id: typeof row.render_job_id === "string"
         ? row.render_job_id
         : null,
