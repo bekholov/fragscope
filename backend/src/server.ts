@@ -13,6 +13,7 @@ import {
   serializeErrorForLog,
   serializeRequestForLog,
 } from "./logging.js";
+import { registerAdminRoutes } from "./admin/adminRoutes.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerSecurityHeaders } from "./securityHeaders.js";
 import {
@@ -128,6 +129,11 @@ app.addHook("preHandler", async (request, reply) => {
 });
 
 registerHealthRoutes(app, pool);
+
+registerAdminRoutes(app, {
+  botToken: config.TELEGRAM_BOT_TOKEN,
+  adminIds: config.TELEGRAM_ADMIN_IDS,
+});
 
 app.get("/api/faceit/profile/:nickname", async (request, reply) => {
   if (!config.FACEIT_API_KEY) {

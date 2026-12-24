@@ -60,6 +60,8 @@ export type Button = {
   text: string;
   callback_data?: string;
   url?: string;
+  // A page that opens inside Telegram and receives signed sign-in data.
+  web_app?: { url: string };
   // Telegram's own button colours: blue, green, red.
   style?: "primary" | "success" | "danger";
 };

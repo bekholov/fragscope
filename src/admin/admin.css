@@ -1,0 +1,347 @@
+body {
+  background: var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#admin {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+}
+
+#admin h1,
+#admin h2,
+#admin p,
+#admin ul,
+#admin dl,
+#admin dd {
+  margin: 0;
+  padding: 0;
+}
+
+#admin ul {
+  list-style: none;
+}
+
+#admin button,
+#admin input {
+  font: inherit;
+  color: inherit;
+}
+
+#admin button {
+  min-height: 44px;
+  border: 0;
+  cursor: pointer;
+  background: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.page-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.page-title h1 {
+  overflow-wrap: anywhere;
+  font: 800 38px/1 var(--display);
+}
+
+#admin .reload {
+  flex: none;
+  width: 44px;
+  margin-right: -10px;
+  color: var(--dim);
+}
+
+.reload svg {
+  display: block;
+  margin: auto;
+}
+
+.is-turning {
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+#admin .health {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: left;
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--panel));
+}
+
+#admin .has-problem {
+  color: var(--grade-rare);
+  background: color-mix(in srgb, var(--grade-rare) 12%, var(--panel));
+}
+
+.health em {
+  font-style: normal;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bars {
+  margin-top: 28px;
+}
+
+.bars header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  column-gap: 12px;
+}
+
+.bars h2,
+#admin .group-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bars strong {
+  grid-row: span 2;
+  font: 800 44px/0.9 var(--display);
+}
+
+.bars header p,
+.bars footer {
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.bars-plot {
+  display: flex;
+  height: 76px;
+  margin-top: 10px;
+  border-bottom: 1px solid var(--line);
+  touch-action: pan-y;
+}
+
+#admin .bars-plot button {
+  display: flex;
+  flex: 1;
+  align-items: end;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 1px;
+}
+
+.bars-plot button span {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  min-height: 4px;
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  background: var(--blue);
+}
+
+.bars-plot .is-picked span {
+  background: var(--blue-text);
+}
+
+.bars footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+#admin .group-title {
+  margin: 32px 0 8px;
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.facts dt {
+  color: var(--dim);
+}
+
+.facts dd {
+  text-align: right;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.clips li,
+.errors li {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.clips li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.clips strong {
+  margin-right: 8px;
+}
+
+.clips .place {
+  display: inline-block;
+  color: var(--dim);
+}
+
+.clips .map {
+  text-transform: capitalize;
+}
+
+.clips p,
+.errors p,
+.errors span {
+  font-size: 15px;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+
+.clips .is-error {
+  color: #ff8d8d;
+}
+
+.errors li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+}
+
+.errors p {
+  grid-column: 1 / -1;
+}
+
+#admin .clips button,
+#admin .message button,
+#admin .pages button {
+  flex: none;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #fff;
+  background: #3f5be8;
+}
+
+#admin button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.clips .done {
+  flex: none;
+  color: var(--ok);
+}
+
+#admin input {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+#admin input::placeholder {
+  color: var(--dim);
+}
+
+.users {
+  margin-top: 12px;
+}
+
+#admin .users button {
+  display: grid;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.users strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.users span {
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.pages {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+#admin .empty,
+#admin .message {
+  padding: 14px 0;
+  color: var(--dim);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+#admin .back {
+  padding: 0;
+  color: var(--blue-text);
+}
+
+.selectable {
+  user-select: all;
+}
+
+#admin nav {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#admin nav button {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  max-width: 200px;
+  gap: 3px;
+  padding: 6px 4px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+#admin nav [aria-current] {
+  color: var(--text);
+}
+
+#admin nav [aria-current] svg {
+  color: var(--blue-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-turning { animation: none; }
+}

@@ -71,11 +71,11 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test | 51/51 o'tdi |
+| Frontend test | 53/53 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 155 o'tdi, 13 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 159 o'tdi, 13 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 12/12 o'tdi |
 | Migration 001-019, bo'sh bazada | o'tdi |
 
@@ -119,6 +119,8 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Logo: nishon halqasi va play belgisi. `public/favicon.svg` asosiy manba, PNG va bot rasmlari shundan olingan.
 - Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
 - Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi. Tarqatish vaqtida bot jarayoni to'xtasa, qolganlarga yuborilmaydi.
+- Admin mini app (2026-12-24, faqat lokal va o'ylab topilgan ma'lumot bilan brauzerda sinaldi, haqiqiy Telegram ichida hali ochilmagan): `admin.html` + `src/admin/`, server `backend/src/admin/`, manzil `/api/admin/*`. Holat (14 kunlik grafiklar), xatolar (klipni qayta yozish), odamlar (qidiruv). Sessiya va cookie yo'q: har so'rovda Telegram imzolagan `Authorization: tma <initData>` (1 soat amal qiladi) va `TELEGRAM_ADMIN_IDS` tekshiriladi. Shuning uchun bu manzil CSRF cookie'sidan ozod, Origin tekshiruvi qolgan. Ochish tugmasi /admin da faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. API serverida `TELEGRAM_BOT_TOKEN` va `TELEGRAM_ADMIN_IDS`, qayta yozish uchun `CS2_CAPTURE_ADAPTER` ham bo'lishi kerak. Tarif berish yo'q, chunki pullik rejalar yo'q.
+- `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
 - `public/media/klip-namuna.mp4` foydalanuvchining haqiqiy klipidan olingan, repo esa ochiq.

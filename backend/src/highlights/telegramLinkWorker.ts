@@ -73,12 +73,14 @@ export async function runTelegramLinkWorker(options: {
     );
     const onSendError = (error: unknown) =>
       logWorkerError("telegram_link_worker_send_message", error, options.token);
+    const siteUrl = telegramSiteUrl(config);
     const fileIds = new Map<string, string>();
     // Runs beside the update loop, so the bot keeps answering meanwhile.
     let broadcasting = false;
     const admin: AdminDependencies = {
       ids: new Set(config.TELEGRAM_ADMIN_IDS),
       store: adminStore,
+      panelUrl: siteUrl ? `${siteUrl}/admin.html` : null,
       drafts: new Map(),
       startBroadcast(broadcast) {
         if (broadcasting) return false;
@@ -139,7 +141,7 @@ export async function runTelegramLinkWorker(options: {
         try {
           await handleTelegramUpdate(update, {
             store: telegramBotStore,
-            siteUrl: telegramSiteUrl(config),
+            siteUrl,
             call,
             onSendError,
             admin,

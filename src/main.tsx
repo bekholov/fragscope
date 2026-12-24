@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import WebApp from "@twa-dev/sdk";
+import { WebApp } from "./telegramWebApp";
 import App from "./App";
 import { initialLandingLanguage } from "./i18n/language";
 import "./index.css";

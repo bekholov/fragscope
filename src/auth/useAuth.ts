@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import WebApp from "@twa-dev/sdk";
+import { WebApp } from "../telegramWebApp";
 import {
   authenticateTelegram,
   getAuthSession,
@@ -33,7 +33,9 @@ export function useAuth() {
             : "";
 
         if (initData) {
-          await authenticateTelegram(initData);
+          // Signing in through Telegram is a shortcut. When it fails, the saved
+          // session and the Steam button must still work.
+          await authenticateTelegram(initData).catch(() => undefined);
         }
 
         const nextSession = await getAuthSession();

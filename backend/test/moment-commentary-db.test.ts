@@ -7,6 +7,7 @@ import {
   getMomentCommentary,
   type CommentaryFacts,
 } from "../src/highlights/momentCaster.js";
+import { adminPanelStore } from "../src/admin/adminPanelStore.js";
 import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { loadDeliveryDetails } from "../src/highlights/telegramDeliveryWorker.js";
@@ -159,6 +160,24 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.ok((await adminStore.overview()).errorsToday >= 1);
     assert.ok((await adminStore.errors()).some((item) =>
       item.stage === "Klip yozish" && item.code === "test_failure"));
+    const failed = (await adminPanelStore.failedClips()).find((item) => item.id === renderId);
+    assert.equal(failed?.userName, "Ali");
+    assert.equal(failed?.errorCode, "test_failure");
+    const days = await adminPanelStore.days();
+    assert.equal(days.length, 14);
+    assert.ok((days.at(-1)?.users ?? 0) >= 2 && (days.at(-1)?.matches ?? 0) >= 1);
+    // Names, both ids and wildcards typed as plain letters.
+    for (const search of [steamId, telegramId]) {
+      assert.deepEqual((await adminPanelStore.users(search, 5, 0)).map((item) => item.id), [userId]);
+    }
+    assert.ok((await adminPanelStore.users("aLi", 100, 0)).some((item) => item.id === userId));
+    assert.ok(!(await adminPanelStore.users("%", 100, 0)).some((item) => item.id === userId));
+    const person = await adminPanelStore.user(userId);
+    assert.equal(person?.steamId, steamId);
+    assert.equal(person?.clipLimit, 5);
+    assert.equal(person?.failedClips.length, 1);
+    assert.equal(await adminPanelStore.user(randomUUID()), null);
+    assert.equal(await adminPanelStore.retryClip(randomUUID()), "render_job_not_found");
     await pool.query(
       `INSERT INTO highlight_videos (id, render_job_id, moment_id, user_id, source_provider,
          storage_id, file_size_bytes, sha256, duration_ms, width, height, video_codec,

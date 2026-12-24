@@ -44,6 +44,8 @@ type Draft = { audience: Audience; messageId: number | null };
 export type AdminDependencies = {
   ids: ReadonlySet<string>;
   store: AdminStore;
+  // Public address of the mini app; without one its button is hidden.
+  panelUrl: string | null;
   drafts: Map<string, Draft>;
   // Returns false while another broadcast is still being sent.
   startBroadcast: (broadcast: Broadcast) => boolean;
@@ -152,7 +154,7 @@ function since(minutes: number): string {
 
 const panelButton: Button = { text: "‹ Boshqaruv", callback_data: "adm:home" };
 
-function overviewScreen(data: AdminOverview): Screen {
+function overviewScreen(data: AdminOverview, panelUrl: string | null): Screen {
   const waiting = data.oldestRenderMinutes;
   return {
     text: [
@@ -178,6 +180,9 @@ function overviewScreen(data: AdminOverview): Screen {
         : "✅ 24 soatda xato yo‘q",
     ].join("\n"),
     buttons: [
+      panelUrl
+        ? [{ text: "Panelni ochish", web_app: { url: panelUrl }, style: "success" }]
+        : [],
       [{ text: "Yangilash", callback_data: "adm:home" }, {
         text: "Xatolar",
         callback_data: "adm:errors",
@@ -201,7 +206,7 @@ export async function handleAdminInput(
     send: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<boolean>;
     onError: (error: unknown) => void;
   },
-  { ids, store, drafts, startBroadcast }: AdminDependencies,
+  { ids, store, drafts, panelUrl, startBroadcast }: AdminDependencies,
 ): Promise<boolean> {
   const { telegramUserId: adminId, command, data, messageId, show, send } = input;
   if (!ids.has(adminId)) return false;
@@ -209,7 +214,7 @@ export async function handleAdminInput(
 
   if (command === "admin" || (scope === "adm" && action === "home")) {
     drafts.delete(adminId);
-    await show(overviewScreen(await store.overview()));
+    await show(overviewScreen(await store.overview(), panelUrl));
     return true;
   }
 

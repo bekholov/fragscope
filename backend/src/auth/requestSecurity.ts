@@ -15,6 +15,9 @@ export function getMutationSecurityError(
     return "Invalid request origin";
   }
   if (request.url === "/api/auth/telegram") return null;
+  // The admin panel reads no cookie. It is opened by an Authorization header,
+  // which another site cannot make the browser send.
+  if (request.url.startsWith("/api/admin/")) return null;
   if (
     typeof request.csrfHeader !== "string" ||
     !request.csrfCookie ||

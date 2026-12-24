@@ -64,7 +64,7 @@ const adminStore: AdminStore = {
   recipients: async () => ["1", "2", "3"],
 };
 
-type Button = { text: string; callback_data?: string; url?: string; style?: string };
+type Button = { text: string; web_app?: { url: string }; callback_data?: string; url?: string; style?: string };
 type Payload = {
   chat_id?: unknown;
   message_id?: unknown;
@@ -134,6 +134,7 @@ function bot(options: {
     admin: {
       ids: new Set(options.admin ? ["42"] : ["7"]),
       store: adminStore,
+      panelUrl: options.siteUrl ? `${options.siteUrl}/admin.html` : null,
       drafts: new Map(),
       startBroadcast: (broadcast: Broadcast) => broadcasts.push(broadcast) > 0,
     },
@@ -331,6 +332,13 @@ test("the admin panel answers its owner only", async () => {
   await owner.say("/admin");
   assert.match(owner.calls[0].payload.text, /Saytda: 12 \(bugun \+1/);
   assert.match(owner.calls[0].payload.text, /45 daqiqadan beri/);
+  assert.doesNotMatch(JSON.stringify(owner.calls), /web_app/);
+  const live = bot({ admin: true, siteUrl: "https://fragscope.vercel.app" });
+  await live.say("/admin");
+  assert.equal(
+    live.calls[0].payload.reply_markup.inline_keyboard[0][0].web_app?.url,
+    "https://fragscope.vercel.app/admin.html",
+  );
   await owner.press("adm:errors");
   assert.match(owner.last("editMessageText")?.text ?? "", /capture_failed/);
 });
