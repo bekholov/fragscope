@@ -65,7 +65,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Akkauntni butunlay o‘chirish va savollar",
-    contactText: "Akkauntingiz va hamma ma’lumotingizni o‘chirishni so‘rab yozing.",
+    contactText: "Akkauntingiz va hamma ma’lumotingizni o‘chirishni so‘rab Telegram guruhimizga yozing. Guruhdagi xabarlar hammaga ko‘rinadi, shuning uchun u yerga shaxsiy ma’lumot yozmang.",
     contactLink: "Bizga yozish",
   },
   RU: {
@@ -120,7 +120,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Удаление аккаунта и вопросы",
-    contactText: "Напишите нам, чтобы удалить аккаунт и все ваши данные.",
+    contactText: "Чтобы удалить аккаунт и все ваши данные, напишите в нашу группу в Telegram. Сообщения в группе видны всем, поэтому не пишите там личные данные.",
     contactLink: "Написать нам",
   },
   EN: {
@@ -175,7 +175,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Deleting your account and questions",
-    contactText: "Write to us to have your account and all your data deleted.",
+    contactText: "To have your account and all your data deleted, write in our Telegram group. Everyone can see messages there, so don’t post personal details.",
     contactLink: "Contact us",
   },
 };
