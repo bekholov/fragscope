@@ -26,7 +26,7 @@ const connected: AuthSessionResponse = {
 };
 
 describe("SteamProviderAccount", () => {
-  it("shows the two login options when the authenticated session has no Steam account", () => {
+  it("shows the Steam login when the authenticated session has no Steam account", () => {
     const markup = renderToStaticMarkup(
       <SteamProviderAccount
         t={translations.UZ}
@@ -36,8 +36,7 @@ describe("SteamProviderAccount", () => {
         onRefresh={async () => undefined}
       />,
     );
-    expect(markup).toContain("QR orqali kirish (Steam Mobile)");
-    expect(markup).toContain("Steam login orqali kirish");
+    expect(markup).toContain(translations.UZ.steamLoginSecondary);
     expect(markup).toContain("Ulanmagan");
     expect(markup).not.toContain("Steamni uzish");
   });

@@ -12,7 +12,7 @@ test("sends a validated video as a private Telegram upload, not a URL", async ()
   let requestUrl = "";
   let uploadedBytes = 0;
   try {
-    await sendTelegramVideo(
+    const fileId = await sendTelegramVideo(
       "test-token",
       "12345",
       videoPath,
@@ -28,10 +28,18 @@ test("sends a validated video as a private Telegram upload, not a URL", async ()
         const video = form.get("video");
         assert.ok(video instanceof Blob);
         uploadedBytes = (await video.arrayBuffer()).byteLength;
-        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+        assert.equal(form.get("caption"), "<b>ACE</b>");
+        assert.equal(form.get("duration"), "15");
+        assert.equal(form.get("width"), "1280");
+        return new Response(JSON.stringify({
+          ok: true,
+          result: { video: { file_id: "file-1" } },
+        }), { status: 200 });
       },
+      { caption: "<b>ACE</b>", durationMs: 15_033, width: 1280, height: 720 },
     );
 
+    assert.equal(fileId, "file-1");
     assert.match(requestUrl, /\/sendVideo$/);
     assert.equal(uploadedBytes, Buffer.byteLength("validated-mp4-content"));
   } finally {

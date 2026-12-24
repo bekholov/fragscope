@@ -1,4 +1,3 @@
-import type { Translations } from "../../i18n/types";
 import type { AuthAccount, AuthSessionResponse } from "../../auth/api";
 
 export type SteamLoginState =
@@ -24,24 +23,4 @@ export function resolveSteamLoginState(
   return account
     ? { status: "connected", account }
     : { status: "disconnected" };
-}
-
-export function getSteamLoginActions(
-  t: Translations,
-  onConnectSteam: () => void,
-) {
-  return [
-    {
-      id: "qr",
-      label: t.steamLoginQrPrimary,
-      onClick: onConnectSteam,
-      primary: true,
-    },
-    {
-      id: "password",
-      label: t.steamLoginSecondary,
-      onClick: onConnectSteam,
-      primary: false,
-    },
-  ];
 }

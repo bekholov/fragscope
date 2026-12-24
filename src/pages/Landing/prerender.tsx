@@ -1,0 +1,102 @@
+import { renderToString } from "react-dom/server";
+import { languagePaths } from "../../i18n/language";
+import { siteUrl, telegramBotUrl } from "../../features";
+import type { Language } from "../../types/language";
+import LandingPage from "./LandingPage";
+import { landingCopy } from "./landingCopy";
+
+const languages: Language[] = ["UZ", "RU", "EN"];
+const locales: Record<Language, string> = {
+  UZ: "uz_UZ",
+  RU: "ru_RU",
+  EN: "en_US",
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+export type PrerenderedPage = {
+  file: string;
+  url: string;
+  lang: string;
+  language: Language;
+  head: string;
+  body: string;
+};
+
+export function renderHead(language: Language): string {
+  const copy = landingCopy[language];
+  const url = `${siteUrl}${languagePaths[language]}`;
+  const title = escapeHtml(copy.metaTitle);
+  const description = escapeHtml(copy.metaDescription);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: "FRAGSCOPE",
+        url: siteUrl,
+        logo: `${siteUrl}/icon-512.png`,
+        sameAs: [telegramBotUrl],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        name: "FRAGSCOPE",
+        url,
+        inLanguage: language.toLowerCase(),
+        publisher: { "@id": `${siteUrl}/#organization` },
+      },
+      {
+        "@type": "WebApplication",
+        name: "FRAGSCOPE",
+        url,
+        description: copy.metaDescription,
+        applicationCategory: "GameApplication",
+        operatingSystem: "Web",
+        inLanguage: ["uz", "ru", "en"],
+        offers: { "@type": "Offer", price: "0", priceCurrency: "UZS" },
+      },
+    ],
+  };
+
+  return [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    ...languages.map((item) =>
+      `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${languagePaths[item]}" />`
+    ),
+    `<link rel="alternate" hreflang="x-default" href="${siteUrl}/" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="FRAGSCOPE" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:locale" content="${locales[language]}" />`,
+    `<meta property="og:image" content="${siteUrl}/og-${language.toLowerCase()}.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(copy.heroTitle)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    // "<" cannot close the script element once it is escaped.
+    `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll("<", "\\u003c")}</script>`,
+  ].join("\n    ");
+}
+
+export function renderLandingPages(): PrerenderedPage[] {
+  return languages.map((language) => ({
+    file: language === "UZ" ? "index.html" : `${language.toLowerCase()}/index.html`,
+    url: `${siteUrl}${languagePaths[language]}`,
+    lang: language.toLowerCase(),
+    language,
+    head: renderHead(language),
+    body: renderToString(<LandingPage language={language} />),
+  }));
+}

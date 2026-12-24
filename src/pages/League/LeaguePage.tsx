@@ -14,7 +14,6 @@ function LeaguePage({ title, t, statistics }: LeaguePageProps) {
     <div className="league-page">
       <header className="page-hero">
         <div>
-          <div className="eyebrow">FRAGSCOPE / COMPETITIVE</div>
           <h1>{title}</h1>
           <p>{t.leagueStatusUnavailable}</p>
         </div>
@@ -24,7 +23,6 @@ function LeaguePage({ title, t, statistics }: LeaguePageProps) {
       </header>
       {faceit ? (
         <section className="league-page-card">
-          <div className="eyebrow">FACEIT / VERIFIED DATA</div>
           <div className="league-page-main">
             <div className="league-page-level">
               <span>{t.faceitLevel}</span>

@@ -2,7 +2,7 @@ import LanguageSelector from "../navigation/LanguageSelector";
 import type { Language } from "../../types/language";
 import type { AuthSessionResponse } from "../../auth/api";
 import type { Translations } from "../../i18n/types";
-import { ChevronRight, CircleUserRound } from "lucide-react";
+import { CircleUserRound } from "lucide-react";
 
 type TopbarProps = {
   language: Language;
@@ -29,25 +29,20 @@ function Topbar({
   );
   const displayName = account?.display_name ?? t.profile;
   const avatarUrl = accounts.find((item) => item.avatar_url)?.avatar_url;
-  const healthLabel = apiHealth === "online"
-    ? t.apiStatusOnline
-    : apiHealth === "unavailable"
-      ? t.apiStatusUnavailable
-      : t.apiStatusChecking;
 
   return (
     <header className="topbar">
       <div className="topbar-context">
-        <span className="topbar-context-label">FRAGSCOPE</span>
-        <ChevronRight size={14} aria-hidden="true" />
         <strong>{activeLabel}</strong>
       </div>
 
       <div className="top-actions">
-        <div className={`status status-${apiHealth}`} role="status">
-          <span className="status-dot" />
-          {healthLabel}
-        </div>
+        {apiHealth === "unavailable" ? (
+          <div className="status status-unavailable" role="status">
+            <span className="status-dot" />
+            {t.apiStatusUnavailable}
+          </div>
+        ) : null}
         <LanguageSelector
           language={language}
           onLanguageChange={onLanguageChange}

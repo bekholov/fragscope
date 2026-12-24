@@ -2,9 +2,12 @@ import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
 import { LocalPrivateVideoStorage } from "./videoStorage.js";
+import type { AppLanguage } from "./momentText.js";
+import { clipCaption, clipKeyboard, telegramSiteUrl } from "./telegramBot.js";
 import {
   sendTelegramVideo,
   TelegramDeliveryError,
+  type TelegramVideoDetails,
 } from "./telegramNotifications.js";
 
 type TelegramDeliveryJob = {
@@ -118,18 +121,70 @@ export async function claimNextTelegramDelivery(
   return result.rows[0] ?? null;
 }
 
+export async function loadDeliveryDetails(
+  job: Pick<TelegramDeliveryJob, "id" | "user_id" | "chat_id">,
+): Promise<TelegramVideoDetails> {
+  const result = await pool.query<{
+    duration_ms: number;
+    width: number;
+    height: number;
+    moment_type: string;
+    round_number: number;
+    kill_count: number;
+    headshot_count: number;
+    map_name: string | null;
+    language: AppLanguage;
+    ai_title: string | null;
+  }>(
+    `SELECT video.duration_ms, video.width, video.height,
+            moment.moment_type, moment.round_number, moment.kill_count,
+            moment.headshot_count, parsed.map_name,
+            COALESCE(bot_user.language, 'uz') AS language,
+            commentary.title AS ai_title
+     FROM telegram_video_deliveries delivery
+     JOIN highlight_videos video
+       ON video.id = delivery.video_id AND video.user_id = delivery.user_id
+     JOIN faceit_demo_moments moment ON moment.id = video.moment_id
+     JOIN faceit_demo_parses parsed ON parsed.id = moment.parse_id
+     LEFT JOIN telegram_bot_users bot_user ON bot_user.telegram_user_id = $3
+     LEFT JOIN moment_commentaries commentary
+       ON commentary.moment_id = moment.id
+      AND commentary.user_id = delivery.user_id
+      AND commentary.language = COALESCE(bot_user.language, 'uz')
+     WHERE delivery.id = $1 AND delivery.user_id = $2`,
+    [job.id, job.user_id, job.chat_id],
+  );
+  const row = result.rows[0];
+  if (!row) return {};
+  return {
+    caption: clipCaption({
+      momentType: row.moment_type,
+      mapName: row.map_name,
+      roundNumber: row.round_number,
+      killCount: row.kill_count,
+      headshotCount: row.headshot_count,
+    }, row.language, row.ai_title),
+    replyMarkup: clipKeyboard(row.language, telegramSiteUrl(config)),
+    durationMs: row.duration_ms,
+    width: row.width,
+    height: row.height,
+  };
+}
+
 async function completeTelegramDelivery(
   job: TelegramDeliveryJob,
   workerId: string,
+  fileId: string | null,
 ): Promise<void> {
   await pool.query(
     `UPDATE telegram_video_deliveries
      SET status = 'sent', error_code = NULL, sent_at = NOW(),
+         telegram_file_id = COALESCE($4, telegram_file_id),
          locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
          updated_at = NOW()
      WHERE id = $1 AND user_id = $2
        AND locked_by = $3 AND status = 'processing'`,
-    [job.id, job.user_id, workerId],
+    [job.id, job.user_id, workerId, fileId],
   );
 }
 
@@ -177,13 +232,15 @@ async function processTelegramDelivery(
     if (!config.TELEGRAM_BOT_TOKEN) {
       throw new TelegramDeliveryError("telegram_bot_not_configured", false);
     }
-    await sendTelegramVideo(
+    const fileId = await sendTelegramVideo(
       config.TELEGRAM_BOT_TOKEN,
       job.chat_id,
       path,
       config.TELEGRAM_MAX_VIDEO_BYTES,
+      fetch,
+      await loadDeliveryDetails(job),
     );
-    await completeTelegramDelivery(job, workerId);
+    await completeTelegramDelivery(job, workerId, fileId);
   } catch (error) {
     const deliveryError = error instanceof TelegramDeliveryError
       ? error

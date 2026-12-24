@@ -1,312 +1,286 @@
-import {
-  Activity,
-  BarChart3,
-  ChevronRight,
-  Crosshair,
-  LineChart,
-  Map,
-  ShieldCheck,
-  Target,
-  Trophy,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check, Pause, Play, Send } from "lucide-react";
+import MatchTimeline from "../../components/moments/MatchTimeline";
+import { telegramBotUrl } from "../../features";
+import { languagePaths } from "../../i18n/language";
+import type { Language } from "../../types/language";
+import { landingCopy } from "./landingCopy";
 import "./Landing.css";
 
-const features = [
-  {
-    icon: Trophy,
-    title: "FACEIT ELO",
-    text: "Track your competitive rating and level progression.",
-  },
-  {
-    icon: Crosshair,
-    title: "K/D & Headshots",
-    text: "Understand every duel with precise combat performance metrics.",
-  },
-  {
-    icon: Target,
-    title: "Win Rate",
-    text: "Measure consistency across matches, maps and recent form.",
-  },
-  {
-    icon: BarChart3,
-    title: "Match History",
-    text: "Review recent results and performance details in one place.",
-  },
-  {
-    icon: Map,
-    title: "Map Statistics",
-    text: "Discover your strongest maps and identify areas to improve.",
-  },
-  {
-    icon: Activity,
-    title: "Player Performance",
-    text: "Turn raw CS2 data into clear, actionable insights.",
-  },
-];
+const languages: Language[] = ["UZ", "RU", "EN"];
+const sampleRounds = 23;
 
-const steps = [
-  {
-    number: "01",
-    title: "Connect",
-    text: "Connect your FACEIT profile and prepare your competitive identity.",
-  },
-  {
-    number: "02",
-    title: "Analyze",
-    text: "FRAGSCOPE organizes match, map and performance data.",
-  },
-  {
-    number: "03",
-    title: "Improve",
-    text: "Focus your next session with a clear view of your game.",
-  },
-];
+function HeroVideo({ label, caption }: { label: string; caption: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
 
-function LandingPage() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    void video.current?.play().catch(() => undefined);
+  }, []);
+
+  const toggle = () => {
+    const element = video.current;
+    if (!element) return;
+    if (element.paused) void element.play().catch(() => undefined);
+    else element.pause();
+  };
+
   return (
-    <div className="landing-page">
-      <nav className="landing-nav" aria-label="Primary navigation">
-        <a className="landing-brand" href="#top" aria-label="FRAGSCOPE home">
-          <span className="landing-brand-mark">F</span>
-          <span>FRAG<span>SCOPE</span></span>
+    <figure className="hero-video">
+      <video
+        ref={video}
+        src="/media/klip-namuna.mp4"
+        poster="/media/klip-namuna.jpg"
+        width={960}
+        height={500}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-label={label}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      <button type="button" onClick={toggle} aria-label={label} aria-pressed={playing}>
+        {playing ? <Pause size={18} /> : <Play size={18} />}
+      </button>
+      <figcaption>{caption}</figcaption>
+    </figure>
+  );
+}
+
+function LandingPage({ language }: { language: Language }) {
+  const copy = landingCopy[language];
+  const [selected, setSelected] = useState("d");
+  const moment =
+    copy.sampleMoments.find((item) => item.id === selected) ??
+    copy.sampleMoments[0];
+
+  return (
+    <div className="landing">
+      <a className="landing-skip" href="#main">{copy.skip}</a>
+
+      <header className="landing-top">
+        <a className="landing-brand" href={languagePaths[language]}>
+          <img src="/favicon.svg" alt="" width={30} height={30} />
+          FRAGSCOPE
         </a>
-        <div className="landing-nav-links">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#faceit">FACEIT</a>
-        </div>
-        <a className="landing-nav-cta" href="#dashboard">
-          Open dashboard <ChevronRight size={15} />
-        </a>
-      </nav>
+        <nav className="landing-nav" aria-label={copy.navLabel}>
+          <a href="#grades">{copy.nav.grades}</a>
+          <a href="#steps">{copy.nav.steps}</a>
+          <a href="#ai">{copy.nav.ai}</a>
+          <a href="#price">{copy.nav.price}</a>
+          <a href="#faq">{copy.nav.faq}</a>
+        </nav>
+        <nav className="landing-languages" aria-label={copy.languageLabel}>
+          {languages.map((item) => (
+            <a
+              key={item}
+              href={languagePaths[item]}
+              hrefLang={item.toLowerCase()}
+              lang={item.toLowerCase()}
+              aria-current={item === language ? "page" : undefined}
+            >
+              {item}
+            </a>
+          ))}
+        </nav>
+        <a className="landing-button small" href="#dashboard">{copy.open}</a>
+      </header>
 
-      <main id="top">
-        <section className="landing-hero">
-          <div className="landing-hero-copy">
-            <div className="landing-eyebrow">
-              <span />
-              CS2 PERFORMANCE INTELLIGENCE
-            </div>
-            <h1>
-              KNOW YOUR
-              <strong>GAME.</strong>
-            </h1>
-            <p>
-              Turn competitive match data into a clear picture of your
-              performance. Built for CS2 players who want to improve with
-              precision.
-            </p>
-            <div className="landing-hero-actions">
-              <a className="landing-primary-button" href="#dashboard">
-                View dashboard <ChevronRight size={18} />
+      <main id="main">
+        <section className="hero">
+          <div className="hero-copy">
+            <h1>{copy.heroTitle}</h1>
+            <p>{copy.heroText}</p>
+            <div className="hero-actions">
+              <a className="landing-button" href="#dashboard">
+                {copy.heroCta}<ArrowRight size={18} aria-hidden="true" />
               </a>
-              <a className="landing-secondary-button" href="#features">
-                Explore features
+              <a
+                className="landing-button quiet"
+                href={telegramBotUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Send size={17} aria-hidden="true" />{copy.heroBot}
               </a>
             </div>
-            <div className="landing-status">
-              <span className="landing-status-dot" />
-              FACEIT-FIRST ANALYTICS
-            </div>
+            <small>{copy.heroNote}</small>
           </div>
+          <HeroVideo label={copy.videoLabel} caption={copy.videoCaption} />
 
-          <div className="landing-hero-visual" aria-label="FRAGSCOPE dashboard preview">
-            <div className="landing-preview-glow" />
-            <div className="landing-preview-window">
-              <div className="landing-preview-topbar">
-                <div className="landing-preview-logo">
-                  <span>F</span>
-                  <strong>FRAGSCOPE</strong>
-                </div>
-                <span className="landing-demo-badge">DEMO DATA</span>
-              </div>
-              <div className="landing-preview-body">
-                <aside className="landing-preview-sidebar">
-                  <span className="active">⌂</span>
-                  <span>▶</span>
-                  <span>♛</span>
-                  <span>◉</span>
-                </aside>
-                <div className="landing-preview-content">
-                  <div className="landing-preview-heading">
-                    <div>
-                      <small>PLAYER OVERVIEW</small>
-                      <strong>Welcome, Player</strong>
-                    </div>
-                    <span>PRO</span>
-                  </div>
-                  <div className="landing-preview-stats">
-                    <div>
-                      <small>FACEIT ELO</small>
-                      <strong>1,850</strong>
-                      <span>↗ 125</span>
-                    </div>
-                    <div>
-                      <small>WIN RATE</small>
-                      <strong>56.4%</strong>
-                      <span>↗ 4.2%</span>
-                    </div>
-                    <div>
-                      <small>K/D</small>
-                      <strong>1.24</strong>
-                      <span>↗ 0.08</span>
-                    </div>
-                  </div>
-                  <div className="landing-preview-chart">
-                    <div className="landing-preview-chart-title">
-                      <div>
-                        <small>PERFORMANCE</small>
-                        <strong>Recent form</strong>
-                      </div>
-                      <LineChart size={18} />
-                    </div>
-                    <div className="landing-preview-bars">
-                      {[42, 70, 52, 84, 64, 92, 74, 88].map((height, index) => (
-                        <span key={index} style={{ height: `${height}%` }} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div className={`hero-match grade-${moment.grade}`}>
+            <div className="hero-match-head">
+              <h2>{copy.sampleTitle}</h2>
+              <span>{copy.sampleHint}</span>
+            </div>
+            <MatchTimeline
+              rounds={sampleRounds}
+              label={copy.sampleTitle}
+              selectedId={moment.id}
+              onSelect={setSelected}
+              moments={copy.sampleMoments.map((item) => ({
+                id: item.id,
+                round: item.round,
+                grade: item.grade,
+                label: `${item.round}, ${copy.sampleRound}: ${item.title}`,
+              }))}
+            />
+            <div className="hero-match-readout" aria-live="polite">
+              <span className="hero-match-grade">
+                {copy.grades.find((item) => item.grade === moment.grade)?.name}
+              </span>
+              <strong>{moment.title}</strong>
+              <span>{language === "UZ" ? `${moment.round}-${copy.sampleRound}` : `${copy.sampleRound} ${moment.round}`}: {moment.detail}</span>
             </div>
           </div>
         </section>
 
-        <section className="landing-proof" aria-label="Platform highlights">
-          <div>
-            <strong>FACEIT-FIRST</strong>
-            <span>Competitive data</span>
+        <section className="landing-section" id="grades">
+          <div className="landing-lead">
+            <h2>{copy.gradesTitle}</h2>
+            <p>{copy.gradesText}</p>
           </div>
-          <div>
-            <strong>6</strong>
-            <span>Core metrics</span>
-          </div>
-          <div>
-            <strong>UZ / RU / EN</strong>
-            <span>Localized experience</span>
-          </div>
-          <div>
-            <ShieldCheck size={23} />
-            <span>Secure account linking</span>
-          </div>
+          <ul className="grade-list">
+            {copy.grades.map((item) => (
+              <li key={item.grade} className={`grade-${item.grade}`}>
+                <strong>{item.name}</strong>
+                <span>{item.rule}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
-        <section className="landing-section" id="features">
-          <div className="landing-section-heading">
-            <div>
-              <div className="landing-eyebrow"><span /> PLATFORM FEATURES</div>
-              <h2>Every metric.<br />One clear picture.</h2>
-            </div>
-            <p>
-              From rating to map performance, FRAGSCOPE organizes the numbers
-              that matter.
-            </p>
+        <section className="landing-section" id="steps">
+          <div className="landing-lead">
+            <h2>{copy.stepsTitle}</h2>
           </div>
-          <div className="landing-feature-grid">
-            {features.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <article className="landing-feature-card" key={feature.title}>
-                  <div className="landing-feature-icon"><Icon size={21} /></div>
-                  <h3>{feature.title}</h3>
-                  <p>{feature.text}</p>
-                  <span className="landing-feature-arrow">↗</span>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="landing-section landing-how" id="how-it-works">
-          <div className="landing-section-heading landing-how-heading">
-            <div>
-              <div className="landing-eyebrow"><span /> HOW IT WORKS</div>
-              <h2>From match data<br />to better decisions.</h2>
-            </div>
-          </div>
-          <div className="landing-steps">
-            {steps.map((step) => (
-              <article key={step.number}>
-                <span>{step.number}</span>
+          <ol className="step-list">
+            {copy.steps.map((step) => (
+              <li key={step.title}>
                 <h3>{step.title}</h3>
                 <p>{step.text}</p>
-              </article>
+              </li>
+            ))}
+          </ol>
+          <p className="landing-safe">{copy.stepsSafe}</p>
+        </section>
+
+        <section className="landing-section split" id="ai">
+          <div>
+            <h2>{copy.aiTitle}</h2>
+            <p>{copy.aiText}</p>
+            <ul className="check-list">
+              {copy.aiPoints.map((point) => (
+                <li key={point}><Check size={17} aria-hidden="true" />{point}</li>
+              ))}
+            </ul>
+          </div>
+          <figure className="caster">
+            <div className="caster-facts">
+              <span>{copy.aiFacts}</span>
+              <ul>
+                {copy.aiFactsList.map((fact) => <li key={fact}>{fact}</li>)}
+              </ul>
+            </div>
+            <blockquote>
+              <strong>{copy.aiSampleTitle}</strong>
+              <p>{copy.aiSampleText}</p>
+            </blockquote>
+            <figcaption>{copy.aiSampleNote}</figcaption>
+          </figure>
+        </section>
+
+        <section className="landing-section split reverse" id="telegram">
+          <div>
+            <h2>{copy.botTitle}</h2>
+            <p>{copy.botText}</p>
+            <a
+              className="landing-button quiet"
+              href={telegramBotUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <Send size={17} aria-hidden="true" />{copy.botOpen}
+            </a>
+          </div>
+          <div className="chat" aria-hidden="true">
+            <div className="chat-bubble grade-milspec">
+              <img
+                src="/media/klip-namuna.jpg"
+                alt=""
+                width={960}
+                height={500}
+                loading="lazy"
+              />
+              <strong>{copy.botCaptionTitle}</strong>
+              <span>{copy.botCaption}</span>
+            </div>
+            <div className="chat-button">{copy.botButton}</div>
+          </div>
+        </section>
+
+        <section className="landing-section" id="status">
+          <div className="landing-lead">
+            <h2>{copy.statusTitle}</h2>
+          </div>
+          <ul className="status-list">
+            {copy.statuses.map((item) => (
+              <li key={item.name}>
+                <h3>{item.name}</h3>
+                <p>{item.text}</p>
+                <span className={`status-tag ${item.state}`}>{item.label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="landing-section split" id="price">
+          <div>
+            <h2>{copy.priceTitle}</h2>
+            <p>{copy.priceText}</p>
+            <p className="landing-later">{copy.priceLater}</p>
+          </div>
+          <div className="price">
+            <h3>{copy.pricePlan}</h3>
+            <strong>{copy.priceAmount}</strong>
+            <ul className="check-list">
+              {copy.pricePoints.map((point) => (
+                <li key={point}><Check size={17} aria-hidden="true" />{point}</li>
+              ))}
+            </ul>
+            <a className="landing-button" href="#dashboard">
+              {copy.heroCta}<ArrowRight size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        <section className="landing-section split" id="faq">
+          <h2>{copy.faqTitle}</h2>
+          <div className="faq">
+            {copy.faq.map((item) => (
+              <details key={item.question}>
+                <summary>{item.question}</summary>
+                <p>{item.answer}</p>
+              </details>
             ))}
           </div>
         </section>
 
-        <section className="landing-section landing-faceit" id="faceit">
-          <div className="landing-faceit-panel">
-            <div className="landing-faceit-copy">
-              <div className="landing-eyebrow"><span /> FACEIT INTEGRATION</div>
-              <h2>Competitive context,<br />without the noise.</h2>
-              <p>
-                Link your FACEIT identity and bring your competitive
-                performance into one focused dashboard.
-              </p>
-              <ul>
-                <li><ShieldCheck size={16} /> Server-side account verification flow</li>
-                <li><ShieldCheck size={16} /> CS2 match and profile data</li>
-                <li><ShieldCheck size={16} /> Clear source and data availability labels</li>
-              </ul>
-            </div>
-            <div className="landing-faceit-radar">
-              <div className="landing-radar-ring landing-radar-ring-one" />
-              <div className="landing-radar-ring landing-radar-ring-two" />
-              <div className="landing-radar-core">F</div>
-              <span className="landing-radar-point landing-radar-point-one" />
-              <span className="landing-radar-point landing-radar-point-two" />
-              <span className="landing-radar-point landing-radar-point-three" />
-            </div>
-          </div>
-        </section>
-
-        <section className="landing-section landing-preview-section" id="dashboard-preview">
-          <div className="landing-section-heading">
-            <div>
-              <div className="landing-eyebrow"><span /> DASHBOARD PREVIEW</div>
-              <h2>Your performance.<br />One command center.</h2>
-            </div>
-            <a className="landing-secondary-button" href="#dashboard">
-              Open dashboard
-            </a>
-          </div>
-          <div className="landing-dashboard-preview">
-            <div className="landing-dashboard-preview-header">
-              <span>FRAGSCOPE</span>
-              <span className="landing-demo-badge">DEMO DATA</span>
-            </div>
-            <div className="landing-dashboard-preview-grid">
-              <div><small>FACEIT ELO</small><strong>1,850</strong></div>
-              <div><small>WIN RATE</small><strong>56.4%</strong></div>
-              <div><small>AVERAGE K/D</small><strong>1.24</strong></div>
-              <div><small>MATCHES</small><strong>128</strong></div>
-            </div>
-          </div>
-        </section>
-
-        <section className="landing-cta">
-          <div className="landing-cta-glow" />
-          <div className="landing-eyebrow"><span /> READY WHEN YOU ARE</div>
-          <h2>KNOW YOUR GAME.<br /><strong>OWN YOUR NEXT MATCH.</strong></h2>
-          <a className="landing-primary-button" href="#dashboard">
-            Open FRAGSCOPE <ChevronRight size={18} />
+        <section className="landing-final">
+          <h2>{copy.finalTitle}</h2>
+          <a className="landing-button" href="#dashboard">
+            {copy.finalCta}<ArrowRight size={18} aria-hidden="true" />
           </a>
         </section>
       </main>
 
       <footer className="landing-footer">
-        <a className="landing-brand" href="#top" aria-label="FRAGSCOPE home">
-          <span className="landing-brand-mark">F</span>
-          <span>FRAG<span>SCOPE</span></span>
-        </a>
-        <p>Built for competitors.</p>
-        <div className="landing-footer-links">
-          <a href="https://github.com/" target="_blank" rel="noreferrer">
-            GitHub
-          </a>
-          <a href="mailto:contact@fragscope.com">Contact</a>
-        </div>
+        <span>© 2026 FRAGSCOPE</span>
+        <p>{copy.footerNote}</p>
+        <a href={telegramBotUrl} target="_blank" rel="noreferrer">{copy.botOpen}</a>
       </footer>
     </div>
   );

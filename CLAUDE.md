@@ -10,7 +10,7 @@ Tekshirilmagan: ChatGPT chat tarixi (havola 503 berdi), `backend/.env` qiymatlar
 CS2 statistikasi va highlight platformasi. Asosiy zanjir:
 match data → demo yuklash → parsing → moment aniqlash → clip render → video kutubxona → Telegram.
 
-2026-12-24 da haqiqiy Competitive demo lokal, vaqtinchalik bazada boshidan oxirigacha o'tdi: demo saqlash → parser worker → Create Clip → render worker (csdm, CS2) → MP4 → video API. Demo qo'lda berildi, match va obuna sinov yozuvlari edi. Telegram'ga yuborish hali sinalmagan.
+2026-12-24 da haqiqiy Competitive demo lokal, vaqtinchalik bazada boshidan oxirigacha o'tdi: demo saqlash → parser worker → Create Clip → render worker (csdm, CS2) → MP4 → video API. Demo qo'lda berildi, match va obuna sinov yozuvlari edi. Telegram'ga yuborish ham o'sha kuni lokal ishladi: 23 MB klip birinchi urinishda, 6 soniyada qabul qilindi (Bot API `ok`).
 
 ## Mahsulot qarori (2026-12-23)
 
@@ -50,10 +50,10 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Tuzilma
 
-- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
+- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
-- `backend/src/db/migrations/`: 001-017. 015, 016 va 017 production'da hali qo'llanmagan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-018. 015-018 production'da hali qo'llanmagan, 018 lokal bazada ham yo'q. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -61,7 +61,8 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 Frontend, ildizdan: `npm.cmd run dev | test | lint | build`
 Backend, `backend/` dan: `npm.cmd run dev | start | migrate | typecheck | test`
-Workerlar, har biri alohida jarayon: `worker` (FACEIT demo yuklash), `steam-worker` (Steam matchini topish va demosini yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (akkaunt bog'lash).
+Workerlar, har biri alohida jarayon: `worker` (FACEIT demo yuklash), `steam-worker` (Steam matchini topish va demosini yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (bot: buyruqlar va akkaunt bog'lash).
+`npm run telegram-setup`: botning ochiq profilini (buyruqlar menyusi, tavsif) yozadi. Faqat foydalanuvchi ruxsati bilan.
 
 Backendda `build` va `lint` skripti yo'q. Ildizdagi `lint` backendni ham tekshiradi.
 Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TESTS=true`, faqat test bazasida.
@@ -70,13 +71,13 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test | 49/49 o'tdi |
+| Frontend test | 51/51 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 141 o'tdi, 12 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 11/11 o'tdi |
-| Migration 001-017, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 149 o'tdi, 13 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 12/12 o'tdi |
+| Migration 001-018, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -109,6 +110,16 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 20. `.env` o'zgarsa, API va workerlarni qayta ishga tushiring: `tsx watch` `.env` ni kuzatmaydi. `render-worker` ning kirish fayli `videoWorker.ts`, `renderWorker.ts` emas.
 21. Steam orqali topilgan matchda `matches.map` bo'sh qoladi (xarita faqat `faceit_demo_parses.map_name` da bor).
 
+## Yangi dizayn, AI, bot va SEO (2026-12-24, faqat feature branchda)
+
+- Dizayn: moment darajasi CS2 skin noyobligi ranglari bilan (`src/statistics/momentGrade.ts`), belgisi raundlar chizig'i (`MatchTimeline.tsx`). Ranglar va shriftlar `src/index.css` da. noscope.gg dizayni ko'chirilmagan.
+- FACEIT `src/features.ts` dagi `faceitEnabled = false` bilan yashirilgan, kodi joyida. `true` qilinsa eski FACEIT sahifalari qaytadi.
+- AI sharhlovchi: `momentCaster.ts`, `POST /api/player/highlights/moments/:id/commentary`. `ANTHROPIC_API_KEY` bo'lmasa tugma ko'rinmaydi. Claude'ga faqat o'yin faktlari boradi, ism va Steam ID bormaydi. Natija saqlanadi, kunlik limit bor (foydalanuvchiga 20, jami 300). Haqiqiy API bilan hali sinalmagan.
+- Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. Haqiqiy Telegram bilan hali sinalmagan.
+- SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
+- `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
+- `public/media/klip-namuna.mp4` foydalanuvchining haqiqiy klipidan olingan, repo esa ochiq.
+
 ## HANDOFF bilan kod orasidagi farqlar
 
 | HANDOFF | Haqiqatda |
@@ -129,7 +140,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 
 ## Noma'lum
 
-- FACEIT demosini parsing qilish, bizning worker orqali MP4 render va Telegram'ga video yuborish natijasi.
+- FACEIT demosini parsing qilish.
 - Premier demo (sinalgani Competitive edi).
 
 ## Tavsiya etilgan tartib
@@ -137,7 +148,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 1. (Bajarildi) `feature/highlight-pipeline` `main` ga push qilindi va production'ga chiqdi.
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
 3. (Bajarildi) Migration 015: demo, moment va video qismi Steam uchun ham ochiq. Demo hozircha `npm run import-steam-demo -- <fayl.dem> <SteamID64>` bilan qo'lda qo'shiladi (`steamDemoImport.ts`). Jadval nomlari `faceit_demo_*` bo'lib qoldi, manbani `matches.provider` va `source_provider` ajratadi.
-4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish qoldi.
+4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish ham ishladi.
 5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` haqiqiy kalit bilan "yangi match yo'q" javobini berdi. Yangi kod qaytgan javob va 412 ma'nosi hali tasdiqlanmagan.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.
 7. To'lov, pullik tariflar, liga.

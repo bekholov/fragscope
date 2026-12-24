@@ -1,45 +1,27 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { translations } from "../../i18n";
 import SteamLoginPanel from "./SteamLoginPanel";
-import { getSteamLoginActions } from "./steamLoginActions";
 import { resolveSteamLoginState } from "./steamLoginActions";
 import type { AuthSessionResponse } from "../../auth/api";
 
 describe("SteamLoginPanel", () => {
-  it("renders QR and Steam login options using official Steam copy", () => {
-    const markup = renderToStaticMarkup(
-      <SteamLoginPanel
-        t={translations.UZ}
-        authStatus="disconnected"
-        authSession={{ authenticated: false }}
-        onConnectSteam={() => undefined}
-      />,
-    );
-
-    expect(markup).toContain("QR orqali kirish (Steam Mobile)");
-    expect(markup).toContain("Steam login orqali kirish");
-    expect(markup).toContain("Steam rasmiy sahifasida");
-    expect(markup).not.toContain("data:image");
-  });
-
-  it("routes both login buttons through the existing connect action", () => {
-    const connectSteam = vi.fn();
-    const actions = getSteamLoginActions(translations.UZ, connectSteam);
-
-    expect(actions).toHaveLength(2);
-    expect(actions.map((action) => action.id)).toEqual(["qr", "password"]);
-    for (const action of actions) {
-      action.onClick();
-    }
-    expect(connectSteam).toHaveBeenCalledTimes(2);
-  });
-
-  it("provides the two login options in every supported language", () => {
+  it("offers one Steam login that also explains the QR option", () => {
     for (const language of ["UZ", "RU", "EN"] as const) {
-      expect(translations[language].steamLoginQrPrimary).toBeTruthy();
-      expect(translations[language].steamLoginSecondary).toBeTruthy();
-      expect(translations[language].steamLoginOfficialNotice).toBeTruthy();
+      const markup = renderToStaticMarkup(
+        <SteamLoginPanel
+          t={translations[language]}
+          authStatus="disconnected"
+          authSession={{ authenticated: false }}
+          onConnectSteam={() => undefined}
+        />,
+      );
+
+      // Both former buttons opened the same official page.
+      expect(markup.match(/<button/g)).toHaveLength(1);
+      expect(markup).toContain(translations[language].steamLoginSecondary);
+      expect(markup).toContain("QR");
+      expect(markup).not.toContain("data:image");
     }
   });
 
@@ -67,11 +49,10 @@ describe("SteamLoginPanel", () => {
       />,
     );
 
-    expect(markup).toContain("Steam akkauntingiz muvaffaqiyatli ulandi!");
+    expect(markup).toContain(translations.UZ.steamLoginSuccess);
     expect(markup).toContain("Test Player");
     expect(markup).toContain("76561198000000000");
-    expect(markup).not.toContain("QR orqali kirish");
-    expect(markup).not.toContain("Steam login orqali kirish");
+    expect(markup).not.toContain("<button");
   });
 
   it("does not render while loading or falsely connect on errors", () => {

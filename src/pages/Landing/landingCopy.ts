@@ -1,0 +1,317 @@
+import type { Language } from "../../types/language";
+import type { MomentGrade } from "../../statistics/momentGrade";
+
+export type LandingCopy = {
+  metaTitle: string;
+  metaDescription: string;
+  skip: string;
+  navLabel: string;
+  languageLabel: string;
+  nav: { grades: string; steps: string; ai: string; price: string; faq: string };
+  open: string;
+  heroTitle: string;
+  heroText: string;
+  heroCta: string;
+  heroBot: string;
+  heroNote: string;
+  videoLabel: string;
+  videoCaption: string;
+  sampleTitle: string;
+  sampleHint: string;
+  sampleRound: string;
+  sampleMoments: Array<{
+    id: string;
+    round: number;
+    grade: MomentGrade;
+    title: string;
+    detail: string;
+  }>;
+  gradesTitle: string;
+  gradesText: string;
+  grades: Array<{ grade: MomentGrade; name: string; rule: string }>;
+  stepsTitle: string;
+  steps: Array<{ title: string; text: string }>;
+  stepsSafe: string;
+  aiTitle: string;
+  aiText: string;
+  aiPoints: string[];
+  aiFacts: string;
+  aiFactsList: string[];
+  aiSampleTitle: string;
+  aiSampleText: string;
+  aiSampleNote: string;
+  botTitle: string;
+  botText: string;
+  botCaptionTitle: string;
+  botCaption: string;
+  botButton: string;
+  botOpen: string;
+  statusTitle: string;
+  statuses: Array<{ name: string; state: "live" | "beta" | "soon"; label: string; text: string }>;
+  priceTitle: string;
+  priceText: string;
+  pricePlan: string;
+  priceAmount: string;
+  pricePoints: string[];
+  priceLater: string;
+  faqTitle: string;
+  faq: Array<{ question: string; answer: string }>;
+  finalTitle: string;
+  finalCta: string;
+  footerNote: string;
+};
+
+export const landingCopy: Record<Language, LandingCopy> = {
+  UZ: {
+    metaTitle: "FRAGSCOPE: CS2 matchidan avtomatik kliplar",
+    metaDescription:
+      "Steam’ni ulang, CS2 o‘ynang. FRAGSCOPE demodan ace, clutch va multi-kill momentlarini topadi, klip qiladi va Telegram’ga yuboradi. Oyiga 5 ta klip bepul.",
+    skip: "Asosiy qismga o‘tish",
+    navLabel: "Asosiy menyu",
+    languageLabel: "Til",
+    nav: { grades: "Darajalar", steps: "Qanday ishlaydi", ai: "AI sharhlovchi", price: "Narx", faq: "Savollar" },
+    open: "Kirish",
+    heroTitle: "Siz o‘ynang. Klipni biz topamiz.",
+    heroText:
+      "FRAGSCOPE CS2 matchingiz demosini raundma-raund o‘qiydi, eng zo‘r momentlaringizni topadi va tayyor klipni Telegram’ga yuboradi.",
+    heroCta: "Steam bilan boshlash",
+    heroBot: "Telegram botni ochish",
+    heroNote: "Bepul: oyiga 5 ta klip. Karta kerak emas.",
+    videoLabel: "FRAGSCOPE yozib olgan haqiqiy CS2 klipi",
+    videoCaption: "Inferno, 14-raund. Shu klipni FRAGSCOPE o‘zi yozib oldi.",
+    sampleTitle: "Bitta match, beshta moment",
+    sampleHint: "Namuna match. Rangli raundni bosing.",
+    sampleRound: "raund",
+    sampleMoments: [
+      { id: "a", round: 3, grade: "milspec", title: "AK-47 bilan double kill", detail: "2 kill, 1 headshot" },
+      { id: "b", round: 8, grade: "restricted", title: "AWP bilan triple kill", detail: "3 kill, uchalasi bir pozitsiyadan" },
+      { id: "c", round: 12, grade: "classified", title: "1 ga 2 clutch", detail: "Raund oxirida ikki raqibga qarshi" },
+      { id: "d", round: 17, grade: "covert", title: "ACE", detail: "5 kill, butun jamoa" },
+      { id: "e", round: 21, grade: "rare", title: "1 ga 4 clutch", detail: "Matchning eng noyob momenti" },
+    ],
+    gradesTitle: "Har bir momentning o‘z darajasi bor",
+    gradesText:
+      "Skinlardagi noyoblik ranglarini bilasiz. Biz momentlarni ham shunday baholaymiz: matchga bir qarab, nimani klip qilishni ko‘rasiz.",
+    grades: [
+      { grade: "milspec", name: "Mil-Spec", rule: "Double kill" },
+      { grade: "restricted", name: "Restricted", rule: "Triple kill, 1 ga 1" },
+      { grade: "classified", name: "Classified", rule: "Quad kill, 1 ga 2" },
+      { grade: "covert", name: "Covert", rule: "ACE, 1 ga 3" },
+      { grade: "rare", name: "★ Rare", rule: "1 ga 4 va 1 ga 5" },
+    ],
+    stepsTitle: "Bir marta ulaysiz, keyin faqat o‘ynaysiz",
+    steps: [
+      { title: "Steam’ni ulang", text: "Steam orqali kiring va match tarixi uchun ikkita kodni kiriting. Ularni Steam’ning yordam sahifasi beradi." },
+      { title: "O‘ynang", text: "Yangi Competitive va Premier matchlar o‘zi topiladi. Demo yuklanadi va har bir raund tekshiriladi." },
+      { title: "Klipni oling", text: "Yoqqan momentda “Klip yaratish”ni bosing. Video tayyor bo‘lgach saytda va Telegram’da turadi." },
+    ],
+    stepsSafe: "Steam parolingizni hech qachon so‘ramaymiz. Kirish Steam’ning o‘z sahifasida bo‘ladi, kodlar esa shifrlab saqlanadi.",
+    aiTitle: "Klipingizga AI sharhlovchi",
+    aiText:
+      "AI momentdagi faktlarni o‘qiydi va turnir sharhlovchisidek sarlavha, qisqa sharh hamda bitta maslahat yozadi. O‘zbek, rus yoki ingliz tilida.",
+    aiPoints: ["Klip uchun tayyor sarlavha", "Do‘stlarga yuborsa bo‘ladigan sharh", "Keyingi match uchun bitta maslahat"],
+    aiFacts: "Demodagi faktlar",
+    aiFactsList: ["Inferno, 14-raund", "2 kill, 1 headshot", "HE, keyin Negev"],
+    aiSampleTitle: "Granata eshik ochdi, Negev yopdi",
+    aiSampleText: "14-raund, Inferno. Birinchisini granata oldi, ikkinchisiga Negev to‘g‘ri boshidan javob berdi. Shovqinli, lekin aniq!",
+    aiSampleNote: "Yozuv namunasi. AI sharhlovchi beta bosqichida.",
+    botTitle: "Klip Telegram’ga o‘zi keladi",
+    botText:
+      "Fayl qidirish, yuklab olish kerak emas. Bot videoni xarita, raund va daraja bilan yuboradi, uni darrov do‘stlarga uzatasiz.",
+    botCaptionTitle: "Double kill, Negev",
+    botCaption: "Inferno, 14-raund. 2 kill, 1 headshot",
+    botButton: "Barcha kliplarim",
+    botOpen: "@FRAGSCOPE_bot",
+    statusTitle: "Hozir nima ishlaydi",
+    statuses: [
+      { name: "Steam orqali kirish", state: "live", label: "Ishlaydi", text: "Rasmiy Steam sahifasi orqali." },
+      { name: "Match tahlili va kliplar", state: "beta", label: "Yopiq beta", text: "Competitive demolarda sinalyapti. O‘rinlar bosqichma-bosqich ochiladi." },
+      { name: "FACEIT", state: "soon", label: "Tez kunda", text: "FACEIT matchlari ustida ishlayapmiz. Ochilganda shu sahifada e’lon qilamiz." },
+    ],
+    priceTitle: "Hozircha bitta tarif: bepul",
+    priceText: "Beta davrida hech narsa to‘lamaysiz.",
+    pricePlan: "Bepul",
+    priceAmount: "0 so‘m",
+    pricePoints: ["Oyiga 5 ta klip", "720p, 60 fps", "Klipni Telegram’ga yuborish", "Barcha momentlar darajasi bilan"],
+    priceLater: "1080p va ko‘proq klipli pullik tariflar keyinroq chiqadi. Narxini oldindan e’lon qilamiz.",
+    faqTitle: "Savollar",
+    faq: [
+      { question: "Steam parolimni kiritishim kerakmi?", answer: "Yo‘q. Siz Steam’ning o‘z sahifasida kirasiz, bizga faqat ochiq SteamID keladi. Match tarixi kodlari faqat matchlarni topish uchun ishlatiladi, ularni istagan payt o‘chirasiz." },
+      { question: "Qaysi matchlar hisobga olinadi?", answer: "Competitive va Premier matchlar. Hozirgacha Competitive demolar bilan sinaganmiz, Premier sinovi davom etyapti." },
+      { question: "FACEIT qachon qo‘shiladi?", answer: "Tez kunda. FACEIT demolariga rasmiy ruxsat kerak, u tayyor bo‘lgach shu sahifada e’lon qilamiz." },
+      { question: "Klip qancha vaqtda tayyor bo‘ladi?", answer: "Sinovlarda 15 soniyalik klip taxminan ikki daqiqada tayyor bo‘ldi. Navbat bo‘lsa ko‘proq vaqt ketadi." },
+      { question: "Eski matchdan klip olsa bo‘ladimi?", answer: "Steam demolarni cheklangan vaqt saqlaydi. Demo hali mavjud bo‘lsa, bo‘ladi." },
+    ],
+    finalTitle: "Keyingi ACE yo‘qolib ketmasin",
+    finalCta: "Steam bilan boshlash",
+    footerNote: "FRAGSCOPE mustaqil loyiha. Valve, Steam va FACEIT bilan rasmiy aloqasi yo‘q.",
+  },
+  RU: {
+    metaTitle: "FRAGSCOPE: автоматические клипы из матчей CS2",
+    metaDescription:
+      "Подключите Steam и играйте в CS2. FRAGSCOPE находит в демо эйсы, клатчи и мультикиллы, делает клип и отправляет его в Telegram. 5 клипов в месяц бесплатно.",
+    skip: "Перейти к содержанию",
+    navLabel: "Главное меню",
+    languageLabel: "Язык",
+    nav: { grades: "Редкость", steps: "Как это работает", ai: "ИИ-комментатор", price: "Цена", faq: "Вопросы" },
+    open: "Войти",
+    heroTitle: "Вы играете. Клипы находим мы.",
+    heroText:
+      "FRAGSCOPE читает демо вашего матча CS2 раунд за раундом, находит лучшие моменты и присылает готовый клип в Telegram.",
+    heroCta: "Начать со Steam",
+    heroBot: "Открыть бота в Telegram",
+    heroNote: "Бесплатно: 5 клипов в месяц. Карта не нужна.",
+    videoLabel: "Настоящий клип CS2, записанный FRAGSCOPE",
+    videoCaption: "Inferno, раунд 14. Этот клип FRAGSCOPE записал сам.",
+    sampleTitle: "Один матч, пять моментов",
+    sampleHint: "Пример матча. Нажмите на цветной раунд.",
+    sampleRound: "раунд",
+    sampleMoments: [
+      { id: "a", round: 3, grade: "milspec", title: "Дабл-килл с AK-47", detail: "2 убийства, 1 в голову" },
+      { id: "b", round: 8, grade: "restricted", title: "Трипл-килл с AWP", detail: "3 убийства с одной позиции" },
+      { id: "c", round: 12, grade: "classified", title: "Клатч 1 на 2", detail: "Конец раунда против двоих" },
+      { id: "d", round: 17, grade: "covert", title: "Эйс", detail: "5 убийств, вся команда" },
+      { id: "e", round: 21, grade: "rare", title: "Клатч 1 на 4", detail: "Самый редкий момент матча" },
+    ],
+    gradesTitle: "У каждого момента своя редкость",
+    gradesText:
+      "Цвета редкости скинов вы знаете. Моменты мы оцениваем так же: один взгляд на матч, и понятно, что стоит превратить в клип.",
+    grades: [
+      { grade: "milspec", name: "Mil-Spec", rule: "Дабл-килл" },
+      { grade: "restricted", name: "Restricted", rule: "Трипл-килл, 1 на 1" },
+      { grade: "classified", name: "Classified", rule: "Квадра-килл, 1 на 2" },
+      { grade: "covert", name: "Covert", rule: "Эйс, 1 на 3" },
+      { grade: "rare", name: "★ Rare", rule: "1 на 4 и 1 на 5" },
+    ],
+    stepsTitle: "Подключаете один раз, дальше просто играете",
+    steps: [
+      { title: "Подключите Steam", text: "Войдите через Steam и введите два кода истории матчей. Их выдаёт страница поддержки Steam." },
+      { title: "Играйте", text: "Новые матчи Competitive и Premier находятся сами. Демо скачивается, каждый раунд проверяется." },
+      { title: "Получите клип", text: "Нажмите «Создать клип» на понравившемся моменте. Готовое видео будет на сайте и в Telegram." },
+    ],
+    stepsSafe: "Мы никогда не спрашиваем пароль Steam. Вход идёт на странице самого Steam, а коды хранятся в зашифрованном виде.",
+    aiTitle: "ИИ-комментатор для вашего клипа",
+    aiText:
+      "ИИ читает факты момента и пишет заголовок, короткий комментарий в стиле турнирного кастера и один совет. На узбекском, русском или английском.",
+    aiPoints: ["Готовый заголовок для клипа", "Комментарий, который не стыдно отправить друзьям", "Один совет на следующий матч"],
+    aiFacts: "Факты из демо",
+    aiFactsList: ["Inferno, раунд 14", "2 убийства, 1 в голову", "HE, затем Negev"],
+    aiSampleTitle: "Граната начала, Negev закончил",
+    aiSampleText: "Раунд 14, Inferno. Первого забирает граната, второму Negev отвечает точно в голову. Шумно, зато точно!",
+    aiSampleNote: "Пример текста. ИИ-комментатор в бета-версии.",
+    botTitle: "Клип сам приходит в Telegram",
+    botText:
+      "Не нужно искать и скачивать файл. Бот присылает видео с картой, раундом и редкостью, остаётся переслать его друзьям.",
+    botCaptionTitle: "Дабл-килл, Negev",
+    botCaption: "Inferno, раунд 14. 2 убийства, 1 в голову",
+    botButton: "Все мои клипы",
+    botOpen: "@FRAGSCOPE_bot",
+    statusTitle: "Что работает сейчас",
+    statuses: [
+      { name: "Вход через Steam", state: "live", label: "Работает", text: "Через официальную страницу Steam." },
+      { name: "Разбор матчей и клипы", state: "beta", label: "Закрытая бета", text: "Проверяем на демо Competitive. Места открываем постепенно." },
+      { name: "FACEIT", state: "soon", label: "Скоро", text: "Работаем над матчами FACEIT. Когда запустим, объявим здесь." },
+    ],
+    priceTitle: "Пока один тариф: бесплатный",
+    priceText: "Во время беты платить не нужно.",
+    pricePlan: "Бесплатно",
+    priceAmount: "0 сум",
+    pricePoints: ["5 клипов в месяц", "720p, 60 fps", "Отправка клипа в Telegram", "Все моменты с редкостью"],
+    priceLater: "Платные тарифы с 1080p и большим числом клипов появятся позже. Цены объявим заранее.",
+    faqTitle: "Вопросы",
+    faq: [
+      { question: "Нужно ли вводить пароль Steam?", answer: "Нет. Вы входите на странице самого Steam, к нам приходит только открытый SteamID. Коды истории матчей нужны лишь для поиска матчей, удалить их можно в любой момент." },
+      { question: "Какие матчи учитываются?", answer: "Competitive и Premier. Пока мы проверили работу на демо Competitive, проверка Premier продолжается." },
+      { question: "Когда появится FACEIT?", answer: "Скоро. Для демо FACEIT нужно официальное разрешение. Когда всё будет готово, объявим здесь." },
+      { question: "Сколько ждать клип?", answer: "В тестах 15-секундный клип был готов примерно за две минуты. Если есть очередь, дольше." },
+      { question: "Можно ли сделать клип из старого матча?", answer: "Steam хранит демо ограниченное время. Если демо ещё доступно, можно." },
+    ],
+    finalTitle: "Следующий эйс не потеряется",
+    finalCta: "Начать со Steam",
+    footerNote: "FRAGSCOPE: независимый проект, не связанный официально с Valve, Steam и FACEIT.",
+  },
+  EN: {
+    metaTitle: "FRAGSCOPE: automatic clips from your CS2 matches",
+    metaDescription:
+      "Connect Steam and play CS2. FRAGSCOPE finds the aces, clutches and multi-kills in your demo, turns them into clips and sends them to Telegram. 5 free clips a month.",
+    skip: "Skip to content",
+    navLabel: "Main menu",
+    languageLabel: "Language",
+    nav: { grades: "Grades", steps: "How it works", ai: "AI caster", price: "Price", faq: "Questions" },
+    open: "Sign in",
+    heroTitle: "You play. We find the clips.",
+    heroText:
+      "FRAGSCOPE reads your CS2 match demo round by round, finds your best moments and sends the finished clip to Telegram.",
+    heroCta: "Start with Steam",
+    heroBot: "Open the Telegram bot",
+    heroNote: "Free: 5 clips a month. No card needed.",
+    videoLabel: "A real CS2 clip recorded by FRAGSCOPE",
+    videoCaption: "Inferno, round 14. FRAGSCOPE recorded this clip by itself.",
+    sampleTitle: "One match, five moments",
+    sampleHint: "Sample match. Click a coloured round.",
+    sampleRound: "round",
+    sampleMoments: [
+      { id: "a", round: 3, grade: "milspec", title: "Double kill with the AK-47", detail: "2 kills, 1 headshot" },
+      { id: "b", round: 8, grade: "restricted", title: "Triple kill with the AWP", detail: "3 kills from one position" },
+      { id: "c", round: 12, grade: "classified", title: "1v2 clutch", detail: "End of the round against two" },
+      { id: "d", round: 17, grade: "covert", title: "Ace", detail: "5 kills, the whole team" },
+      { id: "e", round: 21, grade: "rare", title: "1v4 clutch", detail: "The rarest moment of the match" },
+    ],
+    gradesTitle: "Every moment has a grade",
+    gradesText:
+      "You already know skin rarity colours. We grade moments the same way, so one look at a match tells you what deserves a clip.",
+    grades: [
+      { grade: "milspec", name: "Mil-Spec", rule: "Double kill" },
+      { grade: "restricted", name: "Restricted", rule: "Triple kill, 1v1" },
+      { grade: "classified", name: "Classified", rule: "Quad kill, 1v2" },
+      { grade: "covert", name: "Covert", rule: "Ace, 1v3" },
+      { grade: "rare", name: "★ Rare", rule: "1v4 and 1v5" },
+    ],
+    stepsTitle: "Connect once, then just play",
+    steps: [
+      { title: "Connect Steam", text: "Sign in through Steam and enter two match history codes. Steam’s help page gives you both." },
+      { title: "Play", text: "New Competitive and Premier matches are found for you. The demo is downloaded and every round is checked." },
+      { title: "Get the clip", text: "Press “Create clip” on a moment you like. The finished video waits on the site and in Telegram." },
+    ],
+    stepsSafe: "We never ask for your Steam password. You sign in on Steam’s own page, and the codes are stored encrypted.",
+    aiTitle: "An AI caster for your clip",
+    aiText:
+      "The AI reads the facts of the moment and writes a title, a short call in the style of a tournament caster and one tip. In Uzbek, Russian or English.",
+    aiPoints: ["A title ready for the clip", "A call worth sending to friends", "One tip for the next match"],
+    aiFacts: "Facts from the demo",
+    aiFactsList: ["Inferno, round 14", "2 kills, 1 headshot", "HE, then Negev"],
+    aiSampleTitle: "The grenade opened, the Negev closed",
+    aiSampleText: "Round 14 on Inferno. The grenade takes the first, and the Negev answers the second straight to the head. Loud, but not careless!",
+    aiSampleNote: "Sample text. The AI caster is in beta.",
+    botTitle: "The clip comes to Telegram by itself",
+    botText:
+      "No searching for files, no downloads. The bot sends the video with its map, round and grade, ready to forward to friends.",
+    botCaptionTitle: "Double kill, Negev",
+    botCaption: "Inferno, round 14. 2 kills, 1 headshot",
+    botButton: "All my clips",
+    botOpen: "@FRAGSCOPE_bot",
+    statusTitle: "What works right now",
+    statuses: [
+      { name: "Steam sign-in", state: "live", label: "Working", text: "Through the official Steam page." },
+      { name: "Match analysis and clips", state: "beta", label: "Closed beta", text: "Being tested on Competitive demos. Places open gradually." },
+      { name: "FACEIT", state: "soon", label: "Coming soon", text: "We are working on FACEIT matches. We will announce the launch here." },
+    ],
+    priceTitle: "One plan for now: free",
+    priceText: "You pay nothing during the beta.",
+    pricePlan: "Free",
+    priceAmount: "$0",
+    pricePoints: ["5 clips a month", "720p, 60 fps", "Clips sent to Telegram", "Every moment with its grade"],
+    priceLater: "Paid plans with 1080p and more clips come later. We will announce prices in advance.",
+    faqTitle: "Questions",
+    faq: [
+      { question: "Do I have to enter my Steam password?", answer: "No. You sign in on Steam’s own page and we only receive your public SteamID. The match history codes are used only to find matches, and you can delete them at any time." },
+      { question: "Which matches count?", answer: "Competitive and Premier. So far we have tested with Competitive demos; Premier testing continues." },
+      { question: "When is FACEIT coming?", answer: "Soon. FACEIT demos need official permission. Once it is ready we will announce it here." },
+      { question: "How long does a clip take?", answer: "In our tests a 15-second clip was ready in about two minutes. It takes longer when there is a queue." },
+      { question: "Can I clip an old match?", answer: "Steam keeps demos for a limited time. If the demo is still available, yes." },
+    ],
+    finalTitle: "Don’t lose your next ace",
+    finalCta: "Start with Steam",
+    footerNote: "FRAGSCOPE is an independent project with no official ties to Valve, Steam or FACEIT.",
+  },
+};

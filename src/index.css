@@ -1,3 +1,27 @@
+@import "@fontsource-variable/onest";
+@import "@fontsource-variable/sofia-sans-extra-condensed";
+
+:root {
+  --ink: #0b0d13;
+  --panel: #121620;
+  --panel-raised: #181d2a;
+  --line: #262c3b;
+  --text: #eef1f7;
+  --dim: #9aa4b8;
+  --blue: #4b69ff;
+  --blue-text: #94a6ff;
+  --ok: #65d69a;
+
+  /* CS2 item grades, used only to rate moments. */
+  --grade-milspec: #4b69ff;
+  --grade-restricted: #8847ff;
+  --grade-classified: #d32ce6;
+  --grade-covert: #eb4b4b;
+  --grade-rare: #ffc53d;
+
+  --display: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
+  --body: "Onest Variable", system-ui, sans-serif;
+}
 
 * {
   box-sizing: border-box;
@@ -6,10 +30,43 @@
 html {
   margin: 0;
   min-width: 320px;
-  background: #0b0c0f;
+  background: var(--ink);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+html.is-app:not(.is-mounted) #root {
+  visibility: hidden;
 }
 
 body {
   margin: 0;
   min-width: 320px;
+  color: var(--text);
+  font-family: var(--body);
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue-text);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--blue);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

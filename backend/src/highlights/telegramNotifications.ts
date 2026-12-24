@@ -81,13 +81,23 @@ export async function setTelegramClipNotifications(
   return getTelegramNotificationSettings(userId);
 }
 
+export type TelegramVideoDetails = {
+  caption?: string;
+  replyMarkup?: unknown;
+  durationMs?: number;
+  width?: number;
+  height?: number;
+};
+
+// Returns Telegram's file id, which sends the same clip again without upload.
 export async function sendTelegramVideo(
   token: string,
   chatId: string,
   videoPath: string,
   maxBytes: number,
   fetcher: typeof fetch = fetch,
-): Promise<void> {
+  details: TelegramVideoDetails = {},
+): Promise<string | null> {
   if (!/^\d{1,20}$/.test(chatId)) {
     throw new TelegramDeliveryError("telegram_chat_unavailable", false);
   }
@@ -112,7 +122,19 @@ export async function sendTelegramVideo(
   const body = new FormData();
   body.set("chat_id", chatId);
   body.set("supports_streaming", "true");
-  body.set("caption", "Your FRAGSCOPE CS2 highlight");
+  body.set("caption", details.caption ?? "FRAGSCOPE");
+  body.set("parse_mode", "HTML");
+  // Without these, some Telegram apps show the clip square or with no length.
+  if (details.width && details.height) {
+    body.set("width", String(details.width));
+    body.set("height", String(details.height));
+  }
+  if (details.durationMs) {
+    body.set("duration", String(Math.max(1, Math.round(details.durationMs / 1000))));
+  }
+  if (details.replyMarkup) {
+    body.set("reply_markup", JSON.stringify(details.replyMarkup));
+  }
   body.set(
     "video",
     new Blob([new Uint8Array(video)], { type: "video/mp4" }),
@@ -126,7 +148,7 @@ export async function sendTelegramVideo(
       {
         method: "POST",
         body,
-        signal: AbortSignal.timeout(45_000),
+        signal: AbortSignal.timeout(100_000),
       },
     );
   } catch {
@@ -139,13 +161,15 @@ export async function sendTelegramVideo(
     throw new TelegramDeliveryError("telegram_delivery_rejected", false);
   }
 
-  let result: { ok?: unknown };
+  let result: { ok?: unknown; result?: { video?: { file_id?: unknown } } };
   try {
-    result = await response.json() as { ok?: unknown };
+    result = await response.json() as typeof result;
   } catch {
     throw new TelegramDeliveryError("telegram_invalid_response", true);
   }
   if (result.ok !== true) {
     throw new TelegramDeliveryError("telegram_delivery_rejected", false);
   }
+  const fileId = result.result?.video?.file_id;
+  return typeof fileId === "string" ? fileId : null;
 }

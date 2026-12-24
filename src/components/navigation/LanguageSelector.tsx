@@ -17,9 +17,9 @@ function LanguageSelector({
       }
       aria-label="Language"
     >
-      <option value="UZ">🇺🇿 UZ</option>
-      <option value="RU">🇷🇺 RU</option>
-      <option value="EN">🇬🇧 EN</option>
+      <option value="UZ">UZ</option>
+      <option value="RU">RU</option>
+      <option value="EN">EN</option>
     </select>
   );
 }

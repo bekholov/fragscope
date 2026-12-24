@@ -1,7 +1,6 @@
 import type { Translations } from "../../i18n/types";
 import type { AuthSessionResponse } from "../../auth/api";
 import type {
-  DashboardStatistics,
   TelegramNotificationSettings,
 } from "../../statistics/api";
 import {
@@ -13,6 +12,8 @@ import {
 } from "../../statistics/api";
 import { unlinkProvider } from "../../auth/api";
 import { useEffect, useState } from "react";
+import { faceitEnabled } from "../../features";
+import FaceitSoon from "../../components/layout/FaceitSoon";
 import SteamProviderAccount from "../../components/auth/SteamProviderAccount";
 import SteamMatchHistoryCredentials from "../../components/auth/SteamMatchHistoryCredentials";
 
@@ -25,7 +26,6 @@ type ProfilePageProps = {
   onConnectSteam: () => void;
   onLogout: () => void;
   onRefresh: () => Promise<void>;
-  statistics: DashboardStatistics | null;
 };
 
 function ProfilePage({
@@ -37,7 +37,6 @@ function ProfilePage({
   onConnectSteam,
   onLogout,
   onRefresh,
-  statistics,
 }: ProfilePageProps) {
   const accounts =
     session.authenticated ? session.user.accounts : [];
@@ -190,48 +189,23 @@ function ProfilePage({
 
   return (
     <div className="clips-page">
-      <div className="eyebrow">FRAGSCOPE / PLAYER</div>
       <h1>{title}</h1>
-      <p>
-        {authStatus === "connecting"
-          ? t.connecting
-          : authStatus === "authenticated"
-            ? t.authenticated
-            : authStatus === "error"
-              ? t.authError
-              : t.disconnected}
-      </p>
+      <p>{t.profileSubtitle}</p>
 
-      {authError ? <p>{authError}</p> : null}
-
-      {accounts.length > 0 ? (
-        <div>
-          <h2>{t.linkedAccounts}</h2>
-          {accounts.map((account) => (
-            <p key={`${account.provider}-${account.provider_user_id}`}>
-              {account.provider}: {account.display_name ?? account.provider_user_id}
-            </p>
-          ))}
-        </div>
-      ) : null}
-
-      {statistics?.steam ? (
-        <p>
-          Steam: {statistics.steam.persona_name ?? statistics.steam.steam_id}
-        </p>
+      {authError ? (
+        <p className="profile-account-error" role="alert">{t.authError}: {authError}</p>
       ) : null}
 
       <section className="profile-account-section">
           <div className="profile-account-heading">
             <div>
-              <div className="eyebrow">LINKED ACCOUNTS</div>
-              <h2>Provider accounts</h2>
+              <h2>{t.profileAccounts}</h2>
             </div>
           </div>
 
           {!session.authenticated ? (
             <p className="profile-account-warning">
-              Authentication is required before provider accounts can be linked.
+              {t.profileSignIn}
             </p>
           ) : null}
 
@@ -251,66 +225,69 @@ function ProfilePage({
             steamLinked={Boolean(steamAccount)}
           />
 
-          <div className="provider-link-row">
-            <div>
-              <span className={faceitAccount ? "account-status linked" : "account-status"}>
-                {faceitAccount
-                  ? faceitAccount.linkage_status === "verified"
-                    ? "Verified"
-                    : "Linked"
-                  : "Not linked"}
-              </span>
-              <h3>FACEIT</h3>
-              {faceitAccount ? (
-                <p className="profile-account-note">
-                  {faceitAccount.display_name ?? faceitAccount.provider_user_id}
-                  {faceitAccount.linkage_status === "verified"
-                    ? " · Ownership verified"
-                    : " · Verification unavailable"}
-                </p>
-              ) : (
-                <p className="profile-account-note">
-                  {steamAccount
-                    ? "Enter your nickname to verify ownership through Steam."
-                    : "Link Steam first for secure FACEIT ownership verification."}
-                </p>
-              )}
-            </div>
-            {faceitAccount ? (
-              <button
-                type="button"
-                onClick={() => void handleFaceitUnlink()}
-                disabled={accountActionBusy || !session.authenticated}
-              >
-                {accountActionBusy ? "Updating..." : "Unlink FACEIT"}
-              </button>
-            ) : (
-              <div className="faceit-link-controls">
-                <input
-                  value={nickname}
-                  onChange={(event) => setNickname(event.target.value)}
-                  placeholder={t.faceitNickname}
-                  aria-label={t.faceitNickname}
-                  disabled={!session.authenticated}
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleFaceitLink()}
-                  disabled={accountActionBusy || !steamAccount || !session.authenticated}
-                >
-                  {accountActionBusy ? "Verifying..." : t.linkFaceit}
-                </button>
+          {faceitEnabled ? (
+            <>
+              <div className="provider-link-row">
+                <div>
+                  <span className={faceitAccount ? "account-status linked" : "account-status"}>
+                    {faceitAccount
+                      ? faceitAccount.linkage_status === "verified"
+                        ? "Verified"
+                        : "Linked"
+                      : "Not linked"}
+                  </span>
+                  <h3>FACEIT</h3>
+                  {faceitAccount ? (
+                    <p className="profile-account-note">
+                      {faceitAccount.display_name ?? faceitAccount.provider_user_id}
+                      {faceitAccount.linkage_status === "verified"
+                        ? " · Ownership verified"
+                        : " · Verification unavailable"}
+                    </p>
+                  ) : (
+                    <p className="profile-account-note">
+                      {steamAccount
+                        ? "Enter your nickname to verify ownership through Steam."
+                        : "Link Steam first for secure FACEIT ownership verification."}
+                    </p>
+                  )}
+                </div>
+                {faceitAccount ? (
+                  <button
+                    type="button"
+                    onClick={() => void handleFaceitUnlink()}
+                    disabled={accountActionBusy || !session.authenticated}
+                  >
+                    {accountActionBusy ? "Updating..." : "Unlink FACEIT"}
+                  </button>
+                ) : (
+                  <div className="faceit-link-controls">
+                    <input
+                      value={nickname}
+                      onChange={(event) => setNickname(event.target.value)}
+                      placeholder={t.faceitNickname}
+                      aria-label={t.faceitNickname}
+                      disabled={!session.authenticated}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void handleFaceitLink()}
+                      disabled={accountActionBusy || !steamAccount || !session.authenticated}
+                    >
+                      {accountActionBusy ? "Verifying..." : t.linkFaceit}
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
 
-          {faceitStatus ? <p className="profile-account-success">{faceitStatus}</p> : null}
-          {faceitError ? <p className="profile-account-error">{faceitError}</p> : null}
+              {faceitStatus ? <p className="profile-account-success">{faceitStatus}</p> : null}
+              {faceitError ? <p className="profile-account-error">{faceitError}</p> : null}
+            </>
+          ) : <FaceitSoon t={t} />}
 
           <div className="telegram-notification-settings">
             <div className="profile-account-heading">
               <div>
-                <div className="eyebrow">TELEGRAM</div>
                 <h2>{t.telegramLinkTitle}</h2>
               </div>
             </div>
@@ -439,7 +416,9 @@ function ProfilePage({
 
           <div className="clips-toolbar">
             <button type="button" onClick={() => void onRefresh()}>{t.refreshSession}</button>
-            <button type="button" onClick={onLogout}>{t.logout}</button>
+            {session.authenticated ? (
+              <button type="button" onClick={onLogout}>{t.logout}</button>
+            ) : null}
           </div>
       </section>
     </div>

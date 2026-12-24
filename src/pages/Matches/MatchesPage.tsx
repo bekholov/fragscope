@@ -159,7 +159,6 @@ function MatchesPage({
     <div className="matches-page">
       <header className="page-hero matches-hero">
         <div>
-          <div className="eyebrow">FRAGSCOPE / MATCH CENTER</div>
           <h1>{t.matches}</h1>
           <p>{t.matchesSubtitle}</p>
         </div>
@@ -355,7 +354,6 @@ function MatchesPage({
           >
             <div className="match-detail-heading">
               <div>
-                <div className="eyebrow">FACEIT / CS2</div>
                 <h2 id="match-detail-title">
                   {detail?.map ?? selectedMatch.map ?? t.matchMapUnknown}
                 </h2>

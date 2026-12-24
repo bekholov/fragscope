@@ -96,6 +96,13 @@ const configSchema = z.object({
   COOKIE_SECURE: z.enum(["true", "false"]).default("false"),
   TELEGRAM_BOT_TOKEN: z.string().optional(),
   TELEGRAM_MAX_VIDEO_BYTES: z.coerce.number().int().min(1024).max(49_000_000).default(49_000_000),
+  TELEGRAM_SITE_URL: z.preprocess(
+    emptyAsUndefined,
+    z.string().refine(isOrigin).refine(isPublicHttpsUrl).optional(),
+  ),
+  ANTHROPIC_API_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
+  AI_COMMENTARY_USER_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
+  AI_COMMENTARY_TOTAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000).default(300),
   STEAM_API_KEY: z.string().optional(),
   STEAM_MATCH_HISTORY_ENCRYPTION_KEY: z.preprocess(
     emptyAsUndefined,

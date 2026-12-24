@@ -420,6 +420,7 @@ export async function getDownloadedDemos(): Promise<DownloadedDemo[]> {
 export async function getFaceitDemoMoments(): Promise<{
   processing: FaceitDemoProcessing[];
   moments: FaceitDemoMoment[];
+  aiCaster: boolean;
 }> {
   const response = await fetch(
     `${apiBaseUrl}/api/player/highlights/moments`,
@@ -430,11 +431,39 @@ export async function getFaceitDemoMoments(): Promise<{
   const body = await response.json() as {
     processing?: FaceitDemoProcessing[];
     moments?: FaceitDemoMoment[];
+    ai_caster?: boolean;
   };
   return {
     processing: body.processing ?? [],
     moments: body.moments ?? [],
+    aiCaster: body.ai_caster === true,
   };
+}
+
+export type MomentCommentary = {
+  title: string;
+  commentary: string;
+  tip: string;
+};
+
+export async function requestMomentCommentary(
+  momentId: string,
+  language: "uz" | "ru" | "en",
+): Promise<MomentCommentary> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/player/highlights/moments/${encodeURIComponent(momentId)}/commentary`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json", ...csrfHeaders() },
+      body: JSON.stringify({ language }),
+    },
+  );
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { code?: string } | null;
+    throw new Error(body?.code ?? "COMMENTARY_UNAVAILABLE");
+  }
+  return await response.json() as MomentCommentary;
 }
 
 export async function createHighlightClip(

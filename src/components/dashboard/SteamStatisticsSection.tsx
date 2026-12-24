@@ -1,147 +1,101 @@
+import type { Translations } from "../../i18n/types";
 import type {
   SteamCs2Statistics,
   SteamCs2UnavailableReason,
 } from "../../statistics/api";
 
 type SteamStatisticsSectionProps = {
+  t: Translations;
   status: "loading" | "ready" | "empty" | "error" | "disconnected";
   data: SteamCs2Statistics | null;
-  error: string | null;
   onRefresh: () => void;
   onConnectSteam: () => void;
 };
 
-function unavailableReason(reason: SteamCs2UnavailableReason) {
+function unavailableReason(t: Translations, reason: SteamCs2UnavailableReason) {
   switch (reason) {
     case "private_or_restricted":
-      return "Private, restricted, or unavailable from Steam";
+      return t.steamStatsPrivate;
     case "rate_limited":
-      return "Steam rate limit reached; try again later";
     case "temporarily_unavailable":
-      return "Temporarily unavailable from Steam";
+      return t.steamStatsLater;
     case "not_returned":
-      return "Not returned by Steam";
+      return t.steamStatsMissing;
   }
 }
 
-function playtimeLabel(minutes: number | null) {
-  if (minutes === null) return "Unavailable from Steam";
+function playtimeLabel(t: Translations, minutes: number | null) {
+  if (minutes === null) return t.steamStatsMissing;
   const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (hours === 0) return `${remainingMinutes} minutes`;
-  return remainingMinutes === 0
-    ? `${hours} hours`
-    : `${hours} hours ${remainingMinutes} minutes`;
+  return hours === 0
+    ? `${minutes} ${t.steamStatsMinutes}`
+    : `${hours.toLocaleString(t.languageCode)} ${t.steamStatsHours}`;
 }
 
 function SteamStatisticsSection({
+  t,
   status,
   data,
-  error,
   onRefresh,
   onConnectSteam,
 }: SteamStatisticsSectionProps) {
   return (
     <section className="steam-statistics-card">
       <div className="steam-statistics-heading">
-        <div>
-          <div className="eyebrow">STEAM WEB API · CS2 (APP ID 730)</div>
-          <h2>Steam CS2 statistics</h2>
-        </div>
+        <h2>{t.steamStatsTitle}</h2>
         {status === "ready" ? (
-          <button
-            type="button"
-            className="text-button"
-            onClick={onRefresh}
-          >
-            Refresh
+          <button type="button" className="text-button" onClick={onRefresh}>
+            {t.steamStatsRefresh}
           </button>
         ) : null}
       </div>
 
       {status === "loading" ? (
-        <p className="steam-data-state" role="status">
-          Loading your Steam CS2 data...
-        </p>
-      ) : status === "disconnected" ? (
+        <p className="steam-data-state" role="status">{t.steamStatsLoading}</p>
+      ) : status === "disconnected" || status === "empty" ? (
         <div className="steam-data-state">
-          <p>Sign in and link Steam to view statistics for your account.</p>
-          <button type="button" onClick={onConnectSteam}>Link Steam</button>
+          <p>{t.steamStatsSignIn}</p>
+          <button type="button" onClick={onConnectSteam}>{t.linkSteam}</button>
         </div>
-      ) : status === "empty" ? (
-        <div className="steam-data-state">
-          <p>No Steam account is linked to this FRAGSCOPE account.</p>
-          <button type="button" onClick={onConnectSteam}>Link Steam</button>
-        </div>
-      ) : status === "error" ? (
+      ) : status === "error" || !data ? (
         <div className="steam-data-state steam-data-error" role="alert">
-          <p>{error ?? "Steam statistics are unavailable."}</p>
-          <button type="button" onClick={onRefresh}>Try again</button>
+          <p>{t.steamStatsError}</p>
+          <button type="button" onClick={onRefresh}>{t.steamStatsRefresh}</button>
         </div>
-      ) : data ? (
+      ) : (
         <>
-          <div className="steam-profile-summary">
-            {data.profile.avatarUrl ? (
-              <img src={data.profile.avatarUrl} alt="" />
-            ) : null}
-            <div>
-              <strong>
-                {data.profile.personaName ?? "Steam profile name unavailable"}
-              </strong>
-              <small>
-                {data.profile.communityVisibilityState === 3
-                  ? "Public profile"
-                  : data.profile.communityVisibilityState === null
-                    ? "Profile visibility unavailable"
-                    : "Private or restricted profile"}
-              </small>
-            </div>
-          </div>
-
           <div className="steam-cs2-summary">
-            <div>
-              <span>CS2 ownership</span>
-              <strong>
-                {data.ownership.status === "owned"
-                  ? "Owned"
-                  : "Unavailable"}
-              </strong>
-              {data.ownership.status === "unavailable" ? (
-                <small>{unavailableReason(data.ownership.reason)}</small>
-              ) : null}
-            </div>
-            <div>
-              <span>Total CS2 playtime</span>
-              <strong>
-                {data.ownership.status === "owned"
-                  ? playtimeLabel(data.ownership.playtimeForeverMinutes)
-                  : "Unavailable"}
-              </strong>
-            </div>
-            <div>
-              <span>Playtime in last two weeks</span>
-              <strong>
-                {data.ownership.status === "owned"
-                  ? playtimeLabel(data.ownership.playtimeTwoWeeksMinutes)
-                  : "Unavailable"}
-              </strong>
-            </div>
+            {data.ownership.status === "owned" ? (
+              <>
+                <div>
+                  <span>{t.steamStatsPlaytime}</span>
+                  <strong>{playtimeLabel(t, data.ownership.playtimeForeverMinutes)}</strong>
+                </div>
+                <div>
+                  <span>{t.steamStatsTwoWeeks}</span>
+                  <strong>{playtimeLabel(t, data.ownership.playtimeTwoWeeksMinutes)}</strong>
+                </div>
+              </>
+            ) : (
+              <div>
+                <span>{t.steamStatsPlaytime}</span>
+                <small>{unavailableReason(t, data.ownership.reason)}</small>
+              </div>
+            )}
           </div>
 
           <div className="steam-public-data-grid">
             <section>
-              <h3>Public player statistics</h3>
+              <h3>{t.steamStatsPublic}</h3>
               {data.playerStats.status === "unavailable" ? (
                 <p className="steam-unavailable">
-                  {unavailableReason(data.playerStats.reason)}
+                  {unavailableReason(t, data.playerStats.reason)}
                 </p>
               ) : data.playerStats.stats.length === 0 ? (
-                <p className="steam-unavailable">
-                  Steam returned no public CS2 player statistics.
-                </p>
+                <p className="steam-unavailable">{t.steamStatsMissing}</p>
               ) : (
                 <details>
-                  <summary>{data.playerStats.stats.length} statistics returned</summary>
+                  <summary>{data.playerStats.stats.length}</summary>
                   <ul>
                     {data.playerStats.stats.map((stat) => (
                       <li key={stat.name}>
@@ -154,27 +108,27 @@ function SteamStatisticsSection({
               )}
             </section>
             <section>
-              <h3>Achievements</h3>
+              <h3>{t.steamStatsAchievements}</h3>
               {data.achievements.status === "unavailable" ? (
                 <p className="steam-unavailable">
-                  {unavailableReason(data.achievements.reason)}
+                  {unavailableReason(t, data.achievements.reason)}
                 </p>
               ) : data.achievements.items.length === 0 ? (
-                <p className="steam-unavailable">
-                  Steam returned no public CS2 achievements.
-                </p>
+                <p className="steam-unavailable">{t.steamStatsMissing}</p>
               ) : (
                 <details>
                   <summary>
                     {data.achievements.items.filter((item) => item.achieved).length}
                     {" / "}
-                    {data.achievements.items.length} unlocked
+                    {data.achievements.items.length}
                   </summary>
                   <ul>
                     {data.achievements.items.map((achievement) => (
                       <li key={achievement.name}>
                         <span>{achievement.name}</span>
-                        <strong>{achievement.achieved ? "Unlocked" : "Locked"}</strong>
+                        <strong>
+                          {achievement.achieved ? t.steamStatsUnlocked : t.steamStatsLocked}
+                        </strong>
                       </li>
                     ))}
                   </ul>
@@ -184,15 +138,9 @@ function SteamStatisticsSection({
           </div>
 
           <p className="steam-data-footnote">
-            Source: Steam Web API · Data fetched {new Date(data.fetchedAt).toLocaleString()}.
-            Steam does not provide complete CS2 Competitive match history through this API.
-            FACEIT matches and statistics remain separate.
+            {t.steamStatsFetched}: {new Date(data.fetchedAt).toLocaleString(t.languageCode)}
           </p>
         </>
-      ) : (
-        <p className="steam-data-state" role="alert">
-          Steam data could not be loaded.
-        </p>
       )}
     </section>
   );

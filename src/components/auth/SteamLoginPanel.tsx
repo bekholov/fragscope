@@ -1,5 +1,4 @@
 import type { Translations } from "../../i18n/types";
-import { getSteamLoginActions } from "./steamLoginActions";
 import type { AuthAccount, AuthSessionResponse } from "../../auth/api";
 import { resolveSteamLoginState } from "./steamLoginActions";
 
@@ -47,17 +46,12 @@ function SteamLoginPanel({
       </section>
     );
   }
-  const actions = getSteamLoginActions(t, onConnectSteam);
-  const disabled = authStatus === "connecting";
 
   return (
     <section className="steam-login-panel" aria-labelledby="steam-login-title">
       <div className="steam-login-heading">
         <div className="steam-login-mark" aria-hidden="true">S</div>
         <div>
-          <span className="steam-login-eyebrow">
-            {"STEAM / OPENID"}
-          </span>
           <h2 id="steam-login-title">{t.steamLoginPanelTitle}</h2>
         </div>
       </div>
@@ -66,19 +60,13 @@ function SteamLoginPanel({
       <p className="steam-login-official-notice">{t.steamLoginOfficialNotice}</p>
 
       <div className="steam-login-actions">
-        {actions.map((action) => (
-          <button
-            type="button"
-            key={action.id}
-            className={action.primary
-              ? "steam-login-button steam-login-primary"
-              : "steam-login-button steam-login-secondary"}
-            onClick={action.onClick}
-            disabled={disabled}
-          >
-            {disabled ? t.connecting : action.label}
-          </button>
-        ))}
+        <button
+          type="button"
+          className="steam-login-button steam-login-primary"
+          onClick={onConnectSteam}
+        >
+          {t.steamLoginSecondary}
+        </button>
       </div>
     </section>
   );

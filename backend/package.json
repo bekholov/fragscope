@@ -12,11 +12,13 @@
     "render-worker": "tsx src/highlights/videoWorker.ts",
     "telegram-worker": "tsx src/highlights/telegramWorker.ts",
     "telegram-link-worker": "tsx src/highlights/telegramLinkWorker.ts",
+    "telegram-setup": "tsx src/highlights/telegramSetup.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/**/*.test.ts",
     "migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@fastify/cookie": "^11.0.2",
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^10.3.0",

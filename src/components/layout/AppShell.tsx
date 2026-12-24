@@ -36,6 +36,7 @@ function AppShell({
         menu={menu}
         active={active}
         sectionLabel={t.navigationSection}
+        backLabel={t.backToSite}
         onNavigate={onNavigate}
       />
 

@@ -13,7 +13,6 @@ function LeagueSummary({ t, faceit, onNavigate }: LeagueSummaryProps) {
     <section className="league-status-card">
       <div className="section-heading">
         <div>
-          <div className="eyebrow">FRAGSCOPE</div>
           <h2>{t.leagueTitle}</h2>
         </div>
         <Trophy size={20} aria-hidden="true" />

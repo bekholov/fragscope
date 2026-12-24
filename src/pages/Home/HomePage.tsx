@@ -41,7 +41,6 @@ type HomePageProps = {
   syncing: boolean;
   steamStatisticsStatus: "loading" | "ready" | "empty" | "error" | "disconnected";
   steamStatisticsData: SteamCs2Statistics | null;
-  steamStatisticsError: string | null;
   onRefreshSteamStatistics: () => void;
 };
 
@@ -66,7 +65,6 @@ function HomePage({
   syncing,
   steamStatisticsStatus,
   steamStatisticsData,
-  steamStatisticsError,
   onRefreshSteamStatistics,
 }: HomePageProps) {
   const faceit = statisticsData?.faceit ?? null;
@@ -295,7 +293,6 @@ function HomePage({
       <section className="dashboard-section">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">FACEIT / CS2</div>
             <h2>{t.recentMatchesSection}</h2>
           </div>
           <button
@@ -349,7 +346,6 @@ function HomePage({
       <section className="dashboard-section">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">CS2 DEMO EVENTS</div>
             <h2>{t.bestMomentsSection}</h2>
             <p className="section-subtitle">{t.bestMomentsSubtitle}</p>
           </div>
@@ -406,13 +402,13 @@ function HomePage({
       </div>
 
       <SteamStatisticsSection
+        t={t}
         status={steamStatisticsStatus}
         data={steamStatisticsData}
-        error={steamStatisticsError}
         onRefresh={onRefreshSteamStatistics}
         onConnectSteam={onConnectSteam}
       />
-      <Footer />
+      <Footer t={t} />
     </div>
   );
 }

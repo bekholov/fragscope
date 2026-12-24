@@ -9,7 +9,8 @@ process.once("SIGTERM", () => controller.abort());
 try {
   await runTelegramDeliveryWorker({
     pollMs: config.VIDEO_WORKER_POLL_MS,
-    leaseSeconds: config.DEMO_JOB_LEASE_SECONDS,
+    // Longer than the upload timeout, or another worker sends the clip twice.
+    leaseSeconds: Math.max(120, config.DEMO_JOB_LEASE_SECONDS),
     retryBaseSeconds: config.DEMO_RETRY_BASE_SECONDS,
     signal: controller.signal,
   });

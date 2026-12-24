@@ -210,6 +210,7 @@ describe("FRAGSCOPE statistics API", () => {
     }));
 
     await expect(getFaceitDemoMoments()).resolves.toEqual({
+      aiCaster: false,
       processing: [{
         provider_match_id: "match-1",
         status: "completed",

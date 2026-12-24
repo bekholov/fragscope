@@ -23,6 +23,7 @@ const migrationNames = [
   "015_steam_demos.sql",
   "016_free_plan.sql",
   "017_steam_match_sync.sql",
+  "018_ai_commentary_and_bot.sql",
 ];
 
 type Scenario = {

@@ -4,10 +4,11 @@ type SidebarProps = {
   menu: NavigationItem[];
   active: NavigationId;
   sectionLabel: string;
+  backLabel: string;
   onNavigate: (id: NavigationId) => void;
 };
 
-function Sidebar({ menu, active, sectionLabel, onNavigate }: SidebarProps) {
+function Sidebar({ menu, active, sectionLabel, backLabel, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <button
@@ -16,13 +17,11 @@ function Sidebar({ menu, active, sectionLabel, onNavigate }: SidebarProps) {
         onClick={() => onNavigate("home")}
         aria-label="FRAGSCOPE dashboard"
       >
-        <span className="brand-icon">F</span>
-        <span className="brand-wordmark">FRAG<span>SCOPE</span></span>
+        <img src="/favicon.svg" alt="" width={32} height={32} />
+        <span className="brand-wordmark">FRAGSCOPE</span>
       </button>
 
-      <div className="menu-label">{sectionLabel}</div>
-
-      <nav>
+      <nav aria-label={sectionLabel}>
         {menu.map((item) => (
           <button
             key={item.id}
@@ -36,13 +35,7 @@ function Sidebar({ menu, active, sectionLabel, onNavigate }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="sidebar-bottom">
-        <div className="sidebar-product-note">
-          <span className="sidebar-product-dot" />
-          <span>CS2 ANALYTICS</span>
-        </div>
-        <div className="sidebar-version">FRAGSCOPE</div>
-      </div>
+      <a className="sidebar-bottom" href="#">{backLabel}</a>
     </aside>
   );
 }

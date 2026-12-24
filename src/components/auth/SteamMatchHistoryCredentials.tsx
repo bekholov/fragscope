@@ -130,7 +130,6 @@ function SteamMatchHistoryCredentials({
     <section className="steam-match-history">
       <div className="profile-account-heading">
         <div>
-          <div className="eyebrow">STEAM / CS2</div>
           <h2>{t.steamMatchHistoryTitle}</h2>
         </div>
         <span className="steam-match-history-icon">
@@ -138,7 +137,14 @@ function SteamMatchHistoryCredentials({
         </span>
       </div>
       <p className="profile-account-note">
-        {t.steamMatchHistoryDescription}
+        {t.steamMatchHistoryDescription}{" "}
+        <a
+          href="https://help.steampowered.com/en/wizard/HelpWithGameIssue/?appid=730&issueid=128"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t.steamMatchHistoryWhere}
+        </a>
       </p>
 
       {status === "unauthenticated" ? (

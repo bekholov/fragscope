@@ -1,8 +1,7 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Onest Variable', system-ui, sans-serif;
   color: #f4f4f5;
   background: #0b0c0f;
   font-synthesis: none;
@@ -49,17 +48,16 @@ button {
   gap: 11px;
   font-size: 19px;
   font-weight: 900;
-  letter-spacing: -1px;
   margin: 4px 0 65px 8px;
 }
 
 .brand span span {
-  color: #f58a24;
+  color: #4b69ff;
 }
 
 .brand-icon {
-  background: #f58a24;
-  color: #111;
+  background: #4b69ff;
+  color: #ffffff;
   width: 35px;
   height: 35px;
   border-radius: 10px;
@@ -70,9 +68,8 @@ button {
 
 .menu-label, .eyebrow {
   color: #777b86;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 1.7px;
 }
 
 .menu-label {
@@ -96,14 +93,14 @@ nav {
   display: flex;
   gap: 14px;
   align-items: center;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   transition: .2s;
 }
 
 .nav-item:hover, .nav-item.active {
-  background: #252016;
-  color: #f5a04b;
+  background: #161925;
+  color: #94a6ff;
 }
 
 .nav-icon {
@@ -118,40 +115,38 @@ nav {
 
 .pro-card {
   padding: 16px;
-  border: 1px solid #40301d;
-  background: linear-gradient(145deg, #251c12, #15120f);
+  border: 1px solid #1d2340;
+  background: linear-gradient(145deg, #121525, #0f1015);
   border-radius: 12px;
 }
 
 .pro-label {
-  color: #f6a34d;
-  font-size: 10px;
+  color: #94a6ff;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 1px;
 }
 
 .pro-card p {
   color: #a6a09a;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .pro-card button {
   width: 100%;
-  background: #f58a24;
+  background: #4b69ff;
   border: none;
   border-radius: 6px;
   padding: 10px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
-  color: #17110a;
+  color: #ffffff;
 }
 
 .sidebar-version {
   color: #565963;
-  font-size: 10px;
+  font-size: 12.5px;
   margin: 25px 5px 0;
-  letter-spacing: 1px;
 }
 
 .main {
@@ -170,8 +165,7 @@ nav {
 
 .status {
   color: #888d98;
-  font-size: 10px;
-  letter-spacing: 1.2px;
+  font-size: 12.5px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -204,8 +198,8 @@ nav {
 .avatar {
   width: 35px;
   height: 35px;
-  background: #f58a24;
-  color: #111;
+  background: #4b69ff;
+  color: #ffffff;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -229,20 +223,19 @@ nav {
 .welcome h1 {
   font-size: clamp(25px, 3vw, 34px);
   margin: 12px 0 7px;
-  letter-spacing: -1.3px;
 }
 
 .welcome p {
   color: #858995;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .steam-login-panel {
   width: min(520px, 100%);
-  border: 1px solid #302c27;
+  border: 1px solid #272930;
   border-radius: 16px;
   background:
-    linear-gradient(145deg, rgba(255, 122, 26, 0.08), transparent 42%),
+    linear-gradient(145deg, rgba(75, 105, 255, 0.08), transparent 42%),
     #15161b;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.24);
   padding: 18px;
@@ -265,21 +258,20 @@ nav {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  border: 1px solid rgba(255, 122, 26, 0.4);
-  background: #1d1b18;
-  color: #f58a24;
+  border: 1px solid rgba(75, 105, 255, 0.4);
+  background: #18191d;
+  color: #4b69ff;
   font-size: 16px;
   font-weight: 800;
-  box-shadow: inset 0 0 18px rgba(255, 122, 26, 0.08);
+  box-shadow: inset 0 0 18px rgba(75, 105, 255, 0.08);
 }
 
 .steam-login-eyebrow {
   display: block;
   margin-bottom: 3px;
   color: #8f929c;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 1.4px;
 }
 
 .steam-login-heading h2 {
@@ -291,7 +283,7 @@ nav {
 .steam-login-description,
 .steam-login-official-notice {
   margin: 12px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -314,7 +306,7 @@ nav {
   min-height: 42px;
   border-radius: 9px;
   padding: 9px 12px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   cursor: pointer;
   transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
@@ -325,9 +317,9 @@ nav {
 }
 
 .steam-login-primary {
-  border: 1px solid #f58a24;
-  background: #f58a24;
-  color: #17110a;
+  border: 1px solid #4b69ff;
+  background: #4b69ff;
+  color: #ffffff;
 }
 
 .steam-login-secondary {
@@ -361,9 +353,7 @@ nav {
   align-items: center;
   gap: 8px;
   color: #65d69a;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  font-size: 14px;
 }
 
 .steam-connected-indicator span {
@@ -388,7 +378,7 @@ nav {
   margin: 0;
   padding-top: 12px;
   border-top: 1px solid #292a32;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .steam-login-connected dt {
@@ -403,12 +393,12 @@ nav {
 }
 
 .connect-button {
-  background: #f58a24;
-  color: #15100a;
+  background: #4b69ff;
+  color: #ffffff;
   border: 0;
   border-radius: 8px;
   padding: 12px 17px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -429,7 +419,7 @@ nav {
 }
 
 .stat-card:hover, .highlight-card:hover {
-  border-color: #f58a24;
+  border-color: #4b69ff;
   transform: translateY(-3px);
 }
 
@@ -437,12 +427,12 @@ nav {
   display: flex;
   justify-content: space-between;
   color: #8d919c;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
 }
 
 .stat-symbol {
-  color: #f58a24;
+  color: #4b69ff;
   font-size: 19px;
 }
 
@@ -450,11 +440,10 @@ nav {
   display: block;
   font-size: 30px;
   margin: 17px 0 8px;
-  letter-spacing: -1px;
 }
 
 .stat-card small {
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .positive {
@@ -478,10 +467,10 @@ nav {
 }
 
 .text-button {
-  color: #f5a04b;
+  color: #94a6ff;
   background: transparent;
   border: none;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .text-button:disabled {
@@ -515,26 +504,26 @@ nav {
 }
 
 .mirage {
-  background: linear-gradient(135deg, #63513b, #282d28 60%, #121518);
+  background: linear-gradient(135deg, #3b4263, #282d28 60%, #121518);
 }
 
 .inferno {
-  background: linear-gradient(135deg, #743c2d, #30221d 60%, #151212);
+  background: linear-gradient(135deg, #743c2d, #1d2030 60%, #151212);
 }
 
 .dust {
-  background: linear-gradient(135deg, #a28a62, #554532 60%, #181613);
+  background: linear-gradient(135deg, #626ea2, #323855 60%, #131418);
 }
 
 .clip-art > span {
   position: absolute;
   left: 12px;
   top: 12px;
-  background: #f58a24;
-  color: #16110b;
+  background: #4b69ff;
+  color: #ffffff;
   padding: 5px 8px;
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 900;
 }
 
@@ -559,13 +548,13 @@ nav {
 }
 
 .clip-info strong {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .clip-info small {
   margin-top: 8px;
   color: #858995;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .bottom-grid {
@@ -598,7 +587,7 @@ nav {
 .chart-bar {
   flex: 1;
   min-width: 5px;
-  background: linear-gradient(to top, #b45b17, #f5a04b);
+  background: linear-gradient(to top, #384993, #94a6ff);
   border-radius: 5px 5px 0 0;
   opacity: .85;
 }
@@ -607,18 +596,18 @@ nav {
   display: flex;
   justify-content: space-between;
   color: #747985;
-  font-size: 9px;
+  font-size: 12px;
   margin-top: 10px;
 }
 
 .league-card {
-  background: linear-gradient(145deg, #211a12, #14151a);
-  border-color: #40301d;
+  background: linear-gradient(145deg, #121521, #14151a);
+  border-color: #1d2340;
 }
 
 .league-trophy {
   font-size: 48px;
-  color: #e9a34c;
+  color: #94a6ff;
   margin: 18px 0 8px;
   text-align: center;
 }
@@ -626,24 +615,24 @@ nav {
 .league-card > strong {
   display: block;
   text-align: center;
-  font-size: 13px;
-  color: #e9a34c;
+  font-size: 15px;
+  color: #94a6ff;
 }
 
 .league-card p {
   color: #a4a5ad;
-  font-size: 12px;
+  font-size: 14px;
   text-align: center;
 }
 
 .league-card small {
   color: #888;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .progress {
   height: 6px;
-  background: #39332b;
+  background: #2b2e39;
   border-radius: 10px;
   margin: 17px 0 9px;
   overflow: hidden;
@@ -652,20 +641,19 @@ nav {
 .progress div {
   height: 100%;
   width: 65%;
-  background: #f58a24;
+  background: #4b69ff;
   border-radius: 10px;
 }
 
 footer {
   color: #626671;
-  font-size: 10px;
+  font-size: 12.5px;
   margin-top: 45px;
-  letter-spacing: 1px;
 }
 
 footer span {
   float: right;
-  color: #f58a24;
+  color: #4b69ff;
 }
 
 @media (max-width: 950px) {
@@ -806,12 +794,12 @@ footer span {
   }
 
   .mobile-nav-item small {
-    font-size: 10px;
+    font-size: 12.5px;
     font-weight: 600;
   }
 
   .mobile-nav-item.active {
-    color: #f58a24;
+    color: #4b69ff;
   }
 
   .main {
@@ -833,12 +821,11 @@ footer span {
   font-size: 34px;
   font-weight: 800;
   margin: 16px 0 8px;
-  letter-spacing: -1px;
 }
 
 .clips-page > p {
   color: #858995;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .clips-toolbar {
@@ -854,7 +841,7 @@ footer span {
   color: #a1a3ac;
   border-radius: 8px;
   padding: 11px 17px;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
   transition: 0.2s;
 }
@@ -865,15 +852,15 @@ footer span {
   color: #a1a3ac;
   border-radius: 8px;
   padding: 11px 17px;
-  font-size: 12px;
+  font-size: 14px;
   min-width: 180px;
 }
 
 .clips-toolbar button:hover,
 .clips-toolbar .filter-active {
-  background: #f58a24;
-  color: #111;
-  border-color: #f58a24;
+  background: #4b69ff;
+  color: #ffffff;
+  border-color: #4b69ff;
   font-weight: 800;
 }
 
@@ -896,8 +883,8 @@ footer span {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #292016;
-  color: #f58a24;
+  background: #161929;
+  color: #4b69ff;
   font-size: 22px;
 }
 
@@ -909,7 +896,7 @@ footer span {
 
 .clips-empty p {
   color: #858995;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .clips-page .highlight-card {
@@ -933,7 +920,7 @@ footer span {
 
 .match-card-detail:focus-visible,
 .demo-acquisition-button:focus-visible {
-  outline: 2px solid #f5a04b;
+  outline: 2px solid #94a6ff;
   outline-offset: 2px;
 }
 
@@ -947,13 +934,13 @@ footer span {
 }
 
 .demo-acquisition-button {
-  border: 1px solid #9a521b;
+  border: 1px solid #324183;
   border-radius: 6px;
-  background: #26190f;
-  color: #f5a04b;
+  background: #0f1326;
+  color: #94a6ff;
   padding: 7px 10px;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   cursor: pointer;
 }
 
@@ -966,24 +953,24 @@ footer span {
   display: grid;
   gap: 8px;
   margin-top: 12px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .clip-progress progress {
   width: 100%;
   height: 6px;
-  accent-color: #ff8a2b;
+  accent-color: #4b69ff;
 }
 
 .clip-ready {
   margin: 12px 0 0;
   color: #4ade80;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .demo-acquisition-error {
   color: #ff8b79;
-  font-size: 12px;
+  font-size: 14px;
   margin: 0 0 18px;
 }
 
@@ -1000,13 +987,13 @@ footer span {
 }
 
 .demo-status.pending {
-  color: #f5a04b;
+  color: #94a6ff;
 }
 
 .demo-status.waiting_for_download,
 .demo-status.downloading,
 .demo-status.validating {
-  color: #f5a04b;
+  color: #94a6ff;
 }
 
 .demo-status.downloaded {
@@ -1063,7 +1050,7 @@ footer span {
 
 .match-detail-grid span {
   color: #858995;
-  font-size: 10px;
+  font-size: 12.5px;
   margin-bottom: 7px;
 }
 
@@ -1074,7 +1061,7 @@ footer span {
 
 .match-detail-error {
   color: #ff8a73;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .detected-moments {
@@ -1106,11 +1093,11 @@ footer span {
   background: #101115;
   color: #a8abb5;
   padding: 10px 12px;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .demo-processing-status strong {
-  color: #f5a04b;
+  color: #94a6ff;
   font-weight: 600;
 }
 
@@ -1133,7 +1120,7 @@ footer span {
 .detected-moment-card {
   min-width: 0;
   border: 1px solid #32333b;
-  border-left: 2px solid #f58b36;
+  border-left: 2px solid #4b69ff;
   border-radius: 8px;
   background: #101115;
   padding: 13px;
@@ -1154,7 +1141,7 @@ footer span {
 
 .detected-moment-heading span {
   color: #65d69a;
-  font-size: 10px;
+  font-size: 12.5px;
   text-align: right;
 }
 
@@ -1163,7 +1150,7 @@ footer span {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   color: #a8abb5;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .detected-moment-details span {
@@ -1173,7 +1160,7 @@ footer span {
 
 .moments-video-note {
   margin: 14px 0 0;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .subscription-overview {
@@ -1182,7 +1169,7 @@ footer span {
 
 .subscription-plan-name {
   margin: 0 0 6px;
-  color: #f5a04b;
+  color: #94a6ff;
   font-weight: 600;
 }
 
@@ -1191,7 +1178,7 @@ footer span {
   flex-wrap: wrap;
   gap: 8px 20px;
   color: #a8abb5;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .highlight-library {
@@ -1215,8 +1202,8 @@ footer span {
 }
 
 .library-tabs button.active {
-  border-color: #ff7a1a;
-  background: rgba(255, 122, 26, 0.12);
+  border-color: #4b69ff;
+  background: rgba(75, 105, 255, 0.12);
   color: #fff;
 }
 
@@ -1231,7 +1218,7 @@ footer span {
   display: grid;
   gap: 6px;
   color: #a8abb5;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .library-filters select,
@@ -1270,8 +1257,8 @@ footer span {
 
 .video-download-link {
   width: fit-content;
-  color: #f5a04b;
-  font-size: 12px;
+  color: #94a6ff;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1302,10 +1289,8 @@ footer span {
   border-radius: 999px;
   color: #858995;
   padding: 7px 10px;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
 }
 
 .account-status.linked {
@@ -1319,7 +1304,7 @@ footer span {
 .profile-account-success,
 .profile-account-error,
 .profile-linked-account p {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
@@ -1328,7 +1313,7 @@ footer span {
 }
 
 .profile-account-warning {
-  color: #f5a04b;
+  color: #94a6ff;
 }
 
 .profile-account-success {
@@ -1346,13 +1331,13 @@ footer span {
 }
 
 .telegram-notification-settings > button {
-  border: 1px solid #9a521b;
+  border: 1px solid #324183;
   border-radius: 7px;
-  background: #26190f;
-  color: #f5a04b;
+  background: #0f1326;
+  color: #94a6ff;
   padding: 9px 13px;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1365,7 +1350,7 @@ footer span {
 .telegram-link-code {
   margin: 16px 0;
   padding: 14px;
-  border: 1px solid #3a3028;
+  border: 1px solid #282b3a;
   border-radius: 8px;
   background: #111116;
   overflow-wrap: anywhere;
@@ -1374,13 +1359,13 @@ footer span {
 .telegram-link-code code {
   display: inline-block;
   margin: 4px 0;
-  color: #ff9a42;
+  color: #94a6ff;
   font-size: .95rem;
   user-select: all;
 }
 
 .telegram-link-code a {
-  color: #ff9a42;
+  color: #94a6ff;
 }
 
 .telegram-link-code p:last-child {
@@ -1427,17 +1412,17 @@ footer span {
 
 .steam-data-state {
   color: #a6a9b2;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
 .steam-data-state button {
-  background: #f58a24;
+  background: #4b69ff;
   border: 0;
   border-radius: 7px;
-  color: #17110a;
+  color: #ffffff;
   padding: 10px 14px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -1467,7 +1452,7 @@ footer span {
 .steam-profile-summary small {
   margin-top: 5px;
   color: #858995;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .steam-cs2-summary {
@@ -1493,7 +1478,7 @@ footer span {
 
 .steam-cs2-summary span {
   color: #858995;
-  font-size: 10px;
+  font-size: 12.5px;
   margin-bottom: 8px;
 }
 
@@ -1504,8 +1489,8 @@ footer span {
 
 .steam-cs2-summary small,
 .steam-unavailable {
-  color: #f5a04b;
-  font-size: 10px;
+  color: #94a6ff;
+  font-size: 12.5px;
   margin-top: 7px;
 }
 
@@ -1518,16 +1503,16 @@ footer span {
 
 .steam-public-data-grid h3 {
   margin: 0 0 12px;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .steam-public-data-grid details {
   color: #a6a9b2;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .steam-public-data-grid summary {
-  color: #f5a04b;
+  color: #94a6ff;
   cursor: pointer;
 }
 
@@ -1559,7 +1544,7 @@ footer span {
 .steam-data-footnote {
   margin: 16px 0 0;
   color: #777b86;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
@@ -1612,7 +1597,7 @@ footer span {
 
 .steam-provider-identity .profile-account-note span {
   color: #858995;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .provider-link-row > .steam-login-panel {
@@ -1629,10 +1614,10 @@ footer span {
 .faceit-link-controls button {
   background: #17181e;
   border: 1px solid #30313a;
-  color: #f5a04b;
+  color: #94a6ff;
   border-radius: 8px;
   padding: 11px 14px;
-  font-size: 12px;
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -1723,18 +1708,18 @@ footer span {
 /* Premium application shell and data-first page layouts */
 :root {
   color-scheme: dark;
-  --surface-base: #090b0e;
+  --surface-base: #0b0d13;
   --surface-rail: #0e1014;
-  --surface-card: #12151a;
-  --surface-raised: #181c22;
+  --surface-card: #121620;
+  --surface-raised: #181d2a;
   --surface-inset: #0d0f13;
   --border-subtle: rgba(255, 255, 255, 0.075);
   --border-strong: rgba(255, 255, 255, 0.13);
   --text-primary: #f2f4f7;
-  --text-secondary: #9da4af;
-  --text-muted: #727a86;
-  --accent: #ff8126;
-  --accent-soft: rgba(255, 129, 38, 0.12);
+  --text-secondary: #a3adc0;
+  --text-muted: #8d97ab;
+  --accent: #4b69ff;
+  --accent-soft: rgba(75, 105, 255, 0.12);
   --success: #5bd49a;
   --danger: #ff766f;
 }
@@ -1742,7 +1727,7 @@ footer span {
 body {
   color: var(--text-primary);
   background: var(--surface-base);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--body);
 }
 
 button,
@@ -1763,7 +1748,7 @@ select:focus-visible {
   min-height: 100vh;
   color: var(--text-primary);
   background:
-    radial-gradient(ellipse at 68% -14%, rgba(255, 129, 38, 0.075), transparent 38%),
+    radial-gradient(ellipse at 68% -14%, rgba(75, 105, 255, 0.075), transparent 38%),
     var(--surface-base);
 }
 
@@ -1795,11 +1780,11 @@ select:focus-visible {
 .brand-icon {
   width: 38px;
   height: 38px;
-  border: 1px solid rgba(255, 167, 95, 0.35);
+  border: 1px solid rgba(148, 166, 255, 0.35);
   border-radius: 12px;
-  background: linear-gradient(145deg, #ff9a4f, #f06b16);
-  box-shadow: 0 8px 26px rgba(255, 111, 23, 0.2);
-  color: #17110b;
+  background: linear-gradient(145deg, #94a6ff, #4b69ff);
+  box-shadow: 0 8px 26px rgba(75, 105, 255, 0.2);
+  color: #ffffff;
   font-size: 19px;
   font-weight: 900;
 }
@@ -1807,19 +1792,17 @@ select:focus-visible {
 .brand-wordmark {
   font-size: 17px;
   font-weight: 850;
-  letter-spacing: -0.8px;
 }
 
 .brand-wordmark span {
-  color: #ff9a4f;
+  color: #94a6ff;
 }
 
 .menu-label,
 .eyebrow {
   color: #777f8b;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 750;
-  letter-spacing: 1.5px;
 }
 
 .menu-label {
@@ -1838,7 +1821,7 @@ select:focus-visible {
   border: 1px solid transparent;
   border-radius: 10px;
   color: #9299a4;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease;
 }
@@ -1850,9 +1833,9 @@ select:focus-visible {
 }
 
 .nav-item.active {
-  border-color: rgba(255, 129, 38, 0.16);
-  color: #ffad70;
-  background: linear-gradient(90deg, rgba(255, 129, 38, 0.13), rgba(255, 129, 38, 0.035));
+  border-color: rgba(75, 105, 255, 0.16);
+  color: #94a6ff;
+  background: linear-gradient(90deg, rgba(75, 105, 255, 0.13), rgba(75, 105, 255, 0.035));
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
@@ -1871,9 +1854,8 @@ select:focus-visible {
   padding: 12px 0;
   border-bottom: 1px solid var(--border-subtle);
   color: #7d8590;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 1.25px;
 }
 
 .sidebar-product-dot {
@@ -1881,14 +1863,13 @@ select:focus-visible {
   height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 12px rgba(255, 129, 38, 0.4);
+  box-shadow: 0 0 12px rgba(75, 105, 255, 0.4);
 }
 
 .sidebar-version {
   margin: 13px 0 0;
   color: #515964;
-  font-size: 9px;
-  letter-spacing: 1.15px;
+  font-size: 12px;
 }
 
 .main {
@@ -1911,14 +1892,13 @@ select:focus-visible {
   align-items: center;
   gap: 9px;
   color: #646d78;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .topbar-context-label {
   color: #777f8b;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 1.3px;
 }
 
 .topbar-context strong {
@@ -1933,15 +1913,14 @@ select:focus-visible {
 .status {
   gap: 8px;
   color: #8d96a2;
-  font-size: 9px;
-  letter-spacing: 0.9px;
+  font-size: 12px;
 }
 
 .status-dot {
   width: 7px;
   height: 7px;
-  background: #e6ac58;
-  box-shadow: 0 0 10px rgba(230, 172, 88, 0.38);
+  background: #7484ca;
+  box-shadow: 0 0 10px rgba(116, 132, 202, 0.38);
 }
 
 .status-online .status-dot {
@@ -1961,7 +1940,7 @@ select:focus-visible {
   border-radius: 9px;
   background: #14171c;
   color: #d7dce2;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .topbar-profile {
@@ -1981,8 +1960,8 @@ select:focus-visible {
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.15);
   background: linear-gradient(145deg, #272c33, #15181d);
-  color: #f8a15b;
-  font-size: 13px;
+  color: #94a6ff;
+  font-size: 15px;
 }
 
 .avatar img {
@@ -1995,7 +1974,7 @@ select:focus-visible {
   max-width: 150px;
   overflow: hidden;
   color: #d8dce2;
-  font-size: 11px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2030,7 +2009,6 @@ select:focus-visible {
   color: #f3f5f7;
   font-size: clamp(28px, 3.2vw, 40px);
   font-weight: 760;
-  letter-spacing: -1.6px;
   line-height: 1.1;
 }
 
@@ -2039,7 +2017,7 @@ select:focus-visible {
 .clips-page > p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.55;
 }
 
@@ -2049,10 +2027,10 @@ select:focus-visible {
   height: 60px;
   flex: 0 0 60px;
   place-items: center;
-  border: 1px solid rgba(255, 129, 38, 0.2);
+  border: 1px solid rgba(75, 105, 255, 0.2);
   border-radius: 18px;
-  background: radial-gradient(circle at 30% 20%, rgba(255, 129, 38, 0.18), transparent 70%), #14171b;
-  color: #ffa15b;
+  background: radial-gradient(circle at 30% 20%, rgba(75, 105, 255, 0.18), transparent 70%), #14171b;
+  color: #94a6ff;
 }
 
 .button {
@@ -2064,7 +2042,7 @@ select:focus-visible {
   padding: 0 14px;
   border: 1px solid transparent;
   border-radius: 9px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
   transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
 }
@@ -2085,13 +2063,13 @@ select:focus-visible {
 }
 
 .button-secondary:hover:not(:disabled) {
-  border-color: rgba(255, 129, 38, 0.45);
+  border-color: rgba(75, 105, 255, 0.45);
   background: #20242b;
 }
 
 .dashboard-sync {
-  border-color: rgba(255, 129, 38, 0.27);
-  color: #ffad70;
+  border-color: rgba(75, 105, 255, 0.27);
+  color: #94a6ff;
 }
 
 .spin {
@@ -2116,7 +2094,7 @@ select:focus-visible {
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   background:
-    radial-gradient(ellipse at 85% 0, rgba(255, 129, 38, 0.055), transparent 52%),
+    radial-gradient(ellipse at 85% 0, rgba(75, 105, 255, 0.055), transparent 52%),
     var(--surface-card);
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.12);
 }
@@ -2147,19 +2125,18 @@ select:focus-visible {
   width: 40px;
   height: 40px;
   flex: 0 0 40px;
-  border: 1px solid rgba(255, 129, 38, 0.24);
+  border: 1px solid rgba(75, 105, 255, 0.24);
   border-radius: 12px;
-  background: rgba(255, 129, 38, 0.08);
-  color: #ffa15b;
+  background: rgba(75, 105, 255, 0.08);
+  color: #94a6ff;
   box-shadow: none;
 }
 
 .steam-login-eyebrow,
 .provider-kicker {
   color: #7f8995;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 1.2px;
 }
 
 .steam-login-heading h2,
@@ -2167,7 +2144,6 @@ select:focus-visible {
   margin: 4px 0 0;
   font-size: 16px;
   font-weight: 690;
-  letter-spacing: -0.3px;
 }
 
 .steam-login-description,
@@ -2175,7 +2151,7 @@ select:focus-visible {
 .provider-description {
   margin: 13px 0 0;
   color: #a7afb9;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
@@ -2191,13 +2167,13 @@ select:focus-visible {
 .steam-login-button {
   min-height: 40px;
   border-radius: 9px;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .steam-login-primary {
-  border-color: #fa852c;
-  background: linear-gradient(135deg, #ff9b4c, #f3771f);
-  color: #19110b;
+  border-color: #4b69ff;
+  background: linear-gradient(135deg, #94a6ff, #4b69ff);
+  color: #ffffff;
 }
 
 .steam-login-secondary {
@@ -2208,20 +2184,19 @@ select:focus-visible {
 
 .steam-connected-indicator {
   color: var(--success);
-  font-size: 10px;
-  letter-spacing: 1px;
+  font-size: 12.5px;
 }
 
 .steam-login-connected > p {
   margin: 16px 0;
   color: #dfe5e9;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .steam-login-connected dl {
   border-color: var(--border-subtle);
   color: #aab1bb;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .steam-login-connected dd {
@@ -2233,7 +2208,7 @@ select:focus-visible {
   align-items: center;
   gap: 12px;
   color: #a9b0ba;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .provider-error {
@@ -2252,7 +2227,7 @@ select:focus-visible {
 }
 
 .faceit-icon {
-  color: #f7a453;
+  color: #94a6ff;
 }
 
 .provider-card-heading > div {
@@ -2268,7 +2243,7 @@ select:focus-visible {
   border: 1px solid var(--border-subtle);
   border-radius: 999px;
   color: #a2aab4;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -2300,13 +2275,13 @@ select:focus-visible {
 
 .provider-identity strong {
   color: #eff2f5;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 680;
 }
 
 .provider-identity span {
   color: #7f8995;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .provider-metrics {
@@ -2322,12 +2297,12 @@ select:focus-visible {
 
 .provider-metrics span {
   color: #7f8995;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .provider-metrics strong {
   color: #f0f2f4;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .provider-manage-link {
@@ -2339,8 +2314,8 @@ select:focus-visible {
   padding: 12px 0 0;
   border: 0;
   background: transparent;
-  color: #ffa15b;
-  font-size: 10px;
+  color: #94a6ff;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -2360,18 +2335,17 @@ select:focus-visible {
   color: #eff2f5;
   font-size: 18px;
   font-weight: 670;
-  letter-spacing: -0.4px;
 }
 
 .section-subtitle {
   margin: 6px 0 0;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .section-status {
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .section-link {
@@ -2379,8 +2353,8 @@ select:focus-visible {
   align-items: center;
   gap: 7px;
   padding: 7px 0;
-  color: #ffa15b;
-  font-size: 10px;
+  color: #94a6ff;
+  font-size: 12.5px;
   font-weight: 700;
 }
 
@@ -2401,21 +2375,21 @@ select:focus-visible {
 }
 
 .stat-card:hover {
-  border-color: rgba(255, 129, 38, 0.3);
+  border-color: rgba(75, 105, 255, 0.3);
   transform: translateY(-2px);
 }
 
 .stat-top {
   align-items: center;
   color: #929ba6;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 650;
 }
 
 .stat-symbol {
   display: grid;
   place-items: center;
-  color: #ff9b51;
+  color: #94a6ff;
 }
 
 .stat-card strong {
@@ -2423,13 +2397,11 @@ select:focus-visible {
   color: #f1f3f6;
   font-size: 27px;
   font-weight: 700;
-  letter-spacing: -1px;
 }
 
 .stat-card small {
   color: #727c88;
-  font-size: 9px;
-  letter-spacing: 0.3px;
+  font-size: 12px;
 }
 
 .recent-match-grid {
@@ -2450,7 +2422,7 @@ select:focus-visible {
 
 .recent-match-card:hover,
 .best-moment-card:hover {
-  border-color: rgba(255, 129, 38, 0.26);
+  border-color: rgba(75, 105, 255, 0.26);
   transform: translateY(-2px);
 }
 
@@ -2606,9 +2578,8 @@ select:focus-visible {
 
 .map-art-topline {
   color: rgba(255, 255, 255, 0.74);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 1px;
 }
 
 .map-art-topline span:first-child {
@@ -2627,7 +2598,6 @@ select:focus-visible {
   color: #fff;
   font-size: 18px;
   font-weight: 750;
-  letter-spacing: -0.5px;
   text-overflow: ellipsis;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.65);
   text-transform: capitalize;
@@ -2637,9 +2607,8 @@ select:focus-visible {
 .map-art-title span,
 .map-art-result {
   color: #fff;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.8px;
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.6);
 }
 
@@ -2669,18 +2638,18 @@ select:focus-visible {
 
 .recent-match-info strong {
   color: #edf0f3;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 680;
 }
 
 .recent-match-info span {
   color: #a4acb6;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .recent-match-info small {
   color: #6f7884;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dashboard-empty,
@@ -2694,14 +2663,14 @@ select:focus-visible {
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.015);
   color: #9ba4af;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .dashboard-empty svg,
 .matches-message > svg {
   flex: 0 0 auto;
-  color: #ff9b51;
+  color: #94a6ff;
 }
 
 .dashboard-empty p,
@@ -2728,10 +2697,10 @@ select:focus-visible {
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid rgba(255, 129, 38, 0.2);
+  border: 1px solid rgba(75, 105, 255, 0.2);
   border-radius: 10px;
   background: var(--accent-soft);
-  color: #ff9b51;
+  color: #94a6ff;
 }
 
 .best-moment-copy {
@@ -2743,7 +2712,7 @@ select:focus-visible {
 .best-moment-copy strong {
   overflow: hidden;
   color: #eff2f5;
-  font-size: 12px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2751,14 +2720,14 @@ select:focus-visible {
 .best-moment-copy span {
   overflow: hidden;
   color: #a3acb7;
-  font-size: 10px;
+  font-size: 12.5px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .best-moment-copy small {
   color: #737d89;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .dashboard-lower-grid {
@@ -2788,7 +2757,7 @@ select:focus-visible {
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   color: #858f9b;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .kd-chart {
@@ -2819,7 +2788,7 @@ select:focus-visible {
 
 .kd-chart-value {
   color: #b6bec7;
-  font-size: 9px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2828,8 +2797,8 @@ select:focus-visible {
   width: min(100%, 35px);
   min-height: 4px;
   border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, #ffad68, #f17120);
-  box-shadow: 0 0 18px rgba(255, 129, 38, 0.12);
+  background: linear-gradient(180deg, #94a6ff, #4b69ff);
+  box-shadow: 0 0 18px rgba(75, 105, 255, 0.12);
 }
 
 .kd-chart-point.loss .chart-bar {
@@ -2842,7 +2811,7 @@ select:focus-visible {
   overflow: hidden;
   padding: 4px 0 7px;
   color: #6e7782;
-  font-size: 8px;
+  font-size: 12px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2855,7 +2824,7 @@ select:focus-visible {
 }
 
 .league-status-card > .section-heading > svg {
-  color: #f2a358;
+  color: #94a6ff;
 }
 
 .league-rank-summary {
@@ -2876,7 +2845,7 @@ select:focus-visible {
 .league-rank-summary span,
 .league-page-stats span {
   color: #7e8995;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .league-rank-summary strong {
@@ -2887,7 +2856,7 @@ select:focus-visible {
 .league-status-note {
   margin: 13px 0 4px;
   color: #7d8792;
-  font-size: 10px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
@@ -2897,7 +2866,7 @@ select:focus-visible {
   border-radius: 9px;
   background: rgba(255, 118, 111, 0.055);
   color: #ffaaa4;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
 }
 
@@ -2929,21 +2898,20 @@ select:focus-visible {
 
 .match-summary-card span {
   color: #8d97a2;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .match-summary-card strong {
   color: #f2f4f6;
   font-size: 23px;
   font-weight: 720;
-  letter-spacing: -0.7px;
 }
 
 .match-summary-card svg {
   position: absolute;
   top: 14px;
   right: 14px;
-  color: #f2944c;
+  color: #94a6ff;
 }
 
 .match-browser {
@@ -2973,7 +2941,7 @@ select:focus-visible {
   border-radius: 8px;
   background: transparent;
   color: #8f98a3;
-  font-size: 10px;
+  font-size: 12.5px;
   font-weight: 650;
   cursor: pointer;
 }
@@ -2984,9 +2952,9 @@ select:focus-visible {
 }
 
 .match-category-tabs button.active {
-  border-color: rgba(255, 129, 38, 0.2);
+  border-color: rgba(75, 105, 255, 0.2);
   background: var(--accent-soft);
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .match-search {
@@ -3009,7 +2977,7 @@ select:focus-visible {
   outline: 0;
   background: transparent;
   color: #e6e9ed;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .match-search input::placeholder {
@@ -3058,9 +3026,8 @@ select:focus-visible {
 
 .match-row-source {
   color: #7d8792;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 750;
-  letter-spacing: 1.2px;
 }
 
 .match-row-heading h2 {
@@ -3075,9 +3042,8 @@ select:focus-visible {
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   color: #a0a9b3;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.7px;
   white-space: nowrap;
 }
 
@@ -3099,7 +3065,7 @@ select:focus-visible {
   gap: 9px 18px;
   margin-top: 15px;
   color: #9da6b1;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .match-row-data > span {
@@ -3127,7 +3093,7 @@ select:focus-visible {
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.045);
   color: #747e89;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .match-highlight-count {
@@ -3153,7 +3119,7 @@ select:focus-visible {
 
 .matches-message strong {
   color: #e7ebef;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .matches-message.error {
@@ -3161,15 +3127,15 @@ select:focus-visible {
 }
 
 .matches-message.source-unavailable {
-  border-color: rgba(255, 129, 38, 0.18);
-  background: rgba(255, 129, 38, 0.025);
+  border-color: rgba(75, 105, 255, 0.18);
+  background: rgba(75, 105, 255, 0.025);
 }
 
 .matches-footnote {
   margin: 0;
   padding: 0 14px 12px;
-  color: #ffad70;
-  font-size: 10px;
+  color: #94a6ff;
+  font-size: 12.5px;
 }
 
 .match-detail-backdrop {
@@ -3206,7 +3172,7 @@ select:focus-visible {
 .match-detail-dialog .match-detail-heading p {
   margin: 6px 0 0;
   color: #7d8792;
-  font-size: 10px;
+  font-size: 12.5px;
   overflow-wrap: anywhere;
 }
 
@@ -3250,21 +3216,19 @@ select:focus-visible {
 
 .league-page-main span {
   color: #89929d;
-  font-size: 10px;
+  font-size: 12.5px;
 }
 
 .league-page-level strong {
-  color: #ffa15b;
+  color: #94a6ff;
   font-size: 45px;
   font-weight: 750;
-  letter-spacing: -2px;
 }
 
 .league-page-elo strong {
   color: #f0f2f5;
   font-size: 29px;
   font-weight: 710;
-  letter-spacing: -1px;
 }
 
 .league-page-stats {
@@ -3309,9 +3273,9 @@ select:focus-visible {
 
 .clips-toolbar button:hover,
 .clips-toolbar .filter-active {
-  border-color: rgba(255, 129, 38, 0.35);
+  border-color: rgba(75, 105, 255, 0.35);
   background: var(--accent-soft);
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .highlight-grid {
@@ -3339,7 +3303,7 @@ select:focus-visible {
 
 .match-card .clip-info strong {
   color: #eff2f5;
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .clip-info {
@@ -3373,9 +3337,9 @@ select:focus-visible {
 }
 
 .library-tabs button.active {
-  border-color: rgba(255, 129, 38, 0.3);
+  border-color: rgba(75, 105, 255, 0.3);
   background: var(--accent-soft);
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .library-video-grid {
@@ -3400,7 +3364,7 @@ select:focus-visible {
   align-items: center;
   gap: 6px;
   margin-top: 5px;
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .clips-empty {
@@ -3417,8 +3381,7 @@ footer {
   padding-top: 17px;
   border-top: 1px solid var(--border-subtle);
   color: #59626d;
-  font-size: 9px;
-  letter-spacing: 0.9px;
+  font-size: 12px;
 }
 
 footer span {
@@ -3500,7 +3463,7 @@ footer span {
   }
 
   .topbar-context {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .top-actions {
@@ -3512,14 +3475,13 @@ footer span {
   }
 
   .status {
-    font-size: 8px;
-    letter-spacing: 0.3px;
+    font-size: 12px;
   }
 
   .top-actions select {
     min-height: 33px;
     padding: 6px 7px;
-    font-size: 10px;
+    font-size: 12.5px;
   }
 
   .content {
@@ -3547,7 +3509,7 @@ footer span {
   .dashboard-sync {
     min-height: 36px;
     padding: 0 10px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .provider-grid {
@@ -3610,7 +3572,7 @@ footer span {
 
   .match-category-tabs button {
     padding: 0 8px;
-    font-size: 9px;
+    font-size: 12px;
   }
 
   .match-search {
@@ -3712,14 +3674,14 @@ footer span {
   .mobile-nav-item small {
     overflow: hidden;
     max-width: 100%;
-    font-size: 8px;
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .mobile-nav-item.active {
-    color: #ffa15b;
-    background: rgba(255, 129, 38, 0.08);
+    color: #94a6ff;
+    background: rgba(75, 105, 255, 0.08);
   }
 
   .main {
@@ -3744,7 +3706,7 @@ footer span {
 
   .connection-pill {
     padding: 5px 7px;
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .match-detail-grid {
@@ -3774,10 +3736,10 @@ footer span {
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border: 1px solid rgba(255, 129, 38, 0.22);
+  border: 1px solid rgba(75, 105, 255, 0.22);
   border-radius: 9px;
   background: var(--accent-soft);
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .steam-match-history-status {
@@ -3785,11 +3747,11 @@ footer span {
   align-items: center;
   gap: 7px;
   color: #a9b3bd;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .steam-match-history-status svg {
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .steam-match-history-form {
@@ -3802,7 +3764,7 @@ footer span {
   display: grid;
   gap: 7px;
   color: #a7b0ba;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .steam-secret-input {
@@ -3815,8 +3777,8 @@ footer span {
 }
 
 .steam-secret-input:focus-within {
-  border-color: rgba(255, 129, 38, 0.55);
-  box-shadow: 0 0 0 3px rgba(255, 129, 38, 0.08);
+  border-color: rgba(75, 105, 255, 0.55);
+  box-shadow: 0 0 0 3px rgba(75, 105, 255, 0.08);
 }
 
 .steam-secret-input input {
@@ -3844,7 +3806,7 @@ footer span {
 }
 
 .steam-secret-input button:hover {
-  color: #ffad70;
+  color: #94a6ff;
 }
 
 .steam-match-history-actions {
@@ -3857,12 +3819,12 @@ footer span {
 .steam-match-history > div > button {
   min-height: 37px;
   padding: 0 13px;
-  border: 1px solid rgba(255, 129, 38, 0.35);
+  border: 1px solid rgba(75, 105, 255, 0.35);
   border-radius: 8px;
   background: var(--accent-soft);
-  color: #ffad70;
+  color: #94a6ff;
   font: inherit;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -3887,4 +3849,37 @@ footer span {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.brand-wordmark {
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+a.sidebar-bottom {
+  padding: 12px 14px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.library-video-card video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.profile-account-note a {
+  color: var(--blue-text);
+}
+
+.mobile-nav-item small {
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
+
+.profile-account-section .soon {
+  margin: 20px 0;
 }

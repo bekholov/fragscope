@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import Fastify from "fastify";
 import test from "node:test";
+import { CommentaryError } from "../src/highlights/momentCaster.js";
 import { registerHighlightMomentRoutes } from "../src/highlights/momentRoutes.js";
 
 test("highlight moments require authentication and use the session user", async () => {
@@ -79,6 +80,44 @@ test("highlight moments require authentication and use the session user", async 
       render_error_code: null,
     });
     assert.equal(authenticated.body.includes("storage"), false);
+  } finally {
+    await app.close();
+  }
+});
+
+test("moment commentary checks the session, the request and reports limits", async () => {
+  const app = Fastify();
+  const momentId = "00000000-0000-4000-8000-000000000001";
+  const calls: unknown[][] = [];
+  registerHighlightMomentRoutes(app, {
+    getUserId: async (request) =>
+      request.headers.authorization === "Bearer session-user" ? "session-user" : null,
+    commentary: async (...args) => {
+      calls.push(args.slice(0, 3));
+      if (calls.length > 1) throw new CommentaryError("commentary_limit_reached", 429);
+      return { title: "T", commentary: "C", tip: "P" };
+    },
+  });
+  const post = (id: string, payload: object, signedIn = true) => app.inject({
+    method: "POST",
+    url: `/api/player/highlights/moments/${id}/commentary`,
+    headers: signedIn ? { authorization: "Bearer session-user" } : {},
+    payload,
+  });
+  try {
+    assert.equal((await post(momentId, { language: "uz" }, false)).statusCode, 401);
+    assert.equal((await post("not-a-uuid", { language: "uz" })).statusCode, 400);
+    assert.equal((await post(momentId, { language: "de" })).statusCode, 400);
+    assert.deepEqual(calls, []);
+
+    const written = await post(momentId, { language: "uz" });
+    assert.equal(written.statusCode, 200);
+    assert.deepEqual(written.json(), { title: "T", commentary: "C", tip: "P" });
+    assert.deepEqual(calls, [["session-user", momentId, "uz"]]);
+
+    const limited = await post(momentId, { language: "uz" });
+    assert.equal(limited.statusCode, 429);
+    assert.equal(limited.json().code, "commentary_limit_reached");
   } finally {
     await app.close();
   }

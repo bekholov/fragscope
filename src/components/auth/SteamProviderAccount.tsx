@@ -83,9 +83,7 @@ function SteamProviderAccount({
         ) : authStatus === "error" ||
           (authStatus === "authenticated" && !session.authenticated) ? (
           <p className="profile-account-error">{t.steamAccountLoadError}</p>
-        ) : (
-          <p className="profile-account-note">{t.steamLoginPanelDescription}</p>
-        )}
+        ) : null}
         {message === "success" ? (
           <p className="profile-account-success">{t.steamUnlinkSuccess}</p>
         ) : null}

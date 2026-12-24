@@ -1,4 +1,5 @@
 import { Map } from "lucide-react";
+import { formatMapName } from "./mapName";
 
 type MapArtworkProps = {
   mapName: string | null;
@@ -13,14 +14,6 @@ type MapArtworkProps = {
     unknownResult: string;
   };
 };
-
-function formatMapName(
-  mapName: string | null,
-  unavailable = "—",
-): string {
-  if (!mapName?.trim()) return unavailable;
-  return mapName.trim().replace(/^de_/, "").replaceAll("_", " ");
-}
 
 function MapArtwork({
   mapName,

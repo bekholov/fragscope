@@ -14,18 +14,28 @@ import { useStatistics } from "./statistics/useStatistics";
 import { useSteamStatistics } from "./statistics/useSteamStatistics";
 import AppShell from "./components/layout/AppShell";
 import ClipsPage from "./pages/Clips/ClipsPage";
+import { faceitEnabled } from "./features";
 import HomePage from "./pages/Home/HomePage";
+import SteamHomePage from "./pages/Home/SteamHomePage";
 import MatchesPage from "./pages/Matches/MatchesPage";
+import SteamMatchesPage from "./pages/Matches/SteamMatchesPage";
 import LeaguePage from "./pages/League/LeaguePage";
+import LeagueSoonPage from "./pages/League/LeagueSoonPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
 import LandingPage from "./pages/Landing/LandingPage";
 import type { ClipFilter } from "./types/clips";
 import type { Language } from "./types/language";
 import type { NavigationId, NavigationItem } from "./types/navigation";
+import {
+  initialLandingLanguage,
+  languageFromPath,
+  loadLanguage,
+  saveLanguage,
+} from "./i18n/language";
 import "./App.css";
 
 function DashboardApp() {
-  const [language, setLanguage] = useState<Language>("UZ");
+  const [language, setLanguage] = useState<Language>(loadLanguage);
   const [active, setActive] = useState<NavigationId>("home");
   const [apiHealth, setApiHealth] = useState<
     "checking" | "online" | "unavailable"
@@ -39,6 +49,20 @@ function DashboardApp() {
   );
 
   const t = translations[language];
+  const changeLanguage = (next: Language) => {
+    saveLanguage(next);
+    setLanguage(next);
+  };
+
+  const navigate = (next: NavigationId) => {
+    setActive(next);
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = language.toLowerCase();
+  }, [language]);
+
   const faceitId = auth.session.authenticated
     ? auth.session.user.accounts.find(
         (account) =>
@@ -98,28 +122,29 @@ function DashboardApp() {
       session={auth.session}
       apiHealth={apiHealth}
       t={t}
-      onNavigate={setActive}
-      onLanguageChange={setLanguage}
+      onNavigate={navigate}
+      onLanguageChange={changeLanguage}
     >
-      {active === "home" ? (
-        <HomePage
+      {!faceitEnabled && active === "home" ? (
+        <SteamHomePage
           t={t}
-          onNavigate={setActive}
+          onNavigate={navigate}
           onConnectSteam={auth.connectSteam}
           authStatus={auth.status}
           authSession={auth.session}
-          faceitAccount={faceitAccount}
           authError={auth.error}
-          statisticsStatus={statistics.status}
-          statisticsData={statistics.data}
-          statisticsError={statistics.error}
-          onSyncStatistics={statistics.sync}
-          syncing={statistics.syncing}
           steamStatisticsStatus={steamStatistics.status}
           steamStatisticsData={steamStatistics.data}
-          steamStatisticsError={steamStatistics.error}
           onRefreshSteamStatistics={steamStatistics.refresh}
         />
+      ) : !faceitEnabled && active === "matches" ? (
+        <SteamMatchesPage
+          t={t}
+          authenticated={auth.status === "authenticated"}
+          onNavigate={navigate}
+        />
+      ) : !faceitEnabled && active === "league" ? (
+        <LeagueSoonPage t={t} />
       ) : active === "matches" ? (
         <MatchesPage
           t={t}
@@ -152,12 +177,11 @@ function DashboardApp() {
           onConnectSteam={auth.connectSteam}
           onLogout={auth.logout}
           onRefresh={auth.refresh}
-          statistics={statistics.data}
         />
       ) : (
         <HomePage
           t={t}
-          onNavigate={setActive}
+          onNavigate={navigate}
           onConnectSteam={auth.connectSteam}
           authStatus={auth.status}
           authSession={auth.session}
@@ -170,7 +194,6 @@ function DashboardApp() {
           syncing={statistics.syncing}
           steamStatisticsStatus={steamStatistics.status}
           steamStatisticsData={steamStatistics.data}
-          steamStatisticsError={steamStatistics.error}
           onRefreshSteamStatistics={steamStatistics.refresh}
         />
       )}
@@ -178,26 +201,34 @@ function DashboardApp() {
   );
 }
 
+function dashboardOpen(): boolean {
+  return window.location.hash.startsWith("#dashboard");
+}
+
 function App() {
-  const [view, setView] = useState<"landing" | "dashboard">(
-    window.location.hash === "#dashboard"
-      ? "dashboard"
-      : "landing",
+  const [view, setView] = useState<"landing" | "dashboard">(() =>
+    dashboardOpen() ? "dashboard" : "landing"
   );
 
   useEffect(() => {
+    // A language address is a choice; "/" alone must not undo an earlier one.
+    const chosen = languageFromPath(window.location.pathname);
+    if (chosen) saveLanguage(chosen);
+
     const handleHashChange = () => {
-      setView(
-        window.location.hash === "#dashboard"
-          ? "dashboard"
-          : "landing",
-      );
+      const next = dashboardOpen() ? "dashboard" : "landing";
+      setView((current) => {
+        if (current !== next && next === "dashboard") window.scrollTo(0, 0);
+        return next;
+      });
     };
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);
-  });
+  }, []);
 
-  if (view === "landing") return <LandingPage />;
+  if (view === "landing") {
+    return <LandingPage language={initialLandingLanguage()} />;
+  }
   return <DashboardApp />;
 }
 

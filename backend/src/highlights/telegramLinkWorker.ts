@@ -1,254 +1,18 @@
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import {
-  consumeTelegramLinkCode,
-  isTelegramLinkCode,
-  type TelegramLinkResult,
-} from "./telegramLinking.js";
+  logWorkerError,
+  telegramApiRequest,
+  TelegramBotApiError,
+} from "./telegramApi.js";
+import {
+  handleTelegramUpdate,
+  telegramSiteUrl,
+  type TelegramUpdate,
+} from "./telegramBot.js";
+import { telegramBotStore } from "./telegramBotStore.js";
 
-type TelegramMessage = {
-  text?: unknown;
-  chat?: { id?: unknown; type?: unknown };
-  from?: {
-    id?: unknown;
-    is_bot?: unknown;
-    username?: unknown;
-    first_name?: unknown;
-    last_name?: unknown;
-    language_code?: unknown;
-  };
-};
-
-type TelegramUpdate = {
-  update_id?: unknown;
-  message?: TelegramMessage;
-};
-
-type TelegramApiResponse<T> = {
-  ok?: unknown;
-  result?: T;
-  error_code?: unknown;
-  description?: unknown;
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
-
-type TelegramLanguage = "uz" | "ru" | "en";
-
-const botMessages: Record<TelegramLanguage, Record<TelegramLinkResult | "start_required" | "private_only", string>> = {
-  uz: {
-    linked: "FRAGSCOPE akkauntingiz Telegram'ga muvaffaqiyatli ulandi.",
-    already_linked: "Bu Telegram akkaunti FRAGSCOPE akkauntingizga allaqachon ulangan.",
-    invalid_code: "Kod yaroqsiz, muddati tugagan yoki ishlatilgan. FRAGSCOPE profilidan yangi kod oling.",
-    rate_limited: "Urinishlar soni oshib ketdi. 15 daqiqadan so'ng yangi kod bilan urinib ko'ring.",
-    telegram_account_already_linked: "Bu Telegram akkaunti boshqa FRAGSCOPE akkauntiga ulangan.",
-    fragscope_telegram_already_linked: "FRAGSCOPE akkauntingizda boshqa Telegram akkaunti ulangan.",
-    start_required: "FRAGSCOPE profilidan yangi ulash kodini oling va /start <kod> yuboring.",
-    private_only: "Ulash uchun bot bilan shaxsiy chatdan foydalaning.",
-  },
-  ru: {
-    linked: "Ваш аккаунт FRAGSCOPE успешно привязан к Telegram.",
-    already_linked: "Этот аккаунт Telegram уже привязан к вашему FRAGSCOPE.",
-    invalid_code: "Код недействителен, истёк или уже использован. Получите новый код в профиле FRAGSCOPE.",
-    rate_limited: "Слишком много попыток. Попробуйте через 15 минут с новым кодом.",
-    telegram_account_already_linked: "Этот аккаунт Telegram привязан к другому аккаунту FRAGSCOPE.",
-    fragscope_telegram_already_linked: "К вашему FRAGSCOPE уже привязан другой аккаунт Telegram.",
-    start_required: "Получите новый код в профиле FRAGSCOPE и отправьте /start <код>.",
-    private_only: "Для привязки используйте личный чат с ботом.",
-  },
-  en: {
-    linked: "Your FRAGSCOPE account is now linked to Telegram.",
-    already_linked: "This Telegram account is already linked to your FRAGSCOPE account.",
-    invalid_code: "The code is invalid, expired, or already used. Get a new code in your FRAGSCOPE profile.",
-    rate_limited: "Too many attempts. Try again in 15 minutes with a new code.",
-    telegram_account_already_linked: "This Telegram account is linked to another FRAGSCOPE account.",
-    fragscope_telegram_already_linked: "A different Telegram account is already linked to your FRAGSCOPE account.",
-    start_required: "Get a new linking code in your FRAGSCOPE profile and send /start <code>.",
-    private_only: "Use a private chat with the bot to link your account.",
-  },
-};
-
-function safeTelegramDiagnostic(value: string, token: string): string {
-  const withoutToken = token ? value.replaceAll(token, "[redacted]") : value;
-  return withoutToken
-    .replace(/https?:\/\/api\.telegram\.org\/bot[^\s]+/gi, "[Telegram Bot API URL]")
-    .replace(/[\r\n]/g, " ")
-    .slice(0, 500);
-}
-
-export class TelegramBotApiError extends Error {
-  readonly description: string | null;
-
-  constructor(
-    readonly httpStatus: number,
-    readonly telegramErrorCode: number | null,
-    description: string | null,
-    token: string,
-  ) {
-    super("telegram_api_error");
-    this.description = description
-      ? safeTelegramDiagnostic(description, token)
-      : null;
-  }
-}
-
-function telegramLanguage(value: unknown): TelegramLanguage {
-  if (typeof value !== "string") return "en";
-  if (value.toLowerCase().startsWith("uz")) return "uz";
-  if (value.toLowerCase().startsWith("ru")) return "ru";
-  return "en";
-}
-
-function safeTelegramId(value: unknown): string | null {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
-    return null;
-  }
-  return String(value);
-}
-
-function parseStartCommand(text: unknown): { code: string | null; isStart: boolean } {
-  if (typeof text !== "string") return { code: null, isStart: false };
-  const command = text.trim().match(/^\/start(?:@[A-Za-z0-9_]+)?(?:\s+(\S+))?$/);
-  if (!command) return { code: null, isStart: false };
-  const code = command[1] ?? null;
-  return {
-    code: code && isTelegramLinkCode(code) ? code : null,
-    isStart: true,
-  };
-}
-
-export async function telegramApiRequest<T>(
-  token: string,
-  method: "getUpdates" | "sendMessage",
-  payload: Record<string, unknown>,
-  fetcher: typeof fetch,
-  signal?: AbortSignal,
-): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
-      signal,
-    });
-  } catch (error) {
-    const detail = error instanceof Error
-      ? safeTelegramDiagnostic(error.message, token)
-      : "Unknown network failure";
-    throw new Error(`telegram_network_error: ${detail}`, { cause: error });
-  }
-
-  let decoded: unknown;
-  try {
-    decoded = await response.json();
-  } catch {
-    throw new TelegramBotApiError(
-      response.status,
-      null,
-      "Telegram returned a non-JSON response",
-      token,
-    );
-  }
-  if (!isRecord(decoded)) {
-    throw new TelegramBotApiError(
-      response.status,
-      null,
-      "Telegram returned an invalid response body",
-      token,
-    );
-  }
-  const result = decoded as TelegramApiResponse<T>;
-  if (!response.ok || result.ok !== true) {
-    throw new TelegramBotApiError(
-      response.status,
-      typeof result.error_code === "number" ? result.error_code : null,
-      typeof result.description === "string" ? result.description : null,
-      token,
-    );
-  }
-  if (result.result === undefined) {
-    throw new TelegramBotApiError(
-      response.status,
-      null,
-      "Telegram returned no result",
-      token,
-    );
-  }
-  return result.result;
-}
-
-export function logWorkerError(stage: string, error: unknown, token: string): void {
-  if (error instanceof TelegramBotApiError) {
-    console.error(JSON.stringify({
-      stage,
-      code: "telegram_api_error",
-      http_status: error.httpStatus,
-      telegram_error_code: error.telegramErrorCode,
-      telegram_description: error.description,
-    }));
-    return;
-  }
-
-  const message = error instanceof Error
-    ? safeTelegramDiagnostic(error.message, token)
-    : "Unknown failure";
-  console.error(JSON.stringify({
-    stage,
-    code: message || "operation_failed",
-  }));
-}
-
-async function processUpdate(
-  update: TelegramUpdate,
-  token: string,
-  fetcher: typeof fetch,
-): Promise<void> {
-  const message = update.message;
-  const start = parseStartCommand(message?.text);
-  if (!start.isStart || !message?.from) return;
-
-  const chatId = safeTelegramId(message?.chat?.id);
-  const telegramUserId = safeTelegramId(message?.from?.id);
-  const language = telegramLanguage(message?.from?.language_code);
-  let responseKey: TelegramLinkResult | "start_required" | "private_only";
-
-  if (message.from.is_bot === true || !chatId || !telegramUserId) return;
-  if (message.chat?.type !== "private" || chatId !== telegramUserId) {
-    responseKey = "private_only";
-  } else if (!start.code) {
-    responseKey = "start_required";
-  } else {
-    const username = typeof message.from.username === "string"
-      ? message.from.username
-      : null;
-    const fullName = [
-      message.from.first_name,
-      message.from.last_name,
-    ].filter((part): part is string => typeof part === "string" && part.trim().length > 0)
-      .join(" ");
-    const displayName = username ?? (fullName || null);
-    responseKey = await consumeTelegramLinkCode(
-      telegramUserId,
-      start.code,
-      displayName,
-    );
-  }
-
-  try {
-    await telegramApiRequest(
-      token,
-      "sendMessage",
-      { chat_id: chatId, text: botMessages[language][responseKey] },
-      fetcher,
-      AbortSignal.timeout(15_000),
-    );
-  } catch (error) {
-    logWorkerError("telegram_link_worker_send_message", error, token);
-  }
-}
+export { logWorkerError, telegramApiRequest, TelegramBotApiError };
 
 function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -315,7 +79,7 @@ export async function runTelegramLinkWorker(options: {
           {
             offset,
             timeout: 20,
-            allowed_updates: ["message"],
+            allowed_updates: ["message", "callback_query"],
           },
           fetcher,
           AbortSignal.any([options.signal, AbortSignal.timeout(30_000)]),
@@ -336,7 +100,19 @@ export async function runTelegramLinkWorker(options: {
       for (const update of updates) {
         if (options.signal.aborted) break;
         try {
-          await processUpdate(update, options.token, fetcher);
+          await handleTelegramUpdate(update, {
+            store: telegramBotStore,
+            siteUrl: telegramSiteUrl(config),
+            call: (method, payload) => telegramApiRequest(
+              options.token,
+              method,
+              payload,
+              fetcher,
+              AbortSignal.timeout(15_000),
+            ),
+            onSendError: (error) =>
+              logWorkerError("telegram_link_worker_send_message", error, options.token),
+          });
         } catch (error) {
           logWorkerError("telegram_link_worker_process_update", error, options.token);
           await delay(Math.max(options.pollMs, 10_000), options.signal);

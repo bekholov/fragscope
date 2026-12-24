@@ -21,13 +21,16 @@ import {
   type SubscriptionOverview,
 } from "../../statistics/api";
 import { useCallback, useEffect, useState } from "react";
+import { faceitEnabled } from "../../features";
+import MomentCard from "../../components/moments/MomentCard";
+import { formatWeaponName } from "../../statistics/weaponName";
+import { formatMapName } from "../../components/maps/mapName";
 import type { Translations } from "../../i18n/types";
 import { momentTitleKey } from "../../statistics/momentLabels";
 import { formatMatchScore } from "../Matches/matchUtils";
 
-function formatDemoTimestamp(timestampMs: number): string {
-  const totalSeconds = Math.floor(timestampMs / 1000);
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+function formatGigabytes(bytes: number): string {
+  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
 }
 
 function formatVideoDuration(durationMs: number): string {
@@ -70,6 +73,7 @@ function ClipsPage({
   const [demoStatusError, setDemoStatusError] = useState(false);
   const [faceitMoments, setFaceitMoments] = useState<FaceitDemoMoment[]>([]);
   const [faceitProcessing, setFaceitProcessing] = useState<FaceitDemoProcessing[]>([]);
+  const [aiCaster, setAiCaster] = useState(false);
   const [momentRequestState, setMomentRequestState] = useState<{
     accountId: string;
     status: "ready" | "empty" | "error";
@@ -142,8 +146,6 @@ function ClipsPage({
   }, [authenticated, completedRenders]);
 
   const momentAccountId = steamId ?? faceitId;
-  const sourceLabel = (source: HighlightVideo["source_provider"]) =>
-    source === "steam" ? t.clipsSourceSteam : t.clipsSourceFaceit;
 
   const refreshFaceitMoments = useCallback(async (
     requestedAccountId: string,
@@ -153,6 +155,7 @@ function ClipsPage({
     if (!isActive()) return;
     setFaceitMoments(result.moments);
     setFaceitProcessing(result.processing);
+    setAiCaster(result.aiCaster);
     setMomentRequestState({
       accountId: requestedAccountId,
       status: result.moments.length > 0 || result.processing.length > 0
@@ -168,6 +171,7 @@ function ClipsPage({
         if (!active) return;
         setFaceitMoments(result.moments);
         setFaceitProcessing(result.processing);
+    setAiCaster(result.aiCaster);
         setMomentRequestState({
           accountId: momentAccountId,
           status: result.moments.length > 0 || result.processing.length > 0
@@ -229,7 +233,7 @@ function ClipsPage({
   }, []);
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || !faceitEnabled) return;
     let active = true;
     void getDemoAcquisitions()
       .then((acquisitions) => {
@@ -344,17 +348,18 @@ function ClipsPage({
 
   return (
     <div className="clips-page">
-      <div className="eyebrow">FRAGSCOPE / MEDIA</div>
-      <h1>{t.clipsTitle}</h1>
+      <h1>{t.clips}</h1>
       <p>{t.clipsSubtitle}</p>
 
-      <ClipsToolbar
-        filters={filters}
-        activeFilter={activeFilter}
-        onFilterChange={onFilterChange}
-        t={t}
-      />
-      {statisticsStatus === "loading" ? (
+      {faceitEnabled ? (
+        <ClipsToolbar
+          filters={filters}
+          activeFilter={activeFilter}
+          onFilterChange={onFilterChange}
+          t={t}
+        />
+      ) : null}
+      {!faceitEnabled ? null : statisticsStatus === "loading" ? (
         <ClipsEmptyState
           title={t.loadingMatches}
           description={t.loadingMatchesDescription}
@@ -486,51 +491,9 @@ function ClipsPage({
         <p className="demo-acquisition-error" role="alert">{t.retryVideoError}</p>
       ) : null}
 
-      <section className="match-detail subscription-overview" aria-live="polite">
-        <div className="match-detail-heading">
-          <div>
-            <div className="eyebrow">FRAGSCOPE / PLAN</div>
-            <h2>{t.subscriptionTitle}</h2>
-          </div>
-        </div>
-        {!authenticated ? (
-          <p className="muted">{t.authenticationRequiredDescription}</p>
-        ) : subscriptionStatus === "loading" ? (
-          <p className="muted">{t.subscriptionLoading}</p>
-        ) : subscriptionStatus === "error" ? (
-          <p className="match-detail-error" role="alert">{t.subscriptionError}</p>
-        ) : subscriptionStatus === "ready" && subscription ? (
-          <>
-            <p className="subscription-plan-name">
-              {subscription.subscription?.plan_code === "free"
-                ? t.subscriptionFreePlan
-                : subscription.subscription?.display_name ?? t.subscriptionRequired}
-            </p>
-            <p className="muted">{t.subscriptionBillingUnavailable}</p>
-            <div className="subscription-usage">
-              <span>
-                {t.subscriptionUsage}:{" "}
-                {subscription.usage.reserved_highlights +
-                  subscription.usage.completed_highlights}
-                {" / "}
-                {subscription.usage.monthly_highlight_limit ?? "—"}
-              </span>
-              <span>
-                {t.subscriptionStorage}:{" "}
-                {subscription.usage.stored_video_bytes.toLocaleString()}
-                {" / "}
-                {subscription.usage.max_storage_bytes?.toLocaleString() ?? "—"}
-                {" bytes"}
-              </span>
-            </div>
-          </>
-        ) : null}
-      </section>
-
       <section className="match-detail detected-moments" aria-live="polite">
         <div className="match-detail-heading">
           <div>
-            <div className="eyebrow">CS2 DEMO EVENTS</div>
             <h2>{t.detectedMomentsTitle}</h2>
             <p className="muted">{t.detectedMomentsSubtitle}</p>
           </div>
@@ -553,7 +516,7 @@ function ClipsPage({
               <p className="muted">{t.subscriptionRequired}</p>
             ) : null}
             <div className="demo-processing-list">
-              {faceitProcessing.map((item) => {
+              {faceitProcessing.filter((item) => item.status !== "completed").map((item) => {
                 const statusLabel: Record<FaceitDemoProcessing["status"], string> = {
                   queued: t.momentWaiting,
                   processing: t.momentProcessing,
@@ -567,7 +530,7 @@ function ClipsPage({
                     className={`demo-processing-status ${item.status}`}
                     key={item.provider_match_id}
                   >
-                    <span>{item.map_name ?? t.matchMapUnknown}</span>
+                    <span>{formatMapName(item.map_name, t.matchMapUnknown)}</span>
                     <span>{item.progress}%</span>
                     <strong>{statusLabel[item.status]}</strong>
                   </div>
@@ -578,57 +541,22 @@ function ClipsPage({
             faceitProcessing.every((item) => item.status === "completed") ? (
               <p className="muted">{t.detectedMomentsEmpty}</p>
             ) : null}
-            <div className="detected-moments-grid">
+            <div className="moment-grid">
               {faceitMoments.map((moment) => (
                 (() => {
-                  const renderLabels: Record<
-                    NonNullable<FaceitDemoMoment["render_status"]>,
-                    string
-                  > = {
-                    queued: t.renderQueued,
-                    processing: t.renderProcessing,
-                    completed: t.renderCompleted,
-                    failed: t.renderFailed,
-                    blocked: t.renderBlocked,
-                    cancelled: t.renderCancelled,
-                  };
                   const createErrors: Record<string, string> = {
                     capture_adapter_not_configured: t.clipErrorUnavailable,
                     monthly_highlight_limit_reached: t.clipErrorMonthlyLimit,
                     subscription_required: t.subscriptionRequired,
                   };
                   const renderJobId = moment.render_job_id;
-                  const timestamp = moment.timestamp_ms === null
-                    ? "—"
-                    : formatDemoTimestamp(moment.timestamp_ms);
                   return (
-                <article
-                  className="detected-moment-card"
-                  key={`${moment.provider_match_id}-${moment.round_number}-${moment.tick}-${moment.moment_type}`}
+                <MomentCard
+                  key={moment.moment_id}
+                  t={t}
+                  moment={moment}
+                  aiCaster={aiCaster}
                 >
-                  <div className="detected-moment-heading">
-                    <strong>{t[momentTitleKey[moment.moment_type]]}</strong>
-                    <span>
-                      {t.detectedMomentStatus}:{" "}
-                      {moment.render_status
-                        ? renderLabels[moment.render_status]
-                        : t.renderNotQueued}
-                    </span>
-                  </div>
-                  <div className="detected-moment-details">
-                    <span>{t.detectedMomentSource}: {sourceLabel(moment.source_provider)}</span>
-                    <span>{t.highlightScore}: {moment.score ?? "—"}</span>
-                    <span>{t.detectedMomentMap}: {moment.map_name ?? t.matchMapUnknown}</span>
-                    {moment.match_date ? (
-                      <span>{t.matchDate}: {new Date(moment.match_date).toLocaleString()}</span>
-                    ) : null}
-                    <span>{t.detectedMomentRound}: {moment.round_number}</span>
-                    <span>{t.detectedMomentKills}: {moment.kill_count}</span>
-                    <span>{t.detectedMomentHeadshots}: {moment.headshot_count}</span>
-                    <span>{t.detectedMomentPlayer}: {moment.player_name ?? "—"}</span>
-                    <span>{t.detectedMomentWeapon}: {moment.weapon ?? "—"}</span>
-                    <span>{t.detectedMomentTimestamp}: {timestamp}</span>
-                  </div>
                   {moment.render_status === "queued" ||
                   moment.render_status === "processing" ? (
                     <div className="clip-progress" role="status">
@@ -655,7 +583,7 @@ function ClipsPage({
                   (moment.render_status === "failed" || moment.render_status === "blocked") ? (
                     <button
                       type="button"
-                      className="demo-acquisition-button retry-render-button"
+                      className="moment-main"
                       disabled={retryingRenderId === renderJobId}
                       onClick={() => void retryRender(renderJobId)}
                     >
@@ -667,19 +595,18 @@ function ClipsPage({
                   {!renderJobId ? (
                     <button
                       type="button"
-                      className="demo-acquisition-button retry-render-button"
+                      className="moment-main"
                       disabled={creatingMomentId === moment.moment_id}
                       onClick={() => void createClip(moment.moment_id)}
                     >
                       {creatingMomentId === moment.moment_id ? t.creatingClip : t.createClip}
                     </button>
                   ) : null}
-                </article>
+                </MomentCard>
                   );
                 })()
               ))}
             </div>
-            <p className="muted moments-video-note">{t.momentsAreNotVideos}</p>
           </>
         ) : null}
       </section>
@@ -688,7 +615,6 @@ function ClipsPage({
         <section className="match-detail" aria-live="polite">
           <div className="match-detail-heading">
             <div>
-              <div className="eyebrow">FACEIT MATCH DETAILS</div>
               <h2>{detail?.map ?? selectedMatch.map ?? t.matchMapUnknown}</h2>
             </div>
             <button
@@ -700,25 +626,25 @@ function ClipsPage({
                 setDetailStatus("idle");
               }}
             >
-              Close
+              {t.close}
             </button>
           </div>
           {detailStatus === "loading" ? (
-            <p className="muted">Loading detailed match statistics...</p>
+            <p className="muted">{t.matchesDetailsLoading}</p>
           ) : detailStatus === "error" ? (
             <p className="match-detail-error">{detailError}</p>
           ) : detailStatus === "empty" ? (
-            <p className="muted">No detailed statistics were returned for this match.</p>
+            <p className="muted">{t.matchesDetailsError}</p>
           ) : detail ? (
             <div className="match-detail-grid">
-              <div><span>Kills</span><strong>{detail.kills ?? "—"}</strong></div>
-              <div><span>Deaths</span><strong>{detail.deaths ?? "—"}</strong></div>
-              <div><span>Assists</span><strong>{detail.assists ?? "—"}</strong></div>
-              <div><span>Headshots</span><strong>{detail.headshots ?? "—"}</strong></div>
+              <div><span>{t.matchKills}</span><strong>{detail.kills ?? "—"}</strong></div>
+              <div><span>{t.matchDeaths}</span><strong>{detail.deaths ?? "—"}</strong></div>
+              <div><span>{t.matchAssists}</span><strong>{detail.assists ?? "—"}</strong></div>
+              <div><span>{t.detectedMomentHeadshots}</span><strong>{detail.headshots ?? "—"}</strong></div>
               <div><span>K/D</span><strong>{detail.kdRatio?.toFixed(2) ?? "—"}</strong></div>
-              <div><span>HS %</span><strong>{detail.headshotPercentage?.toFixed(2) ?? "—"}%</strong></div>
-              <div><span>Outcome</span><strong>{detail.won === true ? "Win" : detail.won === false ? "Loss" : "—"}</strong></div>
-              <div><span>Map</span><strong>{detail.map ?? "—"}</strong></div>
+              <div><span>{t.headshotPercentage}</span><strong>{detail.headshotPercentage?.toFixed(2) ?? "—"}%</strong></div>
+              <div><span>{t.matchResult}</span><strong>{detail.won === true ? t.matchWon : detail.won === false ? t.matchLost : "—"}</strong></div>
+              <div><span>{t.detectedMomentMap}</span><strong>{detail.map ?? "—"}</strong></div>
             </div>
           ) : null}
         </section>
@@ -727,7 +653,6 @@ function ClipsPage({
       <section className="match-detail highlight-library" aria-live="polite">
         <div className="match-detail-heading">
           <div>
-            <div className="eyebrow">FRAGSCOPE / PRIVATE MP4</div>
             <h2>{t.highlightLibraryTitle}</h2>
             <p className="muted">{t.highlightLibrarySubtitle}</p>
           </div>
@@ -780,20 +705,28 @@ function ClipsPage({
                   ))}
                 </select>
               </label>
-              <label>
-                {t.clipsSourceFilter}
-                <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
-                  <option value="all">{t.clipsFilterAny}</option>
-                  <option value="steam">{t.clipsSourceSteam}</option>
-                  <option value="faceit">{t.clipsSourceFaceit}</option>
-                </select>
-              </label>
+              {faceitEnabled ? (
+                <label>
+                  {t.clipsSourceFilter}
+                  <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+                    <option value="all">{t.clipsFilterAny}</option>
+                    <option value="steam">{t.clipsSourceSteam}</option>
+                    <option value="faceit">{t.clipsSourceFaceit}</option>
+                  </select>
+                </label>
+              ) : null}
               <label>
                 {t.clipsMatchFilter}
                 <select value={matchFilter} onChange={(event) => setMatchFilter(event.target.value)}>
                   <option value="all">{t.clipsFilterAny}</option>
                   {[...new Set(videos.map((video) => video.provider_match_id))].map((id) => (
-                    <option key={id} value={id}>{id}</option>
+                    <option key={id} value={id}>
+                      {(() => {
+                        const video = videos.find((item) => item.provider_match_id === id);
+                        const map = formatMapName(video?.map_name ?? null, t.matchMapUnknown);
+                        return `${map}, ${id.slice(-5)}`;
+                      })()}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -853,40 +786,26 @@ function ClipsPage({
                 <div className="highlight-grid library-video-grid">
                   {visible.map((video) => (
                     <article className="highlight-card library-video-card" key={video.video_id}>
-                      {video.thumbnail_url ? (
-                        <img
-                          className="highlight-thumbnail"
-                          src={video.thumbnail_url}
-                          alt={`${video.weapon ? `${video.weapon} · ` : ""}${t[momentTitleKey[video.moment_type]]}`}
-                        />
-                      ) : (
-                        <MapArtwork
-                          mapName={video.map_name}
-                          source={sourceLabel(video.source_provider)}
-                          labels={{
-                            kicker: t.mapArtworkKicker,
-                            unavailable: t.matchMapUnknown,
-                            win: t.matchWon,
-                            loss: t.matchLost,
-                            unknownResult: t.matchResultUnknown,
-                          }}
-                        />
-                      )}
-                      <video controls preload="metadata">
+                      <video
+                        controls
+                        preload="none"
+                        poster={video.thumbnail_url ?? undefined}
+                        aria-label={t[momentTitleKey[video.moment_type]]}
+                      >
                         <source src={video.stream_url} type="video/mp4" />
                       </video>
                       <div className="clip-info">
                         <strong>
-                          {video.weapon ? `${video.weapon} · ` : ""}
                           {t[momentTitleKey[video.moment_type]]}
+                          {video.weapon ? `, ${formatWeaponName(video.weapon)}` : ""}
                         </strong>
-                        <small>{t.detectedMomentSource}: {sourceLabel(video.source_provider)}</small>
-                        <small>{t.detectedMomentMap}: {video.map_name ?? t.matchMapUnknown}</small>
-                        <small>{t.matchId}: {video.provider_match_id}</small>
-                        <small>{t.detectedMomentRound}: {video.round_number}</small>
+                        <small>
+                          {formatMapName(video.map_name, t.matchMapUnknown)}
+                          {", "}{t.detectedMomentRound.toLocaleLowerCase()} {video.round_number}
+                        </small>
                         <small>
                           {video.kill_count} {t.detectedMomentKills.toLocaleLowerCase()}
-                          {" · "}{video.headshot_count} {t.detectedMomentHeadshots.toLocaleLowerCase()}
+                          {", "}{video.headshot_count} {t.detectedMomentHeadshots.toLocaleLowerCase()}
                         </small>
                         <small>{t.highlightScore}: {video.score ?? "—"}</small>
                         <small>{t.videoDuration}: {formatVideoDuration(video.duration_ms)}</small>
@@ -904,6 +823,47 @@ function ClipsPage({
                 <p className="muted">{t.highlightLibraryEmpty}</p>
               );
             })()}
+          </>
+        ) : null}
+      </section>
+
+      <section className="match-detail subscription-overview" aria-live="polite">
+        <div className="match-detail-heading">
+          <div>
+            <h2>{t.subscriptionTitle}</h2>
+          </div>
+        </div>
+        {!authenticated ? (
+          <p className="muted">{t.authenticationRequiredDescription}</p>
+        ) : subscriptionStatus === "loading" ? (
+          <p className="muted">{t.subscriptionLoading}</p>
+        ) : subscriptionStatus === "error" ? (
+          <p className="match-detail-error" role="alert">{t.subscriptionError}</p>
+        ) : subscriptionStatus === "ready" && subscription ? (
+          <>
+            <p className="subscription-plan-name">
+              {subscription.subscription?.plan_code === "free"
+                ? t.subscriptionFreePlan
+                : subscription.subscription?.display_name ?? t.subscriptionRequired}
+            </p>
+            <p className="muted">{t.subscriptionBillingUnavailable}</p>
+            <div className="subscription-usage">
+              <span>
+                {t.subscriptionUsage}:{" "}
+                {subscription.usage.reserved_highlights +
+                  subscription.usage.completed_highlights}
+                {" / "}
+                {subscription.usage.monthly_highlight_limit ?? "—"}
+              </span>
+              <span>
+                {t.storageUsed}:{" "}
+                {formatGigabytes(subscription.usage.stored_video_bytes)}
+                {" / "}
+                {subscription.usage.max_storage_bytes === null
+                  ? "—"
+                  : formatGigabytes(subscription.usage.max_storage_bytes)}
+              </span>
+            </div>
           </>
         ) : null}
       </section>

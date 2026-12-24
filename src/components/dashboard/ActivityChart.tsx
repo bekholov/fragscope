@@ -21,7 +21,6 @@ function ActivityChart({ t, matches }: ActivityChartProps) {
     <section className="performance-card">
       <div className="section-heading">
         <div>
-          <div className="eyebrow">FACEIT / CS2</div>
           <h2>{t.matchKdTrend}</h2>
         </div>
         {points.length ? (
