@@ -26,17 +26,28 @@ export type AdminOverview = {
 export type AdminError = { stage: string; code: string; count: number; minutesAgo: number };
 export type Audience = AppLanguage | "all";
 
-export type AdminStore = {
-  overview(): Promise<AdminOverview>;
-  errors(): Promise<AdminError[]>;
-  audience(): Promise<Record<Audience, number>>;
-  recipients(audience: Audience): Promise<string[]>;
-};
-
 export type Broadcast = {
   adminId: string;
   messageId: number;
   audience: Audience;
+};
+
+export type BroadcastProgress = Broadcast & {
+  id: string;
+  lastUserId: string | null;
+  sent: number;
+  blocked: number;
+  failed: number;
+};
+
+export type AdminStore = {
+  overview(): Promise<AdminOverview>;
+  errors(): Promise<AdminError[]>;
+  audience(): Promise<Record<Audience, number>>;
+  recipients(audience: Audience, afterUserId: string | null): Promise<string[]>;
+  createBroadcast(broadcast: Broadcast): Promise<BroadcastProgress>;
+  saveBroadcast(progress: BroadcastProgress, finished: boolean): Promise<void>;
+  unfinishedBroadcast(): Promise<BroadcastProgress | null>;
 };
 
 type Draft = { audience: Audience; messageId: number | null };
@@ -48,7 +59,7 @@ export type AdminDependencies = {
   panelUrl: string | null;
   drafts: Map<string, Draft>;
   // Returns false while another broadcast is still being sent.
-  startBroadcast: (broadcast: Broadcast) => boolean;
+  startBroadcast: (broadcast: Broadcast) => Promise<boolean>;
 };
 
 const recentErrors = `
@@ -130,15 +141,50 @@ export const adminStore: AdminStore = {
     return counts;
   },
 
-  async recipients(audience) {
+  async recipients(audience, afterUserId) {
     const result = await pool.query<{ telegram_user_id: string }>(
       `SELECT telegram_user_id FROM telegram_bot_users
        WHERE blocked_at IS NULL AND news_enabled
          AND ($1::text = 'all' OR language = $1::text)
+         AND ($2::text IS NULL OR telegram_user_id > $2::text)
        ORDER BY telegram_user_id`,
-      [audience],
+      [audience, afterUserId],
     );
     return result.rows.map((row) => row.telegram_user_id);
+  },
+
+  async createBroadcast({ adminId, messageId, audience }) {
+    const result = await pool.query<{ id: string }>(
+      `INSERT INTO telegram_broadcasts (admin_id, message_id, audience)
+       VALUES ($1, $2, $3) RETURNING id`,
+      [adminId, messageId, audience],
+    );
+    return {
+      id: result.rows[0].id, adminId, messageId, audience,
+      lastUserId: null, sent: 0, blocked: 0, failed: 0,
+    };
+  },
+
+  async saveBroadcast({ id, lastUserId, sent, blocked, failed }, finished) {
+    await pool.query(
+      `UPDATE telegram_broadcasts
+       SET last_user_id = $2, sent = $3, blocked = $4, failed = $5,
+           finished_at = CASE WHEN $6::boolean THEN NOW() END
+       WHERE id = $1`,
+      [id, lastUserId, sent, blocked, failed, finished],
+    );
+  },
+
+  async unfinishedBroadcast() {
+    // Older news is stale; it is better left unsent.
+    const result = await pool.query<BroadcastProgress>(
+      `SELECT id, admin_id AS "adminId", message_id::int AS "messageId", audience,
+              last_user_id AS "lastUserId", sent, blocked, failed
+       FROM telegram_broadcasts
+       WHERE finished_at IS NULL AND created_at > NOW() - INTERVAL '1 day'
+       ORDER BY created_at LIMIT 1`,
+    );
+    return result.rows[0] ?? null;
   },
 };
 
@@ -286,7 +332,7 @@ export async function handleAdminInput(
       return true;
     }
     drafts.delete(adminId);
-    const started = startBroadcast({
+    const started = await startBroadcast({
       adminId, messageId: draft.messageId, audience: draft.audience,
     });
     await show({
@@ -299,8 +345,10 @@ export async function handleAdminInput(
   return true;
 }
 
+// Sends to everyone after the last person reached and saves each step, so a
+// restarted bot neither repeats the message nor leaves people out.
 export async function runBroadcast(
-  { adminId, messageId, audience }: Broadcast,
+  broadcast: BroadcastProgress,
   options: {
     store: AdminStore;
     call: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<unknown>;
@@ -310,17 +358,20 @@ export async function runBroadcast(
     // Telegram allows about 30 messages a second; clips need room too.
     pauseMs?: number;
   },
-): Promise<{ sent: number; blocked: number; failed: number; left: number }> {
-  const recipients = await options.store.recipients(audience);
-  const result = { sent: 0, blocked: 0, failed: 0, left: recipients.length };
+): Promise<BroadcastProgress> {
+  const progress = { ...broadcast };
+  const { adminId, messageId } = broadcast;
+  const recipients = await options.store.recipients(broadcast.audience, broadcast.lastUserId);
   const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
   for (const chatId of recipients) {
-    for (let attempt = 1; !options.signal.aborted; attempt += 1) {
+    for (let attempt = 1; ; attempt += 1) {
+      // The bot is stopping: this person is first in line after the restart.
+      if (options.signal.aborted) return progress;
       try {
         await options.call("copyMessage", {
           chat_id: chatId, from_chat_id: adminId, message_id: messageId,
         });
-        result.sent += 1;
+        progress.sent += 1;
       } catch (error) {
         const code = error instanceof TelegramBotApiError ? error.telegramErrorCode : null;
         if (code === 429 && attempt < 4) {
@@ -329,28 +380,28 @@ export async function runBroadcast(
           continue;
         }
         if (code === 403) {
-          result.blocked += 1;
+          progress.blocked += 1;
           await options.setBlocked(chatId);
         } else {
-          result.failed += 1;
+          progress.failed += 1;
           options.onError(error);
         }
       }
-      result.left -= 1;
       break;
     }
-    if (options.signal.aborted) break;
+    progress.lastUserId = chatId;
+    await options.store.saveBroadcast(progress, false);
     await wait(options.pauseMs ?? 50);
   }
+  await options.store.saveBroadcast(progress, true);
   await options.call("sendMessage", {
     chat_id: adminId,
     text: [
-      result.left > 0 ? "Xabar to‘xtab qoldi." : "Xabar yuborildi.",
-      `Yetib bordi: ${result.sent}`,
-      `Botni bloklagan: ${result.blocked}`,
-      `Xato: ${result.failed}`,
-      ...(result.left > 0 ? [`Yuborilmadi: ${result.left}`] : []),
+      "Xabar yuborildi.",
+      `Yetib bordi: ${progress.sent}`,
+      `Botni bloklagan: ${progress.blocked}`,
+      `Xato: ${progress.failed}`,
     ].join("\n"),
   });
-  return result;
+  return progress;
 }

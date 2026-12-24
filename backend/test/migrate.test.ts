@@ -25,6 +25,7 @@ const migrationNames = [
   "017_steam_match_sync.sql",
   "018_ai_commentary_and_bot.sql",
   "019_telegram_bot_onboarding.sql",
+  "020_bot_notices_and_auto_clips.sql",
 ];
 
 type Scenario = {

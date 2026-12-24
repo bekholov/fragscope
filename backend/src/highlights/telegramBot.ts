@@ -82,6 +82,14 @@ export type BotDependencies = {
 };
 
 const pageSize = 5;
+// Failures that would only repeat, so no "try again" is offered.
+const finalFailures = new Set([
+  "demo_expired",
+  "clip_boundaries_unavailable",
+  "video_storage_limit_reached",
+  "subscription_required",
+  "rendering_disabled",
+]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
 const botUrl = "https://t.me/FRAGSCOPE_bot";
 
@@ -332,6 +340,12 @@ export async function handleTelegramUpdate(
             ...(account.notificationsEnabled ? {} : { style: "success" as const }),
           }]
         : siteButton(t.buttonConnect, "success"),
+      account?.notificationsEnabled
+        ? [{
+            text: t.auto(account.autoClips),
+            callback_data: account.autoClips ? "auto:off" : "auto:on",
+          }]
+        : [],
       [{ text: t.news(news), callback_data: news ? "news:off" : "news:on" }],
       [{ text: t.buttonLanguage, callback_data: "language" }],
       account ? [{ text: t.buttonUnlink, callback_data: "unlink", style: "danger" }] : [],
@@ -357,11 +371,13 @@ export async function handleTelegramUpdate(
       ? t.renderQueued
       : waiting
         ? t.renderWorking(moment.renderProgress ?? 0)
-        : failed ? t.renderFailed : t.momentLimit(clipsUsed(account));
+        : failed
+          ? `⚠️ ${failureReason(moment.renderError, language)}`
+          : t.momentLimit(clipsUsed(account));
     return {
       text: `${clipCaption(moment, language, null)}\n\n${state}`,
       buttons: [
-        [waiting
+        failed && finalFailures.has(moment.renderError ?? "") ? [] : [waiting
           ? { text: t.buttonRefresh, callback_data: `moment:${moment.momentId}` }
           : {
               text: failed ? t.buttonRetry : t.buttonCreate,
@@ -514,6 +530,15 @@ export async function handleTelegramUpdate(
           botUser.newsEnabled,
         ));
       });
+    } else if (action === "auto" && (value === "on" || value === "off")) {
+      await needsAccount(async (account) => {
+        await store.setAutoClips(account.userId, value === "on");
+        notice = value === "on" ? t.autoOn : t.autoOff;
+        await show(settingsScreen(
+          { ...account, autoClips: value === "on" },
+          botUser.newsEnabled,
+        ));
+      });
     } else if (action === "news" && (value === "on" || value === "off")) {
       await store.setNews(telegramUserId, value === "on");
       notice = value === "on" ? t.newsOn : t.newsOff;
@@ -625,6 +650,37 @@ export function clipCaption(
   return aiTitle
     ? `<b>${escapeTelegramHtml(aiTitle.slice(0, 200))}</b>\n${title}\n${escapeTelegramHtml(facts)}`
     : `<b>${title}</b>\n${escapeTelegramHtml(facts)}`;
+}
+
+function failureReason(code: string | null, language: AppLanguage): string {
+  const reasons: Record<string, string> = botCopy[language].failReasons;
+  return reasons[code ?? ""] ?? reasons.other;
+}
+
+// Sent when a clip the person asked for could not be made.
+export function clipFailureScreen(
+  clip: Omit<BotClip, "videoId" | "fileId"> & { momentId: string; errorCode: string | null },
+  language: AppLanguage,
+): Screen {
+  const t = botCopy[language];
+  return {
+    text: [
+      `⚠️ <b>${t.failTitle}</b>`,
+      clipCaption(clip, language, null),
+      "",
+      failureReason(clip.errorCode, language),
+      t.failQuota,
+    ].join("\n"),
+    buttons: [
+      finalFailures.has(clip.errorCode ?? "")
+        ? []
+        : [{ text: t.buttonRetry, callback_data: `make:${clip.momentId}`, style: "success" as const }],
+      [
+        { text: t.buttonMoments, callback_data: "moments" },
+        { text: t.buttonMenu, callback_data: "home" },
+      ],
+    ].filter((row) => row.length > 0),
+  };
 }
 
 export function clipKeyboard(language: AppLanguage, siteUrl: string | null) {

@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { config } from "../src/config.js";
 import { pool } from "../src/db/pool.js";
-import { claimNextRenderJob, processRenderJob } from "../src/highlights/renderWorker.js";
+import {
+  claimNextRenderJob,
+  processRenderJob,
+  recordRenderFailure,
+  RenderError,
+} from "../src/highlights/renderWorker.js";
 
 type Fixture = {
   userId: string;
@@ -235,6 +240,37 @@ test("PostgreSQL render failures are recorded and return reserved quota", async 
       reserved_highlights: 0,
       parent_status: "blocked",
     });
+  } finally {
+    await removeFixtures(fixtures);
+  }
+});
+
+test("PostgreSQL clips wait while someone plays on the recording computer", async (context) => {
+  if (process.env.RUN_DATABASE_TESTS !== "true") {
+    context.skip("Set RUN_DATABASE_TESTS=true to run PostgreSQL integration coverage");
+    return;
+  }
+
+  const fixtures: Fixture[] = [];
+  try {
+    const { renderJobId } = await createQueuedRender(fixtures);
+    const state = async () => (await pool.query(
+      `SELECT status, attempts, entitlement_reserved, next_run_at > NOW() + INTERVAL '1 minute' AS waits
+       FROM highlight_render_jobs WHERE id = $1`,
+      [renderJobId],
+    )).rows[0];
+    // More rounds than the job has attempts.
+    for (let round = 0; round < 4; round += 1) {
+      const job = await claimNextRenderJob("render-worker-one", 60);
+      assert.equal(job?.id, renderJobId);
+      await recordRenderFailure(
+        job!, "render-worker-one", new RenderError("capture_game_already_running", true), 1,
+      );
+      assert.deepEqual(await state(), {
+        status: "queued", attempts: 0, entitlement_reserved: true, waits: true,
+      });
+      await pool.query("UPDATE highlight_render_jobs SET next_run_at = NOW() WHERE id = $1", [renderJobId]);
+    }
   } finally {
     await removeFixtures(fixtures);
   }

@@ -24,7 +24,7 @@ Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiya
 
 Bizda yetishmaydi:
 - Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), 2026-12-24 da haqiqiy Steam kodlari bilan lokal ishladi: Steam kodlarni qabul qildi, kiritilgan matchning demosi yuklandi va momentlari chiqdi. Keyingi (yangi) match kodi qaytgan holat hali kuzatilmagan. Production'da ishlamaydi.
-- Matchdan keyin eng yaxshi momentni avtomatik render qilish yo'q (hozir faqat Create Clip). 6.5-qarorni qayta ko'rish kerak.
+- Matchdan keyin eng yaxshi momentni avtomatik klip qilish yozildi (`queueAutomaticClip`), haqiqiy matchda hali sinalmagan.
 - Vertikal video formati, ADR, KAST, reyting va noscope aniqlash yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
 - Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
@@ -53,7 +53,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
-- `backend/src/db/migrations/`: 001-019. 015-019 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-020. 015-020 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -75,9 +75,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 159 o'tdi, 13 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 12/12 o'tdi |
-| Migration 001-019, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 163 o'tdi, 14 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 13/13 o'tdi |
+| Migration 001-020, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -102,7 +102,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 13. **Tuzatildi: render navbati.** Ishi bajarilmaydigan foydalanuvchi endi boshqalarni to'xtatmaydi. Demosi eskirgan ish `blocked` / `demo_expired` bo'ladi va band qilingan kvota qaytariladi.
 14. **So'rov limiti umumiy bo'lishi mumkin.** `TRUST_PROXY=false` bo'lsa, proxy ortidagi hamma foydalanuvchi bir IP bilan ko'rinadi.
 15. **Tuzatildi: Range so'rovlari.** Video fayli o'zgarmagan bo'lsa, qayta xeshlanmaydi (`videoStorage.ts`).
-16. Clutch clipi raund oxirigacha davom etadi, sinov demosida 62 soniyagacha chiqdi. Hozirgi sifatda (~10 Mbit/s) 40 soniyadan uzun klip Telegram'ning 49 MB limitidan oshadi. Uzunlik yoki bitrate chegarasi kerak.
+16. **Tuzatildi: uzun kliplar.** Clutch clipi 62 soniyagacha chiqadi. `encodeArguments` (`renderWorker.ts`) bitrate'ga chegara qo'yadi, klip Telegram'ning 49 MB limitiga sig'adi, qisqartirilmaydi. Haqiqiy klipdan yasalgan 62 soniyalik video: 93 MB dan 46 MB ga tushdi.
 17. **Tuzatildi: worker xatolari yozilmasdi.** Demo yuklash, parser, render va Telegram workerlarining xato holatini yozadigan so'rovlari hamda render'dan keyingi ota-ish yangilanishi PostgreSQL'da `42P08` bilan yiqilardi. `SET status = $n` va `$n = '...'` birga kelsa, `$n::varchar` yozing.
 18. **Tuzatildi: migration checksum Windows va Linux'da har xil edi** (CRLF/LF). Endi LF bo'yicha yoziladi, eski CRLF checksum ham qabul qilinadi.
 
@@ -118,7 +118,12 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. 2026-12-24 da haqiqiy Telegram bilan lokal sinaldi, klip 5 soniyada keldi, ko'rinishini foydalanuvchi tasdiqladi.
 - Logo: nishon halqasi va play belgisi. `public/favicon.svg` asosiy manba, PNG va bot rasmlari shundan olingan.
 - Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
-- Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi. Tarqatish vaqtida bot jarayoni to'xtasa, qolganlarga yuborilmaydi.
+- Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi.
+- Bot, 2026-12-24 dagi to'ldirish (migration 020; testlar o'tdi. Yangi kod bilan botdan so'ralgan haqiqiy klip 112 soniyada yozildi va 6 soniyada Telegramga keldi. Xato xabari, avtomatik klip, uzun klip va tarqatishni davom ettirish haqiqiy Telegramda hali kuzatilmagan):
+  - Foydalanuvchi so'ragan klip chiqmasa, `telegram-worker` sababi va "Qayta urinish" tugmasi bilan bir marta xabar beradi. Avtomatik klip chiqmasa, xabar bermaydi.
+  - Avtomatik klip: demo tahlil qilingach eng yuqori balli moment navbatga qo'yiladi. Telegram ulangan va klip yuborish yoqilgan bo'lsa ishlaydi, oylik limitga kiradi, /settings da o'chiriladi.
+  - Klip yozadigan kompyuterda CS2 ochiq bo'lsa, klip urinishni sarflamay 2 daqiqadan keyin qayta uriniladi.
+  - Hammaga xabar `telegram_broadcasts` da saqlanadi, bot qayta ishga tushsa to'xtagan joyidan davom etadi (24 soatdan eski bo'lsa davom etmaydi).
 - Admin mini app (2026-12-24, faqat lokal va o'ylab topilgan ma'lumot bilan brauzerda sinaldi, haqiqiy Telegram ichida hali ochilmagan): `admin.html` + `src/admin/`, server `backend/src/admin/`, manzil `/api/admin/*`. Holat (14 kunlik grafiklar), xatolar (klipni qayta yozish), odamlar (qidiruv). Sessiya va cookie yo'q: har so'rovda Telegram imzolagan `Authorization: tma <initData>` (1 soat amal qiladi) va `TELEGRAM_ADMIN_IDS` tekshiriladi. Shuning uchun bu manzil CSRF cookie'sidan ozod, Origin tekshiruvi qolgan. Ochish tugmasi /admin da faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. API serverida `TELEGRAM_BOT_TOKEN` va `TELEGRAM_ADMIN_IDS`, qayta yozish uchun `CS2_CAPTURE_ADAPTER` ham bo'lishi kerak. Tarif berish yo'q, chunki pullik rejalar yo'q.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.

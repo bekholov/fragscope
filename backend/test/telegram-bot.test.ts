@@ -6,10 +6,12 @@ import {
   type AdminOverview,
   type AdminStore,
   type Broadcast,
+  type BroadcastProgress,
 } from "../src/highlights/telegramAdmin.js";
 import { TelegramBotApiError, type TelegramUpload } from "../src/highlights/telegramApi.js";
 import {
   clipCaption,
+  clipFailureScreen,
   handleTelegramUpdate,
   telegramSiteUrl,
 } from "../src/highlights/telegramBot.js";
@@ -39,6 +41,7 @@ const moment: BotMoment = {
   headshotCount: 1,
   renderStatus: null,
   renderProgress: null,
+  renderError: null,
 };
 const account: BotAccount = {
   userId: "user-1",
@@ -46,6 +49,7 @@ const account: BotAccount = {
   steamLinked: true,
   matchCodesSaved: true,
   notificationsEnabled: true,
+  autoClips: true,
   clipsUsed: 2,
   clipLimit: 5,
   matches: 3,
@@ -61,7 +65,12 @@ const adminStore: AdminStore = {
   overview: async () => overview,
   errors: async () => [{ stage: "Klip yozish", code: "capture_failed", count: 2, minutesAgo: 5 }],
   audience: async () => ({ all: 3, uz: 2, ru: 1, en: 0 }),
-  recipients: async () => ["1", "2", "3"],
+  recipients: async (_audience, after) => ["1", "2", "3"].filter((id) => id > (after ?? "")),
+  createBroadcast: async (broadcast) => ({
+    ...broadcast, id: "b1", lastUserId: null, sent: 0, blocked: 0, failed: 0,
+  }),
+  saveBroadcast: async () => {},
+  unfinishedBroadcast: async () => null,
 };
 
 type Button = { text: string; web_app?: { url: string }; callback_data?: string; url?: string; style?: string };
@@ -118,6 +127,7 @@ function bot(options: {
     },
     queueClip: async (...args) => { events.push(["queue", ...args]); return true; },
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
+    setAutoClips: async (...args) => { events.push(["auto", ...args]); },
   };
   const deps = {
     store,
@@ -136,7 +146,7 @@ function bot(options: {
       store: adminStore,
       panelUrl: options.siteUrl ? `${options.siteUrl}/admin.html` : null,
       drafts: new Map(),
-      startBroadcast: (broadcast: Broadcast) => broadcasts.push(broadcast) > 0,
+      startBroadcast: async (broadcast: Broadcast) => broadcasts.push(broadcast) > 0,
     },
   };
   const from = { id: 42, first_name: "Ali", language_code: "uz" };
@@ -290,11 +300,17 @@ test("settings change in place; disconnecting asks first", async () => {
   await chat.press("notify:off");
   await chat.press("news:off");
   assert.deepEqual(chat.events, [["notify", "user-1", false], ["news", "42", false]]);
+  // Automatic clips need delivery, so their switch hides along with it.
+  assert.ok(!actions(chat.calls[0].payload).includes("auto:off"));
   assert.equal(chat.calls[0].method, "editMessageText");
   assert.equal(chat.calls[0].payload.message_id, 7);
 
+  await chat.press("auto:off");
+  assert.deepEqual(chat.events.at(-1), ["auto", "user-1", false]);
+  assert.ok(actions(chat.last("editMessageText")).includes("auto:on"));
+
   await chat.press("unlink");
-  assert.equal(chat.events.length, 2);
+  assert.equal(chat.events.length, 3);
   await chat.press("unlink:yes");
   assert.deepEqual(chat.events.at(-1), ["unlink", "user-1"]);
 
@@ -368,7 +384,9 @@ test("a broadcast counts blocked people and waits when Telegram asks", async () 
   const blocked: string[] = [];
   const sent: unknown[] = [];
   let limited = false;
-  const result = await runBroadcast({ adminId: "42", messageId: 70, audience: "all" }, {
+  const result = await runBroadcast(await adminStore.createBroadcast(
+    { adminId: "42", messageId: 70, audience: "all" },
+  ), {
     store: adminStore,
     call: async (method, payload) => {
       if (method === "copyMessage" && payload.chat_id === "2") {
@@ -385,9 +403,60 @@ test("a broadcast counts blocked people and waits when Telegram asks", async () 
     signal: new AbortController().signal,
     pauseMs: 0,
   });
-  assert.deepEqual(result, { sent: 2, blocked: 1, failed: 0, left: 0 });
+  assert.equal(result.lastUserId, "3");
+  assert.deepEqual([result.sent, result.blocked, result.failed], [2, 1, 0]);
   assert.deepEqual(blocked, ["2"]);
   assert.deepEqual(sent, [["copyMessage", "1"], ["copyMessage", "3"], ["sendMessage", "42"]]);
+});
+
+test("a stopped broadcast continues after the last person it reached", async () => {
+  const sent: unknown[] = [];
+  let saved: BroadcastProgress | null = null;
+  let finished = false;
+  const run = (from: BroadcastProgress, controller: AbortController, stopAfter: string) =>
+    runBroadcast(from, {
+      store: {
+        ...adminStore,
+        saveBroadcast: async (progress, done) => { saved = { ...progress }; finished = done; },
+      },
+      call: async (method, payload) => {
+        sent.push([method, payload.chat_id]);
+        if (payload.chat_id === stopAfter) controller.abort();
+      },
+      setBlocked: async () => {},
+      onError: () => {},
+      signal: controller.signal,
+      pauseMs: 0,
+    });
+  const start = await adminStore.createBroadcast({ adminId: "42", messageId: 70, audience: "all" });
+  await run(start, new AbortController(), "1");
+  assert.equal(finished, false);
+  assert.deepEqual(sent, [["copyMessage", "1"]]);
+  await run(saved!, new AbortController(), "none");
+  assert.equal(finished, true);
+  assert.deepEqual(sent.slice(1), [
+    ["copyMessage", "2"], ["copyMessage", "3"], ["sendMessage", "42"],
+  ]);
+  assert.equal(saved!.sent, 3);
+});
+
+test("a failed clip names the reason and offers a retry only when it can help", async () => {
+  const failed = { ...moment, errorCode: "capture_recording_failed" };
+  const screen = clipFailureScreen(failed, "uz");
+  assert.match(screen.text, /Klip chiqmadi/);
+  assert.match(screen.text, /texnik xato/);
+  assert.match(screen.text, /limitingizdan olinmadi/);
+  assert.equal(screen.buttons[0][0].callback_data, `make:${moment.momentId}`);
+  const expired = clipFailureScreen({ ...failed, errorCode: "demo_expired" }, "ru");
+  assert.match(expired.text, /истёк/);
+  assert.doesNotMatch(JSON.stringify(expired.buttons), /make:/);
+
+  const full = bot({ moments: [{
+    ...moment, renderStatus: "blocked", renderError: "video_storage_limit_reached",
+  }] });
+  await full.press(`moment:${moment.momentId}`);
+  assert.match(full.last("editMessageText")?.text ?? "", /joy to‘lgan/);
+  assert.ok(!actions(full.last("editMessageText")).includes(`make:${moment.momentId}`));
 });
 
 test("texts fit Telegram's limits in every language", () => {
@@ -403,7 +472,7 @@ test("texts fit Telegram's limits in every language", () => {
     // A pop-up holds 200.
     for (const text of [
       ...Object.values(t.createErrors), t.createStarted, t.createStartedSilent,
-      t.deliveryOn, t.deliveryOff, t.newsOff, t.clipNeedsDelivery, t.unlinkFailed,
+      t.deliveryOn, t.deliveryOff, t.newsOff, t.autoOn, t.autoOff, t.clipNeedsDelivery, t.unlinkFailed,
     ]) assert.ok(text.length <= 200, text);
     for (const { command, description } of botCommands(language)) {
       assert.match(command, /^[a-z_]{1,32}$/);

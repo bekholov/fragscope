@@ -10,7 +10,12 @@ import {
 import { adminPanelStore } from "../src/admin/adminPanelStore.js";
 import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
-import { loadDeliveryDetails } from "../src/highlights/telegramDeliveryWorker.js";
+import { queueAutomaticClip } from "../src/highlights/processingWorker.js";
+import {
+  claimFailedClip,
+  loadDeliveryDetails,
+  sendFailedClipNotice,
+} from "../src/highlights/telegramDeliveryWorker.js";
 
 after(() => pool.end());
 
@@ -128,6 +133,52 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
        VALUES ($1, $2, 'active', NOW())`,
       [userId, planId],
     );
+
+    // The best moment becomes a clip by itself, once, unless switched off.
+    const adapter = [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] as const;
+    config.CS2_CAPTURE_ADAPTER = "test.mjs";
+    config.CS2_CAPTURE_ADAPTER_VERSION = "test";
+    try {
+      await pool.query(
+        "INSERT INTO match_players (match_id, provider, provider_player_id) VALUES ($1, 'steam', $2)",
+        [match.rows[0].id, steamId],
+      );
+      await pool.query(
+        "UPDATE faceit_demo_moments SET clip_start_tick = 100, clip_end_tick = 900 WHERE id = $1",
+        [momentId],
+      );
+      const rival = await pool.query<{ id: string }>(
+        `INSERT INTO faceit_demo_moments (parse_id, round_number, moment_key, moment_type,
+           player_steam_id, kill_count, headshot_count, tick, timestamp_ms, clip_start_tick, clip_end_tick)
+         VALUES ($1, 1, 'rival', 'ace', $2, 5, 5, 500, 7000, 100, 900) RETURNING id`,
+        [parseId, enemyId],
+      );
+      await pool.query(
+        `INSERT INTO faceit_demo_moment_scores (moment_id, parse_id, user_id, scoring_version, score, factors, weights)
+         VALUES ($1, $3, $4, 'test', 40, '{}', '{}'), ($2, $3, $4, 'test', 99, '{}', '{}')`,
+        [momentId, rival.rows[0].id, parseId, userId],
+      );
+      assert.equal(await queueAutomaticClip(jobId), null);
+      await pool.query(
+        "INSERT INTO telegram_notification_preferences (user_id, clips_enabled) VALUES ($1, TRUE)",
+        [userId],
+      );
+      await telegramBotStore.setAutoClips(userId, false);
+      assert.equal(await queueAutomaticClip(jobId), null);
+      await telegramBotStore.setAutoClips(userId, true);
+      assert.equal(await queueAutomaticClip(jobId), momentId);
+      assert.equal(await queueAutomaticClip(jobId), null);
+      const automatic = await pool.query(
+        "SELECT is_automatic, status FROM highlight_render_jobs WHERE user_id = $1",
+        [userId],
+      );
+      assert.deepEqual(automatic.rows, [{ is_automatic: true, status: "queued" }]);
+    } finally {
+      [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] = adapter;
+    }
+    await pool.query("DELETE FROM highlight_render_jobs WHERE user_id = $1", [userId]);
+    await pool.query("DELETE FROM user_monthly_usage WHERE user_id = $1", [userId]);
+
     const month = await pool.query<{ period_start: string }>(
       `INSERT INTO user_monthly_usage (user_id, period_start, reserved_highlights)
        VALUES ($1, date_trunc('month', NOW())::date, 1) RETURNING period_start::text`,
@@ -149,6 +200,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       headshotCount: 1,
       renderStatus: "queued",
       renderProgress: 0,
+      renderError: null,
     }]);
     assert.deepEqual(await telegramBotStore.moments(userId, 5, 5), []);
     assert.equal(await telegramBotStore.moment(strangerId, momentId), null);
@@ -157,6 +209,30 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.equal((await telegramBotStore.moments(userId, 5, 0)).length, 1);
     await pool.query("UPDATE highlight_render_jobs SET status = 'failed', error_code = 'test_failure' WHERE id = $1", [renderId]);
     assert.deepEqual(await telegramBotStore.moments(userId, 5, 0), []);
+    // The person hears about the failure once; an unreachable Telegram waits.
+    const claimNotice = async () => {
+      for (;;) {
+        const notice = await claimFailedClip();
+        if (!notice || notice.render_id === renderId) return notice;
+      }
+    };
+    assert.equal(await claimNotice(), null);
+    await pool.query("UPDATE highlight_render_jobs SET entitlement_reserved = FALSE WHERE id = $1", [renderId]);
+    const notice = await claimNotice();
+    assert.equal(notice?.chat_id, telegramId);
+    assert.equal(notice?.errorCode, "test_failure");
+    assert.equal(await claimNotice(), null);
+    assert.equal(await sendFailedClipNotice(notice!, "t", async () => { throw new Error("offline"); }), false);
+    const again = await claimNotice();
+    let noticeBody = "";
+    assert.equal(await sendFailedClipNotice(again!, "t", async (_url, init) => {
+      noticeBody = String(init?.body);
+      return Response.json({ ok: true, result: {} });
+    }), true);
+    assert.match(noticeBody, /Klip chiqmadi/);
+    assert.ok(noticeBody.includes(`make:${momentId}`));
+    assert.equal(await claimNotice(), null);
+    await pool.query("UPDATE highlight_render_jobs SET entitlement_reserved = TRUE WHERE id = $1", [renderId]);
     assert.ok((await adminStore.overview()).errorsToday >= 1);
     assert.ok((await adminStore.errors()).some((item) =>
       item.stage === "Klip yozish" && item.code === "test_failure"));
@@ -189,20 +265,30 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     const fresh = { language: "uz", languageChosen: false, newsEnabled: true };
     assert.deepEqual(await telegramBotStore.user(telegramId, "uz"), fresh);
     assert.deepEqual(await telegramBotStore.user(telegramId, "en"), fresh);
-    assert.ok((await adminStore.recipients("uz")).includes(telegramId));
+    assert.ok((await adminStore.recipients("uz", null)).includes(telegramId));
     assert.ok((await adminStore.audience()).uz >= 1);
+    assert.ok(!(await adminStore.recipients("uz", telegramId)).includes(telegramId));
+    const broadcast = await adminStore.createBroadcast({
+      adminId: telegramId, messageId: 7, audience: "uz",
+    });
+    const reached = { ...broadcast, lastUserId: telegramId, sent: 1 };
+    await adminStore.saveBroadcast(reached, false);
+    assert.deepEqual(await adminStore.unfinishedBroadcast(), reached);
+    await adminStore.saveBroadcast(reached, true);
+    assert.equal(await adminStore.unfinishedBroadcast(), null);
     await telegramBotStore.setBlocked(telegramId, true);
-    assert.ok(!(await adminStore.recipients("all")).includes(telegramId));
+    assert.ok(!(await adminStore.recipients("all", null)).includes(telegramId));
     await telegramBotStore.user(telegramId, "uz");
     await telegramBotStore.setNews(telegramId, false);
-    assert.ok(!(await adminStore.recipients("all")).includes(telegramId));
+    assert.ok(!(await adminStore.recipients("all", null)).includes(telegramId));
     const account = await telegramBotStore.account(telegramId);
     assert.deepEqual(account, {
       userId,
       steamName: "Ali",
       steamLinked: true,
       matchCodesSaved: false,
-      notificationsEnabled: false,
+      notificationsEnabled: true,
+      autoClips: true,
       clipsUsed: 1,
       clipLimit: 5,
       matches: 1,
@@ -225,6 +311,8 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       "<b>Negev</b>\n🔵 Double kill\nInferno, 1-raund. 2 kill, 1 headshot",
     );
     assert.equal(details.width, 1280);
+    await pool.query("UPDATE highlight_render_jobs SET is_automatic = TRUE WHERE id = $1", [renderId]);
+    assert.match((await loadDeliveryDetails(job)).caption ?? "", /^Oxirgi matchingizdagi/);
     await telegramBotStore.setLanguage(telegramId, "ru");
     assert.match((await loadDeliveryDetails(job)).caption ?? "", /Дабл-килл/);
     assert.equal((await telegramBotStore.user(telegramId, "uz")).languageChosen, true);
@@ -234,6 +322,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[userId, strangerId]]);
     await pool.query("DELETE FROM matches WHERE provider_match_id = $1", [matchId]);
     await pool.query("DELETE FROM subscription_plans WHERE id = $1", [planId]);
+    await pool.query("DELETE FROM telegram_broadcasts WHERE admin_id = $1", [telegramId]);
     await pool.query("DELETE FROM telegram_bot_users WHERE telegram_user_id = $1", [telegramId]);
   }
 });

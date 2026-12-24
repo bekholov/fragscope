@@ -499,6 +499,37 @@ async function probeVideo(
   };
 }
 
+// Keeps every clip small enough for Telegram. Quality is set by CRF; the bitrate
+// ceiling only matters for long clips, which would otherwise not be delivered.
+export function encodeArguments(
+  inputPath: string,
+  outputPath: string,
+  durationMs: number,
+  maxBytes = Math.min(config.TELEGRAM_MAX_VIDEO_BYTES, config.VIDEO_MAX_FILE_SIZE_BYTES),
+): string[] {
+  const audioKbps = 128;
+  // One second for the encoder's buffer, two for a recording that runs over.
+  const seconds = durationMs / 1000 + 3;
+  // 2% is left for the MP4 container.
+  const totalKbps = maxBytes * 8 * 0.98 / 1000 / seconds;
+  const videoKbps = Math.max(300, Math.min(24_000, Math.floor(totalKbps - audioKbps)));
+  return [
+    "-nostdin", "-y",
+    "-i", inputPath,
+    "-map", "0:v:0",
+    "-map", "0:a?",
+    "-c:v", "libx264",
+    "-preset", "medium",
+    "-crf", "20",
+    "-maxrate", `${videoKbps}k`,
+    "-bufsize", `${videoKbps}k`,
+    "-c:a", "aac",
+    "-b:a", `${audioKbps}k`,
+    "-movflags", "+faststart",
+    outputPath,
+  ];
+}
+
 async function updateRenderProgress(
   jobId: string,
   workerId: string,
@@ -690,7 +721,7 @@ async function publishValidatedVideo(
   }
 }
 
-async function recordRenderFailure(
+export async function recordRenderFailure(
   job: RenderJob,
   workerId: string,
   error: unknown,
@@ -701,8 +732,11 @@ async function recordRenderFailure(
     : error instanceof DemoAcquisitionError
       ? { code: error.code, retryable: error.retryable }
       : { code: "render_failed", retryable: true };
-  const retry = details.retryable && job.attempts < job.max_attempts;
-  const waitSeconds = Math.min(
+  // Someone is playing on the recording computer. That is not the clip's fault,
+  // so it waits its turn without using up an attempt.
+  const gameBusy = details.code === "capture_game_already_running";
+  const retry = gameBusy || (details.retryable && job.attempts < job.max_attempts);
+  const waitSeconds = gameBusy ? 120 : Math.min(
     retryBaseSeconds * 2 ** Math.max(0, job.attempts - 1),
     900,
   );
@@ -727,6 +761,7 @@ async function recordRenderFailure(
     await client.query(
       `UPDATE highlight_render_jobs
        SET status = $2::varchar, error_code = $3,
+           attempts = CASE WHEN $5::boolean THEN GREATEST(0, attempts - 1) ELSE attempts END,
            progress = CASE WHEN $2::varchar = 'queued' THEN 0 ELSE progress END,
            next_run_at = CASE
              WHEN $2::varchar = 'queued' THEN NOW() + ($4::int * INTERVAL '1 second')
@@ -736,7 +771,7 @@ async function recordRenderFailure(
            locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
            updated_at = NOW()
        WHERE id = $1`,
-      [job.id, status, details.code.slice(0, 64), waitSeconds],
+      [job.id, status, details.code.slice(0, 64), waitSeconds, gameBusy],
     );
     if (!retry && current.rows[0].entitlement_reserved) {
       await client.query(
@@ -834,18 +869,7 @@ export async function processRenderJob(
     await updateRenderProgress(job.id, options.workerId, "encoding", 55);
     await runProcess(
       config.FFMPEG_PATH,
-      [
-        "-nostdin", "-y",
-        "-i", rawPath,
-        "-map", "0:v:0",
-        "-map", "0:a?",
-        "-c:v", "libx264",
-        "-preset", "medium",
-        "-crf", "20",
-        "-c:a", "aac",
-        "-movflags", "+faststart",
-        outputPath,
-      ],
+      encodeArguments(rawPath, outputPath, endMs - startMs),
       { timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS, signal: options.signal },
     );
 

@@ -22,6 +22,7 @@ export type CreateClipResult =
 export async function createUserClipJob(
   userId: string,
   momentId: string,
+  automatic = false,
 ): Promise<CreateClipResult> {
   const client = await pool.connect();
   try {
@@ -116,8 +117,8 @@ export async function createUserClipJob(
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO highlight_render_jobs
          (highlight_job_id, moment_id, parse_id, user_id, status, stage,
-          entitlement_reserved, quota_period_start, source_provider)
-       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6)
+          entitlement_reserved, quota_period_start, source_provider, is_automatic)
+       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6, $7)
        ON CONFLICT (moment_id) DO NOTHING
        RETURNING id`,
       [
@@ -127,6 +128,7 @@ export async function createUserClipJob(
         userId,
         periodStart,
         job.source_provider,
+        automatic,
       ],
     );
     if (!inserted.rowCount) {
@@ -245,7 +247,8 @@ export async function retryUserRenderJob(
            entitlement_error_code = NULL, entitlement_reserved = TRUE,
            quota_period_start = $2, locked_at = NULL,
            lease_expires_at = NULL, locked_by = NULL,
-           completed_at = NULL, updated_at = NOW()
+           completed_at = NULL, updated_at = NOW(),
+           is_automatic = FALSE, failure_notified_at = NULL
        WHERE id = $1 AND user_id = $3`,
       [renderJobId, periodStart, userId],
     );

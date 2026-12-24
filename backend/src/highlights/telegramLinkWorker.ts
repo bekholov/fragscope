@@ -7,7 +7,12 @@ import {
   type TelegramApiMethod,
   type TelegramUpload,
 } from "./telegramApi.js";
-import { adminStore, runBroadcast, type AdminDependencies } from "./telegramAdmin.js";
+import {
+  adminStore,
+  runBroadcast,
+  type AdminDependencies,
+  type BroadcastProgress,
+} from "./telegramAdmin.js";
 import {
   handleTelegramUpdate,
   telegramSiteUrl,
@@ -53,6 +58,8 @@ export async function runTelegramLinkWorker(options: {
     throw new Error("telegram_link_worker_already_running");
   }
 
+  // Runs beside the update loop, so the bot keeps answering meanwhile.
+  let broadcasting: Promise<void> | null = null;
   try {
     const state = await pool.query<{ update_offset: string | number }>(
       "SELECT update_offset FROM telegram_bot_state WHERE id = 1",
@@ -75,26 +82,32 @@ export async function runTelegramLinkWorker(options: {
       logWorkerError("telegram_link_worker_send_message", error, options.token);
     const siteUrl = telegramSiteUrl(config);
     const fileIds = new Map<string, string>();
-    // Runs beside the update loop, so the bot keeps answering meanwhile.
-    let broadcasting = false;
-    const admin: AdminDependencies = {
-      ids: new Set(config.TELEGRAM_ADMIN_IDS),
-      store: adminStore,
-      panelUrl: siteUrl ? `${siteUrl}/admin.html` : null,
-      drafts: new Map(),
-      startBroadcast(broadcast) {
-        if (broadcasting) return false;
-        broadcasting = true;
-        void runBroadcast(broadcast, {
+    const launchBroadcast = (load: () => Promise<BroadcastProgress | null>) => {
+      const run = async () => {
+        const broadcast = await load();
+        if (!broadcast) return;
+        await runBroadcast(broadcast, {
           store: adminStore,
           call,
           setBlocked: (id) => telegramBotStore.setBlocked(id, true),
           onError: onSendError,
           signal: options.signal,
-        }).catch(onSendError).finally(() => { broadcasting = false; });
+        });
+      };
+      broadcasting = run().catch(onSendError).finally(() => { broadcasting = null; });
+    };
+    const admin: AdminDependencies = {
+      ids: new Set(config.TELEGRAM_ADMIN_IDS),
+      store: adminStore,
+      panelUrl: siteUrl ? `${siteUrl}/admin.html` : null,
+      drafts: new Map(),
+      async startBroadcast(broadcast) {
+        if (broadcasting) return false;
+        launchBroadcast(() => adminStore.createBroadcast(broadcast));
         return true;
       },
     };
+    launchBroadcast(() => adminStore.unfinishedBroadcast());
 
     while (!options.signal.aborted) {
       if (Date.now() >= nextAttemptCleanupAt) {
@@ -172,6 +185,7 @@ export async function runTelegramLinkWorker(options: {
       }
     }
   } finally {
+    await broadcasting;
     await lockClient.query("SELECT pg_advisory_unlock(68123, 1)");
     lockClient.release();
   }

@@ -18,6 +18,7 @@ export type BotAccount = {
   steamLinked: boolean;
   matchCodesSaved: boolean;
   notificationsEnabled: boolean;
+  autoClips: boolean;
   clipsUsed: number;
   clipLimit: number | null;
   matches: number;
@@ -38,6 +39,7 @@ export type BotMoment = Omit<BotClip, "videoId" | "fileId"> & {
   momentId: string;
   renderStatus: string | null;
   renderProgress: number | null;
+  renderError: string | null;
 };
 
 export type TelegramBotStore = {
@@ -56,6 +58,7 @@ export type TelegramBotStore = {
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
+  setAutoClips(userId: string, enabled: boolean): Promise<void>;
 };
 
 const clipColumns = `video.id AS "videoId", moment.moment_type AS "momentType",
@@ -92,7 +95,8 @@ const openMoments = `
 const momentColumns = `moment.id AS "momentId", moment.moment_type AS "momentType",
   parsed.map_name AS "mapName", moment.round_number AS "roundNumber",
   moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
-  render.status AS "renderStatus", render.progress AS "renderProgress"`;
+  render.status AS "renderStatus", render.progress AS "renderProgress",
+  render.error_code AS "renderError"`;
 
 export const telegramBotStore: TelegramBotStore = {
   async user(telegramUserId, detected) {
@@ -128,6 +132,7 @@ export const telegramBotStore: TelegramBotStore = {
       steam_linked: boolean;
       codes_saved: boolean;
       notifications: boolean;
+      auto_clips: boolean;
       matches: number;
       moments: number;
     }>(
@@ -138,6 +143,8 @@ export const telegramBotStore: TelegramBotStore = {
                 WHERE credentials.provider_account_id = steam.id) AS codes_saved,
               COALESCE((SELECT clips_enabled FROM telegram_notification_preferences preference
                 WHERE preference.user_id = telegram.user_id), FALSE) AS notifications,
+              COALESCE((SELECT auto_clips_enabled FROM telegram_notification_preferences preference
+                WHERE preference.user_id = telegram.user_id), TRUE) AS auto_clips,
               (SELECT COUNT(*) FROM faceit_demo_parses parsed
                 WHERE parsed.user_id = telegram.user_id)::int AS matches,
               (SELECT COUNT(*) FROM faceit_demo_moments moment
@@ -165,6 +172,7 @@ export const telegramBotStore: TelegramBotStore = {
       steamLinked: row.steam_linked,
       matchCodesSaved: row.codes_saved,
       notificationsEnabled: row.notifications,
+      autoClips: row.auto_clips,
       clipsUsed: usage.reserved_highlights + usage.completed_highlights,
       clipLimit: usage.monthly_highlight_limit,
       matches: row.matches,
@@ -270,5 +278,15 @@ export const telegramBotStore: TelegramBotStore = {
 
   async setNotifications(userId, enabled) {
     await setTelegramClipNotifications(userId, enabled);
+  },
+
+  async setAutoClips(userId, enabled) {
+    await pool.query(
+      `INSERT INTO telegram_notification_preferences (user_id, auto_clips_enabled)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id) DO UPDATE
+       SET auto_clips_enabled = EXCLUDED.auto_clips_enabled, updated_at = NOW()`,
+      [userId, enabled],
+    );
   },
 };
