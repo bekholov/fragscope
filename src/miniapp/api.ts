@@ -1,0 +1,74 @@
+import { apiBaseUrl, telegramRequest } from "../telegramRequest";
+import type { FaceitDemoMomentType } from "../statistics/api";
+
+export type AppLanguage = "uz" | "ru" | "en";
+
+export type Account = {
+  steamName: string | null;
+  steamLinked: boolean;
+  matchCodesSaved: boolean;
+  delivery: boolean;
+  autoClips: boolean;
+  clipsUsed: number;
+  clipLimit: number | null;
+};
+export type Me = { language: AppLanguage; newsEnabled: boolean; account: Account | null };
+export type Settings = {
+  language: AppLanguage;
+  delivery: boolean;
+  autoClips: boolean;
+  news: boolean;
+};
+
+export type Moment = {
+  id: string;
+  type: FaceitDemoMomentType;
+  title: string;
+  round: number;
+  kills: number;
+  headshots: number;
+  weapon: string | null;
+  clip: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
+  progress: number | null;
+  problem: string | null;
+  canCreate: boolean;
+};
+export type Match = {
+  id: string;
+  state: "ready" | "waiting" | "failed";
+  map: string | null;
+  rounds: number | null;
+  playedAt: string | null;
+  moments: Moment[];
+};
+export type Clip = {
+  id: string;
+  momentId: string;
+  type: FaceitDemoMomentType;
+  title: string;
+  map: string | null;
+  round: number;
+  kills: number;
+  headshots: number;
+  weapon: string | null;
+  seconds: number;
+  createdAt: string;
+  video: string;
+  picture: string | null;
+};
+
+const request = telegramRequest("/api/app");
+
+export const mediaUrl = (path: string) => `${apiBaseUrl}${path}`;
+
+export const miniApi = {
+  me: (signal: AbortSignal) => request<Me>("/me", { signal }),
+  matches: (signal: AbortSignal) => request<{ matches: Match[] }>("/matches", { signal }),
+  clips: (signal: AbortSignal) => request<{ clips: Clip[] }>("/clips", { signal }),
+  createClip: (momentId: string) =>
+    request<{ status: string }>(`/moments/${momentId}/clip`, { method: "POST" }),
+  sendClip: (clipId: string) =>
+    request<{ status: "sent" | "queued" }>(`/clips/${clipId}/send`, { method: "POST" }),
+  save: (settings: Partial<Settings>) =>
+    request<{ status: string }>("/settings", { method: "POST", body: settings }),
+};

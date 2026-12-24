@@ -1,0 +1,208 @@
+import type { AppLanguage } from "./api";
+
+const uz = {
+  matches: "Matchlar", clips: "Kliplar", settings: "Sozlamalar", sections: "Bo‘limlar",
+  usage: (used: number, limit: number | null) =>
+    limit === null ? `Shu oyda ${used} ta klip` : `Shu oyda ${used} / ${limit} klip`,
+  unknownMap: "Noma’lum xarita", newMatch: "Yangi match",
+  rounds: (n: number) => `${n} raund`,
+  round: (n: number) => `${n}-raund`,
+  timeline: "Raundlar",
+  kills: (kills: number, headshots: number) => `${kills} kill, ${headshots} headshot`,
+  seconds: (n: number) => `${n} soniya`,
+  waiting: "Match tahlil qilinmoqda. Tayyor bo‘lsa, momentlari shu yerda chiqadi.",
+  parseFailed: "Bu matchni tahlil qilib bo‘lmadi.",
+  noMoments: "Bu matchda ajralib turgan moment topilmadi.",
+  showAll: (n: number) => `Yana ${n} ta moment`,
+  showLess: "Kamroq ko‘rsatish",
+  create: "Klip yaratish", retry: "Qayta urinish", watch: "Ko‘rish",
+  queued: "Navbatda", recording: (n: number) => `Yozilmoqda, ${n}%`,
+  expired: "Match yozuvi eskirgan",
+  matchesEmpty: "Hali match yo‘q",
+  matchesEmptyText: "Competitive yoki Premier o‘ynang. Matchingizni o‘zimiz topamiz va eng zo‘r momentlarini shu yerda ko‘rsatamiz.",
+  clipsEmpty: "Hali klip yo‘q",
+  clipsEmptyText: "Matchlar bo‘limida momentni tanlang. Tayyor klip shu yerda va Telegram chatida chiqadi.",
+  openMatches: "Matchlarni ko‘rish",
+  codesTitle: "Match kodlari kiritilmagan",
+  codesText: "Kodlarsiz yangi matchlaringizni topa olmaymiz. Ularni saytdagi Profil sahifasida bir marta kiritasiz.",
+  steamTitle: "Steam ulanmagan",
+  steamText: "Momentlaringizni topish uchun saytda Steam akkauntingizni ulang.",
+  openSite: "Saytni ochish",
+  send: "Chatga yuborish", sending: "Yuborilmoqda",
+  sent: "Klip bot chatiga yuborildi.", sendQueued: "Klip tez orada bot chatiga keladi.",
+  videoError: "Video ochilmadi. Orqaga qaytib, klipni qayta oching.",
+  back: "Orqaga",
+  clipMessages: "Kliplar", delivery: "Tayyor klipni chatga yuborish",
+  autoClips: "Avtomatik klip",
+  autoClipsText: "Har matchdan keyin eng zo‘r moment o‘zi klip bo‘ladi. U oylik limitga kiradi.",
+  autoNeedsDelivery: "Avval klipni chatga yuborishni yoqing.",
+  news: "Yangiliklarni olish",
+  language: "Til", accountTitle: "Akkaunt",
+  codes: "Match kodlari", month: "Shu oydagi kliplar", yes: "kiritilgan", no: "kiritilmagan",
+  steamNo: "ulanmagan",
+  welcome: "Siz o‘ynang. Klipni biz topamiz.",
+  welcomeText: "CS2 matchingizdagi eng zo‘r momentlar tayyor klip bo‘lib shu yerga keladi.",
+  steps: [
+    "Saytni oching va Steam orqali kiring",
+    "Profilda «Telegram’ni ulash»ni bosing",
+    "Match kodlarini kiriting va o‘ynang",
+  ],
+  connect: "Saytda boshlash", connected: "Ulab bo‘ldim",
+  safe: "Steam parolingizni hech qachon so‘ramaymiz.",
+  errors: {
+    network: "Server bilan aloqa yo‘q. Internetni tekshiring.",
+    telegram_sign_in_required: "Kirish muddati tugadi. Ilovani yopib, botdan qayta oching.",
+    other: "Ma’lumotni yuklab bo‘lmadi.",
+  },
+  again: "Qayta urinish",
+  outside: "Bu ilova Telegram ichida ochiladi.", openBot: "Botni ochish",
+};
+
+export type Copy = typeof uz;
+
+const ruPlural = (n: number, one: string, few: string, many: string) => {
+  const form = new Intl.PluralRules("ru").select(n);
+  return `${n} ${form === "one" ? one : form === "few" ? few : many}`;
+};
+
+const ru: Copy = {
+  matches: "Матчи", clips: "Клипы", settings: "Настройки", sections: "Разделы",
+  usage: (used, limit) =>
+    limit === null ? `Клипов за месяц: ${used}` : `Клипы за месяц: ${used} из ${limit}`,
+  unknownMap: "Неизвестная карта", newMatch: "Новый матч",
+  rounds: (n) => ruPlural(n, "раунд", "раунда", "раундов"),
+  round: (n) => `раунд ${n}`,
+  timeline: "Раунды",
+  kills: (kills, headshots) => `убийств: ${kills}, в голову: ${headshots}`,
+  seconds: (n) => ruPlural(n, "секунда", "секунды", "секунд"),
+  waiting: "Матч разбирается. Моменты появятся здесь, когда всё будет готово.",
+  parseFailed: "Не удалось разобрать этот матч.",
+  noMoments: "Ярких моментов в этом матче не нашлось.",
+  showAll: (n) => `Ещё ${ruPlural(n, "момент", "момента", "моментов")}`,
+  showLess: "Свернуть",
+  create: "Создать клип", retry: "Повторить", watch: "Смотреть",
+  queued: "В очереди", recording: (n) => `Запись, ${n}%`,
+  expired: "Запись матча устарела",
+  matchesEmpty: "Матчей пока нет",
+  matchesEmptyText: "Сыграйте Competitive или Premier. Мы сами найдём матч и покажем здесь лучшие моменты.",
+  clipsEmpty: "Клипов пока нет",
+  clipsEmptyText: "Выберите момент в разделе «Матчи». Готовый клип появится здесь и в чате Telegram.",
+  openMatches: "Посмотреть матчи",
+  codesTitle: "Коды матчей не введены",
+  codesText: "Без них мы не найдём новые матчи. Введите коды один раз в профиле на сайте.",
+  steamTitle: "Steam не подключён",
+  steamText: "Подключите аккаунт Steam на сайте, чтобы мы нашли ваши моменты.",
+  openSite: "Открыть сайт",
+  send: "Отправить в чат", sending: "Отправляется",
+  sent: "Клип отправлен в чат с ботом.", sendQueued: "Клип скоро придёт в чат с ботом.",
+  videoError: "Видео не открылось. Вернитесь назад и откройте клип снова.",
+  back: "Назад",
+  clipMessages: "Клипы", delivery: "Присылать готовый клип в чат",
+  autoClips: "Автоклип",
+  autoClipsText: "После каждого матча лучший момент сам становится клипом. Он входит в месячный лимит.",
+  autoNeedsDelivery: "Сначала включите отправку клипов в чат.",
+  news: "Получать новости",
+  language: "Язык", accountTitle: "Аккаунт",
+  codes: "Коды матчей", month: "Клипы за месяц", yes: "введены", no: "не введены",
+  steamNo: "не подключён",
+  welcome: "Вы играете. Клип найдём мы.",
+  welcomeText: "Лучшие моменты ваших матчей CS2 придут сюда готовыми клипами.",
+  steps: [
+    "Откройте сайт и войдите через Steam",
+    "В профиле нажмите «Подключить Telegram»",
+    "Введите коды матчей и играйте",
+  ],
+  connect: "Начать на сайте", connected: "Уже подключил",
+  safe: "Мы никогда не спрашиваем пароль Steam.",
+  errors: {
+    network: "Нет связи с сервером. Проверьте интернет.",
+    telegram_sign_in_required: "Время входа истекло. Закройте приложение и откройте его из бота.",
+    other: "Не удалось загрузить данные.",
+  },
+  again: "Повторить",
+  outside: "Это приложение открывается внутри Telegram.", openBot: "Открыть бота",
+};
+
+const enPlural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+const en: Copy = {
+  matches: "Matches", clips: "Clips", settings: "Settings", sections: "Sections",
+  usage: (used, limit) =>
+    limit === null ? `${enPlural(used, "clip")} this month` : `${used} of ${limit} clips this month`,
+  unknownMap: "Unknown map", newMatch: "New match",
+  rounds: (n) => enPlural(n, "round"),
+  round: (n) => `round ${n}`,
+  timeline: "Rounds",
+  kills: (kills, headshots) => `${enPlural(kills, "kill")}, ${enPlural(headshots, "headshot")}`,
+  seconds: (n) => enPlural(n, "second"),
+  waiting: "This match is being analysed. Its moments will show up here.",
+  parseFailed: "This match could not be analysed.",
+  noMoments: "No standout moments in this match.",
+  showAll: (n) => `${n} more ${n === 1 ? "moment" : "moments"}`,
+  showLess: "Show less",
+  create: "Create clip", retry: "Try again", watch: "Watch",
+  queued: "Queued", recording: (n) => `Recording, ${n}%`,
+  expired: "Match recording expired",
+  matchesEmpty: "No matches yet",
+  matchesEmptyText: "Play Competitive or Premier. We find the match ourselves and show its best moments here.",
+  clipsEmpty: "No clips yet",
+  clipsEmptyText: "Pick a moment in Matches. The finished clip appears here and in your Telegram chat.",
+  openMatches: "See matches",
+  codesTitle: "Match codes are missing",
+  codesText: "Without them we can't find your new matches. Enter them once on the site's Profile page.",
+  steamTitle: "Steam is not connected",
+  steamText: "Connect your Steam account on the site so we can find your moments.",
+  openSite: "Open the site",
+  send: "Send to chat", sending: "Sending",
+  sent: "The clip is in your chat with the bot.", sendQueued: "The clip will arrive in your chat with the bot soon.",
+  videoError: "The video did not open. Go back and open the clip again.",
+  back: "Back",
+  clipMessages: "Clips", delivery: "Send finished clips to the chat",
+  autoClips: "Automatic clip",
+  autoClipsText: "After each match the best moment becomes a clip by itself. It counts towards your monthly limit.",
+  autoNeedsDelivery: "Turn on sending clips to the chat first.",
+  news: "Receive news",
+  language: "Language", accountTitle: "Account",
+  codes: "Match codes", month: "Clips this month", yes: "entered", no: "missing",
+  steamNo: "not connected",
+  welcome: "You play. We find the clip.",
+  welcomeText: "The best moments of your CS2 matches arrive here as finished clips.",
+  steps: [
+    "Open the site and sign in through Steam",
+    "Press \"Connect Telegram\" on the Profile page",
+    "Enter your match codes and play",
+  ],
+  connect: "Start on the site", connected: "I've connected",
+  safe: "We never ask for your Steam password.",
+  errors: {
+    network: "Can't reach the server. Check your internet.",
+    telegram_sign_in_required: "Your sign-in expired. Close the app and open it from the bot again.",
+    other: "The data could not be loaded.",
+  },
+  again: "Try again",
+  outside: "This app opens inside Telegram.", openBot: "Open the bot",
+};
+
+export const copy: Record<AppLanguage, Copy> = { uz, ru, en };
+
+export const languageNames: Record<AppLanguage, string> = {
+  uz: "O‘zbekcha", ru: "Русский", en: "English",
+};
+
+export function guessLanguage(code: string | undefined): AppLanguage {
+  const short = code?.slice(0, 2).toLowerCase();
+  return short === "uz" || short === "ru" ? short : "en";
+}
+
+const uzMonths = [
+  "yanvar", "fevral", "mart", "aprel", "may", "iyun",
+  "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
+];
+
+// Phones often have no Uzbek dates, so those are written here.
+export function dayText(value: string, language: AppLanguage): string {
+  const date = new Date(value);
+  return language === "uz"
+    ? `${date.getDate()}-${uzMonths[date.getMonth()]}`
+    : date.toLocaleDateString(language, { day: "numeric", month: "long" });
+}

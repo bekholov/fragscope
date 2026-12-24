@@ -212,12 +212,16 @@ test("the greeting survives a picture that cannot be sent", async () => {
 test("buttons open the site only through a public address", async () => {
   const local = bot({ account: null });
   await local.say("/start");
-  assert.doesNotMatch(JSON.stringify(local.calls), /"url"/);
+  assert.doesNotMatch(JSON.stringify(local.calls), /"url"|web_app/);
   const live = bot({ account: null, siteUrl: "https://fragscope.vercel.app" });
   await live.say("/start");
   assert.equal(
     live.calls[0].payload.reply_markup.inline_keyboard[0][0].url,
     "https://fragscope.vercel.app/#dashboard",
+  );
+  assert.equal(
+    live.calls[0].payload.reply_markup.inline_keyboard[1][0].web_app?.url,
+    "https://fragscope.vercel.app/app.html",
   );
   const site = { FRONTEND_ORIGIN: "http://localhost:5173" };
   assert.equal(telegramSiteUrl(site), null);

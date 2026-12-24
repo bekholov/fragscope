@@ -1,0 +1,539 @@
+import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import MatchTimeline from "../components/moments/MatchTimeline";
+import { telegramBotUrl } from "../features";
+import { momentGrade } from "../statistics/momentGrade";
+import { formatWeaponName } from "../statistics/weaponName";
+import { TelegramRequestError } from "../telegramRequest";
+import { WebApp } from "../telegramWebApp";
+import { useLoad } from "../useLoad";
+import {
+  mediaUrl,
+  miniApi,
+  type Account,
+  type AppLanguage,
+  type Clip,
+  type Match,
+  type Me,
+  type Moment,
+  type Settings,
+} from "./api";
+import { copy, dayText, guessLanguage, languageNames, type Copy } from "./copy";
+
+type Tab = "matches" | "clips" | "settings";
+
+const shownMoments = 3;
+
+// These need Telegram 6.1; older apps only print a warning.
+const hasModernTelegram = () => WebApp.isVersionAtLeast?.("6.1") ?? false;
+
+function feel(kind: "success" | "error") {
+  if (hasModernTelegram()) WebApp.HapticFeedback.notificationOccurred(kind);
+}
+
+// Steam sign-in belongs in the person's own browser, not in this window.
+const openSite = () => WebApp.openLink(`${window.location.origin}/#dashboard`);
+
+function errorText(error: unknown, t: Copy): string {
+  if (!(error instanceof TelegramRequestError)) return t.errors.other;
+  return error.text ?? (error.code === "network" ? t.errors.network : t.errors.other);
+}
+
+function Failure({ code, t, onRetry }: { code: string; t: Copy; onRetry: () => void }) {
+  const signIn = code === "telegram_sign_in_required";
+  return (
+    <div className="note" role="alert">
+      <p>{signIn || code === "network" ? t.errors[code] : t.errors.other}</p>
+      {!signIn && <button type="button" className="quiet" onClick={onRetry}>{t.again}</button>}
+    </div>
+  );
+}
+
+function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <h2>{title}</h2>
+      <p>{text}</p>
+      {children}
+    </div>
+  );
+}
+
+function MomentRow({ moment, clip, t, onChange, onWatch }: {
+  moment: Moment;
+  clip: Clip | undefined;
+  t: Copy;
+  onChange: () => void;
+  onWatch: (id: string) => void;
+}) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const working = moment.clip === "queued" || moment.clip === "processing";
+  const problem = error ?? moment.problem;
+
+  const create = async () => {
+    setSending(true);
+    setError(null);
+    try {
+      await miniApi.createClip(moment.id);
+      feel("success");
+      onChange();
+    } catch (reason) {
+      setError(errorText(reason, t));
+      feel("error");
+    }
+    setSending(false);
+  };
+
+  return (
+    <li className={`grade-${momentGrade(moment.type, moment.kills)}`}>
+      <div>
+        <h3>{moment.title}</h3>
+        <p>
+          {t.round(moment.round)}
+          {moment.weapon && `, ${formatWeaponName(moment.weapon)}`}
+        </p>
+        <p>{t.kills(moment.kills, moment.headshots)}</p>
+        {problem && <p className="problem" role={error ? "alert" : undefined}>{problem}</p>}
+      </div>
+      {working ? (
+        <span className="working" role="status">
+          {moment.clip === "queued" ? t.queued : t.recording(moment.progress ?? 0)}
+        </span>
+      ) : clip ? (
+        <button type="button" className="quiet" onClick={() => onWatch(clip.id)}>{t.watch}</button>
+      ) : moment.canCreate ? (
+        <button type="button" className="main" disabled={sending} onClick={() => void create()}>
+          {moment.problem ? t.retry : t.create}
+        </button>
+      ) : !moment.problem && moment.clip !== "completed" && (
+        <span className="working">{t.expired}</span>
+      )}
+    </li>
+  );
+}
+
+function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
+  match: Match;
+  clips: Clip[];
+  t: Copy;
+  language: AppLanguage;
+  onChange: () => void;
+  onWatch: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const hidden = match.moments.length - shownMoments;
+  return (
+    <section className="game">
+      <header>
+        <h2>{match.map ?? (match.state === "waiting" ? t.newMatch : t.unknownMap)}</h2>
+        <p>
+          {match.playedAt && <time dateTime={match.playedAt}>{dayText(match.playedAt, language)}</time>}
+          {match.playedAt && match.rounds ? ", " : ""}
+          {match.rounds ? t.rounds(match.rounds) : ""}
+        </p>
+      </header>
+      {match.state !== "ready" ? (
+        <p className="state">{match.state === "waiting" ? t.waiting : t.parseFailed}</p>
+      ) : match.moments.length === 0 ? (
+        <p className="state">{t.noMoments}</p>
+      ) : (
+        <>
+          {match.rounds && (
+            <MatchTimeline
+              rounds={match.rounds}
+              label={t.timeline}
+              moments={match.moments.map((moment) => ({
+                id: moment.id,
+                round: moment.round,
+                grade: momentGrade(moment.type, moment.kills),
+                label: `${t.round(moment.round)}: ${moment.title}`,
+              }))}
+            />
+          )}
+          <ul className="moments">
+            {match.moments.slice(0, open ? undefined : shownMoments).map((moment) => (
+              <MomentRow
+                key={moment.id}
+                moment={moment}
+                clip={clips.find((item) => item.momentId === moment.id)}
+                t={t}
+                onChange={onChange}
+                onWatch={onWatch}
+              />
+            ))}
+          </ul>
+          {hidden > 0 && (
+            <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? t.showLess : t.showAll(hidden)}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function ClipPage({ clip, t }: { clip: Clip; t: Copy }) {
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "queued">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  const send = async () => {
+    setState("sending");
+    setError(null);
+    try {
+      setState((await miniApi.sendClip(clip.id)).status);
+      feel("success");
+    } catch (reason) {
+      setError(errorText(reason, t));
+      setState("idle");
+      feel("error");
+    }
+  };
+  return (
+    <main className={`player grade-${momentGrade(clip.type, clip.kills)}`}>
+      <video
+        src={mediaUrl(clip.video)}
+        poster={clip.picture ? mediaUrl(clip.picture) : undefined}
+        controls
+        playsInline
+        preload="metadata"
+        onError={() => setBroken(true)}
+      />
+      {broken && <p className="problem" role="alert">{t.videoError}</p>}
+      <h1>{clip.title}</h1>
+      <p>
+        {clip.map ?? t.unknownMap}, {t.round(clip.round)}
+        {clip.weapon && `, ${formatWeaponName(clip.weapon)}`}
+      </p>
+      <p>{t.kills(clip.kills, clip.headshots)}</p>
+      {state === "sent" || state === "queued"
+        ? <p className="done" role="status">{state === "sent" ? t.sent : t.sendQueued}</p>
+        : (
+          <button
+            type="button"
+            className="main"
+            disabled={state === "sending"}
+            onClick={() => void send()}
+          >
+            {state === "sending" ? t.sending : t.send}
+          </button>
+        )}
+      {error && <p className="problem" role="alert">{error}</p>}
+    </main>
+  );
+}
+
+function ClipList({ clips, t, language, onWatch, onMatches }: {
+  clips: Clip[];
+  t: Copy;
+  language: AppLanguage;
+  onWatch: (id: string) => void;
+  onMatches: () => void;
+}) {
+  if (clips.length === 0) {
+    return (
+      <Empty title={t.clipsEmpty} text={t.clipsEmptyText}>
+        <button type="button" className="main" onClick={onMatches}>{t.openMatches}</button>
+      </Empty>
+    );
+  }
+  return (
+    <ul className="shelf">
+      {clips.map((clip) => (
+        <li key={clip.id} className={`grade-${momentGrade(clip.type, clip.kills)}`}>
+          <button type="button" onClick={() => onWatch(clip.id)}>
+            <span className="picture">
+              {clip.picture && <img src={mediaUrl(clip.picture)} alt="" loading="lazy" />}
+              <Play size={26} aria-hidden="true" />
+            </span>
+            <strong>{clip.title}</strong>
+            <span>
+              {clip.map ?? t.unknownMap}, {t.round(clip.round)}
+            </span>
+            <span>{t.seconds(clip.seconds)}, {dayText(clip.createdAt, language)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Switch({ label, text, on, disabled, onChange }: {
+  label: string;
+  text?: string;
+  on: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      className="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+    >
+      <span>
+        {label}
+        {text && <small>{text}</small>}
+      </span>
+      <i aria-hidden="true" />
+    </button>
+  );
+}
+
+function SettingsPage({ me, account, t, onSave }: {
+  me: Me;
+  account: Account;
+  t: Copy;
+  onSave: (change: Partial<Settings>) => Promise<void>;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async (change: Partial<Settings>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      await onSave(change);
+    } catch (reason) {
+      setError(errorText(reason, t));
+      feel("error");
+    }
+    setSaving(false);
+  };
+  return (
+    <main>
+      <h1>{t.settings}</h1>
+      {error && <p className="problem" role="alert">{error}</p>}
+      <h2 className="label">{t.clipMessages}</h2>
+      <Switch
+        label={t.delivery}
+        on={account.delivery}
+        disabled={saving}
+        onChange={(delivery) => void save({ delivery })}
+      />
+      <Switch
+        label={t.autoClips}
+        text={account.delivery ? t.autoClipsText : t.autoNeedsDelivery}
+        on={account.delivery && account.autoClips}
+        disabled={saving || !account.delivery}
+        onChange={(autoClips) => void save({ autoClips })}
+      />
+      <Switch
+        label={t.news}
+        on={me.newsEnabled}
+        disabled={saving}
+        onChange={(news) => void save({ news })}
+      />
+
+      <h2 className="label">{t.language}</h2>
+      <div className="languages" role="group" aria-label={t.language}>
+        {(Object.keys(languageNames) as AppLanguage[]).map((language) => (
+          <button
+            key={language}
+            type="button"
+            lang={language}
+            aria-pressed={language === me.language}
+            disabled={saving}
+            onClick={() => void save({ language })}
+          >
+            {languageNames[language]}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="label">{t.accountTitle}</h2>
+      <dl>
+        <div><dt>Steam</dt><dd>{account.steamLinked ? account.steamName ?? "Steam" : t.steamNo}</dd></div>
+        <div><dt>{t.codes}</dt><dd>{account.matchCodesSaved ? t.yes : t.no}</dd></div>
+        <div>
+          <dt>{t.month}</dt>
+          <dd>{account.clipsUsed}{account.clipLimit !== null && ` / ${account.clipLimit}`}</dd>
+        </div>
+      </dl>
+      <button type="button" className="quiet" onClick={openSite}>{t.openSite}</button>
+    </main>
+  );
+}
+
+function Welcome({ t, onConnected }: { t: Copy; onConnected: () => void }) {
+  return (
+    <main className="welcome">
+      <h1>{t.welcome}</h1>
+      <p>{t.welcomeText}</p>
+      <ol>{t.steps.map((step) => <li key={step}>{step}</li>)}</ol>
+      <button type="button" className="main" onClick={openSite}>{t.connect}</button>
+      <button type="button" className="quiet" onClick={onConnected}>{t.connected}</button>
+      <p>{t.safe}</p>
+    </main>
+  );
+}
+
+function Home({ me, account, t, reloadMe }: {
+  me: Me;
+  account: Account;
+  t: Copy;
+  reloadMe: () => void;
+}) {
+  const [tab, setTab] = useState<Tab>("matches");
+  const [clipId, setClipId] = useState<string | null>(null);
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const [{ matches }, { clips }] = await Promise.all([
+        miniApi.matches(signal), miniApi.clips(signal),
+      ]);
+      // Titles come from the server in the person's language.
+      return { matches, clips, language: me.language };
+    },
+    [me.language],
+  );
+  const { data, error, loading, reload } = useLoad(load);
+  const refresh = useCallback(() => { reload(); reloadMe(); }, [reload, reloadMe]);
+  const working = data?.matches.some((match) =>
+    match.moments.some((moment) => moment.clip === "queued" || moment.clip === "processing"),
+  ) ?? false;
+
+  // A clip being recorded moves by itself; otherwise coming back refreshes.
+  useEffect(() => {
+    if (!working) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) refresh();
+    }, 6_000);
+    return () => window.clearInterval(timer);
+  }, [working, refresh]);
+  useEffect(() => {
+    const back = () => { if (!document.hidden) refresh(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [refresh]);
+
+  // Telegram's own back arrow; without one the page draws its button.
+  const telegramBack = hasModernTelegram();
+  useEffect(() => {
+    if (!telegramBack || !clipId) return;
+    const back = () => setClipId(null);
+    WebApp.BackButton.onClick(back);
+    WebApp.BackButton.show();
+    return () => {
+      WebApp.BackButton.offClick(back);
+      WebApp.BackButton.hide();
+    };
+  }, [telegramBack, clipId]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, clipId]);
+
+  // The address of an open clip must not change under a playing video.
+  const [opened, setOpened] = useState<Clip | null>(null);
+  const watch = (id: string) => {
+    setOpened(data?.clips.find((item) => item.id === id) ?? null);
+    setClipId(id);
+  };
+  const tabs = [
+    { id: "matches", label: t.matches, icon: Swords },
+    { id: "clips", label: t.clips, icon: Clapperboard },
+    { id: "settings", label: t.settings, icon: Settings2 },
+  ] as const;
+
+  return (
+    <>
+      {clipId && opened ? (
+        <>
+          {!telegramBack && (
+            <button type="button" className="more" onClick={() => setClipId(null)}>{t.back}</button>
+          )}
+          <ClipPage key={clipId} clip={opened} t={t} />
+        </>
+      ) : tab === "settings" ? (
+        <SettingsPage
+          me={me}
+          account={account}
+          t={t}
+          onSave={async (change) => {
+            await miniApi.save(change);
+            reloadMe();
+          }}
+        />
+      ) : (
+        <main aria-busy={loading}>
+          <h1>{tab === "matches" ? t.matches : t.clips}</h1>
+          <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
+          {error && <Failure code={error} t={t} onRetry={refresh} />}
+          {tab === "matches" && !(account.steamLinked && account.matchCodesSaved) && (
+            <div className="note">
+              <h2>{account.steamLinked ? t.codesTitle : t.steamTitle}</h2>
+              <p>{account.steamLinked ? t.codesText : t.steamText}</p>
+              <button type="button" className="main" onClick={openSite}>{t.openSite}</button>
+            </div>
+          )}
+          {data && (tab === "clips"
+            ? (
+              <ClipList
+                clips={data.clips}
+                t={t}
+                language={me.language}
+                onWatch={watch}
+                onMatches={() => setTab("matches")}
+              />
+            )
+            : data.matches.length === 0
+            ? <Empty title={t.matchesEmpty} text={t.matchesEmptyText} />
+            : data.matches.map((match) => (
+              <MatchBlock
+                key={match.id}
+                match={match}
+                clips={data.clips}
+                t={t}
+                language={me.language}
+                onChange={refresh}
+                onWatch={watch}
+              />
+            )))}
+        </main>
+      )}
+      <nav aria-label={t.sections}>
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => {
+              setClipId(null);
+              setTab(id);
+            }}
+          >
+            <Icon size={20} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+export function MiniApp() {
+  const inside = Boolean(WebApp.initData);
+  const { data: me, error, reload } = useLoad(
+    useCallback((signal: AbortSignal) => inside ? miniApi.me(signal) : Promise.reject(), [inside]),
+  );
+  const language = me?.language ??
+    guessLanguage(WebApp.initDataUnsafe?.user?.language_code ?? navigator.language);
+  const t = copy[language];
+  useEffect(() => { document.documentElement.lang = language; }, [language]);
+
+  if (!inside) {
+    return (
+      <main className="welcome">
+        <h1>FRAGSCOPE</h1>
+        <p>{t.outside}</p>
+        <a className="main" href={telegramBotUrl}>{t.openBot}</a>
+      </main>
+    );
+  }
+  if (!me) {
+    return <main aria-busy={!error}>{error && <Failure code={error} t={t} onRetry={reload} />}</main>;
+  }
+  return me.account
+    ? <Home me={me} account={me.account} t={t} reloadMe={reload} />
+    : <Welcome t={t} onConnected={reload} />;
+}

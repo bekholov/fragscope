@@ -14,6 +14,10 @@ import {
   serializeRequestForLog,
 } from "./logging.js";
 import { registerAdminRoutes } from "./admin/adminRoutes.js";
+import { readClipKey } from "./miniapp/clipKey.js";
+import { registerMiniAppRoutes } from "./miniapp/miniAppRoutes.js";
+import { telegramApiRequest } from "./highlights/telegramApi.js";
+import { telegramSiteUrl } from "./highlights/telegramBot.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerSecurityHeaders } from "./securityHeaders.js";
 import {
@@ -133,6 +137,14 @@ registerHealthRoutes(app, pool);
 registerAdminRoutes(app, {
   botToken: config.TELEGRAM_BOT_TOKEN,
   adminIds: config.TELEGRAM_ADMIN_IDS,
+});
+
+registerMiniAppRoutes(app, {
+  botToken: config.TELEGRAM_BOT_TOKEN,
+  siteUrl: telegramSiteUrl(config),
+  call: (method, payload) => telegramApiRequest(
+    config.TELEGRAM_BOT_TOKEN ?? "", method, payload, fetch, AbortSignal.timeout(15_000),
+  ),
 });
 
 app.get("/api/faceit/profile/:nickname", async (request, reply) => {
@@ -807,7 +819,12 @@ registerSubscriptionRoutes(app, {
 });
 
 registerHighlightVideoRoutes(app, {
-  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+  getUserId: async (request) =>
+    // The mini app has no session; its clip addresses carry a signed key.
+    readClipKey(
+      (request.query as { key?: unknown }).key,
+      (request.params as { videoId?: unknown }).videoId,
+    ) ?? (await getSession(request))?.userId ?? null,
 });
 
 registerHighlightRenderRoutes(app, {

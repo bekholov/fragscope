@@ -75,8 +75,8 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 163 o'tdi, 14 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 13/13 o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 171 o'tdi, 15 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
 | Migration 001-020, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
@@ -125,6 +125,11 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
   - Klip yozadigan kompyuterda CS2 ochiq bo'lsa, klip urinishni sarflamay 2 daqiqadan keyin qayta uriniladi.
   - Hammaga xabar `telegram_broadcasts` da saqlanadi, bot qayta ishga tushsa to'xtagan joyidan davom etadi (24 soatdan eski bo'lsa davom etmaydi).
 - Admin mini app (2026-12-24, faqat lokal va o'ylab topilgan ma'lumot bilan brauzerda sinaldi, haqiqiy Telegram ichida hali ochilmagan): `admin.html` + `src/admin/`, server `backend/src/admin/`, manzil `/api/admin/*`. Holat (14 kunlik grafiklar), xatolar (klipni qayta yozish), odamlar (qidiruv). Sessiya va cookie yo'q: har so'rovda Telegram imzolagan `Authorization: tma <initData>` (1 soat amal qiladi) va `TELEGRAM_ADMIN_IDS` tekshiriladi. Shuning uchun bu manzil CSRF cookie'sidan ozod, Origin tekshiruvi qolgan. Ochish tugmasi /admin da faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. API serverida `TELEGRAM_BOT_TOKEN` va `TELEGRAM_ADMIN_IDS`, qayta yozish uchun `CS2_CAPTURE_ADAPTER` ham bo'lishi kerak. Tarif berish yo'q, chunki pullik rejalar yo'q.
+- Foydalanuvchi mini app'i (2026-12-24, faqat lokal: haqiqiy API, vaqtinchalik baza va o'ylab topilgan ma'lumot bilan telefon o'lchamida brauzerda sinaldi, haqiqiy Telegram ichida hali ochilmagan): `app.html` + `src/miniapp/`, server `backend/src/miniapp/`, manzil `/api/app/*`. Matchlar va momentlar, klip yaratish, klipni ko'rish va chatga yuborish, sozlamalar, uch til. Steam ulash va match kodlari saytda qoladi.
+  - Kirish admin panel bilan bir xil: har so'rovda `Authorization: tma <initData>` (24 soat amal qiladi), cookie yo'q, CSRF cookie'sidan ozod, Origin tekshiruvi qolgan. Umumiy kod: `src/telegramRequest.ts`, `src/useLoad.ts`, `telegramUserFromHeader`.
+  - `<video>` sarlavha yubora olmaydi, shuning uchun klip manzilida 3 soatlik imzolangan `?key=` bor (`clipKey.ts`). U bitta foydalanuvchining bitta klipini ochadi.
+  - Botdagi "Ilovani ochish" tugmasi faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. Chatdagi menyu tugmasini `npm run telegram-setup` shu ilovaga ulaydi, u ham HTTPS manzil bilan va foydalanuvchi ruxsati bilan ishga tushiriladi.
+- Klip yozilayotganda match ishi (`highlight_jobs`) qayta navbatga tushadi, shuning uchun match tayyorligini `status` emas, `parsed_at` bo'yicha aniqlang.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.

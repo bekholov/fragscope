@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   build: {
-    // admin.html is the owner's panel, opened from the Telegram bot.
-    rollupOptions: { input: ['index.html', 'admin.html'] },
+    // Opened from the Telegram bot: app.html by everyone, admin.html by the owner.
+    rollupOptions: { input: ['index.html', 'app.html', 'admin.html'] },
   },
 })

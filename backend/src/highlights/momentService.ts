@@ -29,6 +29,9 @@ export type FaceitDemoMoment = {
   render_stage: string | null;
   render_job_id: string | null;
   render_error_code: string | null;
+  render_progress: number | null;
+  // Without the demo on disk a new clip cannot be recorded.
+  demo_available: boolean;
 };
 
 export type FaceitDemoProcessing = {
@@ -60,7 +63,13 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
             render_job.id AS render_job_id,
             render_job.status AS render_status,
             render_job.stage AS render_stage,
-            render_job.error_code AS render_error_code
+            render_job.error_code AS render_error_code,
+            render_job.progress AS render_progress,
+            EXISTS (
+              SELECT 1 FROM faceit_demo_acquisitions demo
+              WHERE demo.id = parsed.acquisition_id
+                AND demo.status = 'downloaded' AND demo.expires_at > NOW()
+            ) AS demo_available
      FROM highlight_jobs h
      JOIN matches m
        ON m.id = h.match_id
@@ -162,6 +171,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       render_error_code: typeof row.render_error_code === "string"
         ? row.render_error_code
         : null,
+      render_progress: typeof row.render_progress === "number" ? row.render_progress : null,
+      demo_available: row.demo_available === true,
     });
   }
 

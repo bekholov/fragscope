@@ -1,0 +1,249 @@
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import Fastify from "fastify";
+import test from "node:test";
+import { getMutationSecurityError } from "../src/auth/requestSecurity.js";
+import type { listUserFaceitDemoMoments } from "../src/highlights/momentService.js";
+import type { BotAccount, TelegramBotStore } from "../src/highlights/telegramBotStore.js";
+import type { listUserHighlightVideos } from "../src/highlights/videoService.js";
+import { createClipKey, readClipKey } from "../src/miniapp/clipKey.js";
+import { registerMiniAppRoutes } from "../src/miniapp/miniAppRoutes.js";
+
+const botToken = "123456:test";
+const clipId = "00000000-0000-4000-8000-000000000001";
+const momentId = "00000000-0000-4000-8000-000000000002";
+
+function sign(userId: number, options: { token?: string; ageSeconds?: number } = {}): string {
+  const params = new URLSearchParams({
+    auth_date: String(Math.floor(Date.now() / 1000) - (options.ageSeconds ?? 0)),
+    user: JSON.stringify({ id: userId, first_name: "Test", language_code: "ru" }),
+  });
+  const text = [...params.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+  const secret = createHmac("sha256", "WebAppData").update(options.token ?? botToken).digest();
+  params.set("hash", createHmac("sha256", secret).update(text).digest("hex"));
+  return `tma ${params}`;
+}
+
+const headers = { authorization: sign(42) };
+
+function moment(change: Record<string, unknown>) {
+  return {
+    moment_id: randomUUID(), provider_match_id: "M1", match_date: null, map_name: "de_mirage",
+    moment_type: "ace", weapon: "ak47", kill_count: 5, headshot_count: 2, round_number: 3,
+    score: 50, render_status: null, render_error_code: null, render_progress: null,
+    demo_available: true, ...change,
+  };
+}
+
+function mini(options: {
+  account?: Partial<BotAccount> | null;
+  token?: string;
+  createError?: string;
+  fileId?: string | null;
+  telegramFails?: boolean;
+  moments?: unknown[];
+  processing?: unknown[];
+} = {}) {
+  const events: unknown[][] = [];
+  const account = options.account === null ? null : {
+    userId: "user-1", steamName: "Ali", steamLinked: true, matchCodesSaved: true,
+    notificationsEnabled: true, autoClips: true, clipsUsed: 1, clipLimit: 5,
+    matches: 1, moments: 1, ...options.account,
+  };
+  const log = (name: string) => async (...args: unknown[]) => { events.push([name, ...args]); };
+  const store = {
+    user: async (id: string, detected: string) => {
+      events.push(["user", id, detected]);
+      return { language: "uz", languageChosen: true, newsEnabled: true };
+    },
+    account: async () => account,
+    createClip: async (...args: unknown[]) => {
+      events.push(["create", ...args]);
+      return options.createError ?? null;
+    },
+    clip: async (userId: string, id: string) => id === clipId && userId === "user-1"
+      ? {
+        videoId: clipId, momentType: "ace", mapName: "de_mirage", roundNumber: 3,
+        killCount: 5, headshotCount: 2, fileId: options.fileId ?? null,
+      }
+      : null,
+    queueClip: async (...args: unknown[]) => { events.push(["queue", ...args]); return true; },
+    setLanguage: log("language"),
+    setNews: log("news"),
+    setNotifications: log("delivery"),
+    setAutoClips: log("auto"),
+  } as unknown as TelegramBotStore;
+  const app = Fastify();
+  registerMiniAppRoutes(app, {
+    botToken: options.token ?? botToken,
+    siteUrl: null,
+    store,
+    call: async (method, payload) => {
+      events.push(["telegram", method, payload.chat_id, payload.video]);
+      if (options.telegramFails) throw new Error("file is gone");
+      return {};
+    },
+    listMatches: (async () => ({
+      processing: options.processing ?? [], moments: options.moments ?? [],
+    })) as unknown as typeof listUserFaceitDemoMoments,
+    listVideos: (async () => [
+      { video_id: clipId, moment_id: momentId, moment_type: "ace", map_name: "de_mirage",
+        round_number: 3, kill_count: 5, headshot_count: 2, weapon: "ak47", duration_ms: 14_900,
+        created_at: "2026-12-24T10:00:00.000Z", stream_url: `/videos/${clipId}`,
+        thumbnail_url: null },
+    ]) as unknown as typeof listUserHighlightVideos,
+  });
+  return { app, events };
+}
+
+test("the mini app opens only with a fresh Telegram signature", async () => {
+  const { app, events } = mini();
+  const routes = [
+    ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
+    ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
+    ["POST", "/api/app/settings"],
+  ] as const;
+  for (const [method, url] of routes) {
+    for (const authorization of [
+      undefined, "tma hash=bad", sign(42, { token: "999:other" }),
+      sign(42, { ageSeconds: 25 * 3600 }),
+    ]) {
+      const response = await app.inject({
+        method, url, headers: authorization ? { authorization } : {},
+      });
+      assert.equal(response.statusCode, 401, url);
+    }
+  }
+  assert.deepEqual(events, []);
+  await app.close();
+
+  const off = mini({ token: "" });
+  assert.equal((await off.app.inject({ url: "/api/app/me", headers })).statusCode, 503);
+  await off.app.close();
+});
+
+test("a person without an account gets their language and no data", async () => {
+  const { app, events } = mini({ account: null });
+  const me = await app.inject({ url: "/api/app/me", headers });
+  assert.deepEqual(me.json(), { language: "uz", newsEnabled: true, account: null });
+  assert.equal(me.headers["cache-control"], "no-store");
+  assert.deepEqual(events[0], ["user", "42", "ru"]);
+  for (const url of ["/api/app/matches", "/api/app/clips"]) {
+    const response = await app.inject({ url, headers });
+    assert.equal(response.statusCode, 409);
+    assert.equal(response.json().code, "not_linked");
+  }
+  await app.close();
+});
+
+test("matches show which moments can become clips", async () => {
+  const { app } = mini({
+    processing: [
+      // Its clip is being recorded, which reuses the job of the match.
+      { provider_match_id: "M1", status: "processing", map_name: "de_mirage", round_count: 20,
+        parsed_at: "2026-12-24T10:00:00.000Z" },
+      { provider_match_id: "M2", status: "queued", map_name: null, round_count: null, parsed_at: null },
+      { provider_match_id: "M3", status: "failed", map_name: null, round_count: null, parsed_at: null },
+    ],
+    moments: [
+      moment({ score: 10 }),
+      moment({ score: 90, render_status: "processing", render_progress: 40 }),
+      moment({ score: 80, render_status: "failed", render_error_code: "csdm_failed" }),
+      moment({ score: 70, render_status: "blocked", render_error_code: "demo_expired" }),
+      moment({ score: 60, demo_available: false }),
+      moment({ score: 50, render_status: "completed" }),
+    ],
+  });
+  const { matches } = (await app.inject({ url: "/api/app/matches", headers })).json();
+  assert.deepEqual(matches.map((match: { state: string }) => match.state), ["ready", "waiting", "failed"]);
+  assert.deepEqual(
+    matches[0].moments.map((item: { clip: string | null; canCreate: boolean; problem: string | null }) =>
+      [item.clip, item.canCreate, item.problem !== null]),
+    [
+      ["processing", false, false], ["failed", true, true], ["blocked", false, true],
+      [null, false, false], ["completed", false, false], [null, true, false],
+    ],
+  );
+  await app.close();
+});
+
+test("creating a clip answers in words when it cannot be made", async () => {
+  const good = mini();
+  const url = `/api/app/moments/${momentId}/clip`;
+  assert.equal((await good.app.inject({ method: "POST", url, headers })).statusCode, 202);
+  assert.deepEqual(good.events.at(-1), ["create", "user-1", momentId]);
+  assert.equal((await good.app.inject({
+    method: "POST", url: "/api/app/moments/1/clip", headers,
+  })).statusCode, 404);
+  await good.app.close();
+
+  const full = mini({ createError: "monthly_highlight_limit_reached" });
+  const response = await full.app.inject({ method: "POST", url, headers });
+  assert.equal(response.statusCode, 409);
+  assert.equal(response.json().code, "monthly_highlight_limit_reached");
+  assert.ok(response.json().message.length > 10);
+  await full.app.close();
+});
+
+test("a clip goes to the person's own chat, by upload when Telegram lost it", async () => {
+  const send = async (options: Parameters<typeof mini>[0], id = clipId) => {
+    const { app, events } = mini(options);
+    const response = await app.inject({ method: "POST", url: `/api/app/clips/${id}/send`, headers });
+    await app.close();
+    return { status: response.statusCode, body: response.json(), events: events.slice(1) };
+  };
+  const known = await send({ fileId: "file-1" });
+  assert.equal(known.body.status, "sent");
+  assert.deepEqual(known.events, [["telegram", "sendVideo", "42", "file-1"]]);
+  const lost = await send({ fileId: "file-1", telegramFails: true });
+  assert.equal(lost.status, 202);
+  assert.deepEqual(lost.events.at(-1), ["queue", "user-1", clipId]);
+  const off = await send({ account: { notificationsEnabled: false } });
+  assert.equal(off.body.code, "delivery_off");
+  assert.deepEqual(off.events, []);
+  assert.equal((await send({}, randomUUID())).status, 404);
+});
+
+test("settings change only what was sent", async () => {
+  const { app, events } = mini();
+  const save = (payload: object) =>
+    app.inject({ method: "POST", url: "/api/app/settings", headers, payload });
+  assert.equal((await save({ language: "en", news: false })).statusCode, 200);
+  assert.equal((await save({ autoClips: false })).statusCode, 200);
+  assert.deepEqual(events.filter(([name]) => name !== "user"), [
+    ["language", "42", "en"], ["news", "42", false], ["auto", "user-1", false],
+  ]);
+  assert.equal((await save({ language: "de" })).statusCode, 400);
+  assert.equal((await save({ userId: "user-2" })).statusCode, 400);
+  await app.close();
+});
+
+test("a clip address opens one clip for its owner until it expires", async () => {
+  const { app } = mini();
+  const { clips } = (await app.inject({ url: "/api/app/clips", headers })).json();
+  const key = new URL(clips[0].video, "https://site.test").searchParams.get("key");
+  assert.equal(readClipKey(key, clipId), "user-1");
+  await app.close();
+
+  const now = Date.now();
+  const made = createClipKey(clipId, "user-1", now);
+  assert.equal(readClipKey(made, momentId, now), null);
+  assert.equal(readClipKey(made, clipId, now + 3 * 3600_000 + 1000), null);
+  assert.equal(readClipKey(made.replace("user-1", "user-2"), clipId, now), null);
+  const [expires, ...rest] = made.split(".");
+  assert.equal(readClipKey([Number(expires) + 60, ...rest].join("."), clipId, now), null);
+  for (const bad of [undefined, "", "a.b.c", `${made}.x`, [made]]) {
+    assert.equal(readClipKey(bad, clipId, now), null);
+  }
+});
+
+test("the mini app API needs no CSRF cookie but refuses other sites", () => {
+  const post = (url: string, origin = "https://site.test") =>
+    getMutationSecurityError({ method: "POST", url, origin }, "https://site.test");
+  assert.equal(post("/api/app/settings"), null);
+  assert.equal(post("/api/app/settings", "https://evil.test"), "Invalid request origin");
+  assert.equal(post("/api/application"), "Invalid CSRF token");
+});

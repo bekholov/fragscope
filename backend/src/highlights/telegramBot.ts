@@ -83,7 +83,7 @@ export type BotDependencies = {
 
 const pageSize = 5;
 // Failures that would only repeat, so no "try again" is offered.
-const finalFailures = new Set([
+export const finalFailures = new Set([
   "demo_expired",
   "clip_boundaries_unavailable",
   "video_storage_limit_reached",
@@ -110,7 +110,7 @@ export function telegramSiteUrl(
   return config.FRONTEND_ORIGIN.startsWith("https://") ? config.FRONTEND_ORIGIN : null;
 }
 
-function detectLanguage(value: unknown): AppLanguage {
+export function detectLanguage(value: unknown): AppLanguage {
   const code = typeof value === "string" ? value.slice(0, 2).toLowerCase() : "";
   return appLanguages.find((language) => language === code) ?? "en";
 }
@@ -261,6 +261,10 @@ export async function handleTelegramUpdate(
 
   const siteButton = (text: string, style?: Button["style"]): Button[] =>
     siteUrl ? [{ text, url: `${siteUrl}/#dashboard`, ...(style ? { style } : {}) }] : [];
+  // The mini app; Telegram opens it only from a public address.
+  const appButton = (style?: Button["style"]): Button[] => siteUrl
+    ? [{ text: t.buttonApp, web_app: { url: `${siteUrl}/app.html` }, ...(style ? { style } : {}) }]
+    : [];
   const menuButton = (): Button => ({ text: t.buttonMenu, callback_data: "home" });
   const clipsUsed = (account: BotAccount) => account.clipLimit === null
     ? String(account.clipsUsed)
@@ -286,6 +290,7 @@ export async function handleTelegramUpdate(
         ].join("\n"),
         buttons: [
           siteButton(t.buttonConnect, "success"),
+          appButton(),
           [{ text: t.buttonSample, callback_data: "sample", style: "primary" }],
           [
             { text: t.buttonHow, callback_data: "help" },
@@ -308,6 +313,7 @@ export async function handleTelegramUpdate(
       ].join("\n"),
       buttons: [
         missing ? siteButton(t.buttonProfile, "success") : [],
+        appButton(missing ? undefined : "success"),
         [
           { text: t.buttonMoments, callback_data: "moments", style: "primary" },
           { text: t.buttonClips, callback_data: "clips", style: "primary" },
@@ -652,7 +658,7 @@ export function clipCaption(
     : `<b>${title}</b>\n${escapeTelegramHtml(facts)}`;
 }
 
-function failureReason(code: string | null, language: AppLanguage): string {
+export function failureReason(code: string | null, language: AppLanguage): string {
   const reasons: Record<string, string> = botCopy[language].failReasons;
   return reasons[code ?? ""] ?? reasons.other;
 }

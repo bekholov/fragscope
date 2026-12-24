@@ -33,6 +33,8 @@ function MatchRow({
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = moments.find((moment) => moment.moment_id === selectedId);
+  // Recording a clip puts the match's job back in a queue; the match stays ready.
+  const ready = match.parsed_at !== null;
   const statusLabel: Record<FaceitDemoProcessing["status"], string> = {
     queued: t.momentWaiting,
     processing: t.momentProcessing,
@@ -52,12 +54,12 @@ function MatchRow({
           <time dateTime={date}>{new Date(date).toLocaleDateString(t.languageCode)}</time>
         ) : null}
         <span>
-          {match.status === "completed" && match.round_count
+          {ready && match.round_count
             ? `${match.round_count} ${t.matchRounds}, ${moments.length} ${t.matchMomentsCount}`
             : statusLabel[match.status]}
         </span>
       </header>
-      {match.status === "completed" && match.round_count ? (
+      {ready && match.round_count ? (
         <MatchTimeline
           rounds={match.round_count}
           label={t.detectedMomentsTitle}
@@ -71,7 +73,7 @@ function MatchRow({
           }))}
         />
       ) : null}
-      {match.status === "completed" && moments.length === 0 ? (
+      {ready && moments.length === 0 ? (
         <p className="dash-empty">{t.matchNoMoments}</p>
       ) : null}
       {selected ? (

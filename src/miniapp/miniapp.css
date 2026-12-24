@@ -1,0 +1,427 @@
+body {
+  background: var(--ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+#app {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 18px 16px calc(96px + env(safe-area-inset-bottom));
+}
+
+#app h1,
+#app h2,
+#app h3,
+#app p,
+#app ul,
+#app ol,
+#app dl,
+#app dd {
+  margin: 0;
+  padding: 0;
+}
+
+#app ul {
+  list-style: none;
+}
+
+#app h1 {
+  font: 800 44px/0.95 var(--display);
+  overflow-wrap: anywhere;
+}
+
+#app button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app .main,
+#app .quiet {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-weight: 600;
+  text-decoration: none;
+  color: #fff;
+  background: #3f5be8;
+}
+
+#app .quiet {
+  color: var(--text);
+  background: var(--panel-raised);
+}
+
+#app button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.usage,
+.state {
+  color: var(--dim);
+}
+
+#app .usage {
+  margin-top: 6px;
+}
+
+.problem {
+  color: #ff9a94;
+}
+
+.done {
+  color: var(--ok);
+}
+
+.note {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--grade-rare) 10%, var(--panel));
+}
+
+.note h2,
+.empty h2 {
+  font-size: 18px;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 36px;
+}
+
+#app .empty p {
+  max-width: 46ch;
+  margin-bottom: 6px;
+  color: var(--dim);
+}
+
+/* A match */
+
+.game {
+  margin-top: 34px;
+}
+
+.game header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+#app .game h2 {
+  font: 800 34px/1 var(--display);
+}
+
+.game header p {
+  text-align: right;
+  color: var(--dim);
+}
+
+.game .timeline li {
+  grid-template-rows: 46px 18px;
+}
+
+.game .timeline-mark {
+  height: 46px;
+}
+
+.moments {
+  border-top: 1px solid var(--line);
+}
+
+.moments li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.moments li > div {
+  min-width: 0;
+}
+
+#app .moments h3 {
+  font: 800 25px/1.1 var(--display);
+  color: var(--grade-text);
+}
+
+.moments p {
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.moments .problem {
+  color: #ff9a94;
+}
+
+.working {
+  flex: none;
+  max-width: 38%;
+  font-size: 15px;
+  text-align: right;
+  color: var(--blue-text);
+  font-variant-numeric: tabular-nums;
+}
+
+#app .more {
+  color: var(--blue-text);
+}
+
+/* Clips */
+
+#app .shelf {
+  display: grid;
+  gap: 26px;
+  margin-top: 22px;
+}
+
+#app .shelf button {
+  display: grid;
+  width: 100%;
+  text-align: left;
+}
+
+.shelf .picture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border-bottom: 4px solid var(--grade);
+  background: var(--panel);
+}
+
+.shelf img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shelf svg {
+  position: absolute;
+  inset: auto auto 12px 12px;
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 50%;
+  fill: currentColor;
+  background: rgb(11 13 19 / 82%);
+}
+
+.shelf strong {
+  font: 800 28px/1.1 var(--display);
+  color: var(--grade-text);
+}
+
+.shelf button > span:not(.picture) {
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.player {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.player video {
+  width: calc(100% + 32px);
+  aspect-ratio: 16 / 9;
+  margin: -18px -16px 12px;
+  background: #000;
+}
+
+#app .player h1 {
+  color: var(--grade-text);
+}
+
+#app .player .main,
+#app .player .done {
+  margin-top: 12px;
+}
+
+/* Settings */
+
+#app .label {
+  margin: 30px 0 4px;
+  font-size: 16px;
+}
+
+#app .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.switch small {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+.switch i {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: #3a435a;
+  transition: background 160ms ease;
+}
+
+.switch i::after {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform 160ms ease;
+}
+
+.switch[aria-checked="true"] i {
+  background: var(--blue);
+}
+
+.switch[aria-checked="true"] i::after {
+  transform: translateX(20px);
+}
+
+.languages {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#app .languages button {
+  border-radius: 8px;
+  font-size: 15px;
+  background: var(--panel-raised);
+}
+
+#app .languages [aria-pressed="true"] {
+  font-weight: 600;
+  color: #fff;
+  background: #3f5be8;
+  opacity: 1;
+}
+
+#app dl {
+  margin-bottom: 18px;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
+dt {
+  color: var(--dim);
+}
+
+dd {
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Before the account is connected */
+
+.welcome {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding-top: 18px;
+}
+
+#app .welcome h1 {
+  max-width: 9ch;
+  font-size: 64px;
+  line-height: 0.88;
+}
+
+.welcome p {
+  color: var(--dim);
+}
+
+#app .welcome ol {
+  width: 100%;
+  margin-bottom: 8px;
+  padding-left: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.welcome li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.welcome li::before {
+  margin-right: 12px;
+  font: 800 24px/1 var(--display);
+  color: var(--blue-text);
+  content: counter(step);
+}
+
+#app nav {
+  position: fixed;
+  z-index: 1;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#app nav button {
+  display: grid;
+  flex: 1;
+  justify-items: center;
+  max-width: 200px;
+  gap: 3px;
+  padding: 6px 4px;
+  font-size: 14px;
+  color: var(--dim);
+}
+
+#app nav [aria-current] {
+  color: var(--text);
+}
+
+#app nav [aria-current] svg {
+  color: var(--blue-text);
+}

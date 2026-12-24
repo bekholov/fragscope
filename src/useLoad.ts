@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AdminApiError } from "./api";
+import { TelegramRequestError } from "./telegramRequest";
 
 type Loaded<T> = {
   data: T | null;
@@ -31,7 +31,7 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>): Loaded<T>
         if (controller.signal.aborted) return;
         setState((previous) => ({
           ...previous,
-          error: error instanceof AdminApiError ? error.code : "unknown",
+          error: error instanceof TelegramRequestError ? error.code : "unknown",
           settled: version,
           source: load,
         }));

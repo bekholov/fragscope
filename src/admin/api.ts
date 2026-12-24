@@ -1,10 +1,4 @@
-import { WebApp } from "../telegramWebApp";
-import { resolveApiBaseUrl } from "../apiBaseUrl";
-
-const apiBaseUrl = resolveApiBaseUrl(
-  import.meta.env.VITE_FRAGSCOPE_API_URL,
-  import.meta.env.DEV,
-);
+import { telegramRequest } from "../telegramRequest";
 
 export type Overview = {
   users: number;
@@ -55,44 +49,18 @@ export type UserDetail = User & {
   failedClips: FailedClip[];
 };
 
-export class AdminApiError extends Error {
-  readonly code: string;
-
-  constructor(code: string) {
-    super(code);
-    this.code = code;
-  }
-}
-
-async function request<T>(path: string, method = "GET", signal?: AbortSignal): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`${apiBaseUrl}/api/admin${path}`, {
-      method,
-      signal,
-      headers: { authorization: `tma ${WebApp.initData}` },
-    });
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    throw new AdminApiError("network");
-  }
-  const body = await response.json().catch(() => null) as { code?: unknown } | null;
-  if (!response.ok || !body) {
-    throw new AdminApiError(typeof body?.code === "string" ? body.code : "unknown");
-  }
-  return body as T;
-}
+const request = telegramRequest("/api/admin");
 
 export const adminApi = {
   overview: (signal: AbortSignal) =>
-    request<{ overview: Overview; days: Day[] }>("/overview", "GET", signal),
+    request<{ overview: Overview; days: Day[] }>("/overview", { signal }),
   problems: (signal: AbortSignal) =>
-    request<{ errors: ProblemGroup[]; clips: FailedClip[] }>("/problems", "GET", signal),
+    request<{ errors: ProblemGroup[]; clips: FailedClip[] }>("/problems", { signal }),
   users: (search: string, page: number, signal: AbortSignal) =>
     request<{ users: User[]; hasNext: boolean }>(
-      `/users?${new URLSearchParams({ search, page: String(page) })}`, "GET", signal,
+      `/users?${new URLSearchParams({ search, page: String(page) })}`, { signal },
     ),
   user: (id: string, signal: AbortSignal) =>
-    request<{ user: UserDetail }>(`/users/${id}`, "GET", signal),
-  retryClip: (id: string) => request<{ status: string }>(`/clips/${id}/retry`, "POST"),
+    request<{ user: UserDetail }>(`/users/${id}`, { signal }),
+  retryClip: (id: string) => request<{ status: string }>(`/clips/${id}/retry`, { method: "POST" }),
 };

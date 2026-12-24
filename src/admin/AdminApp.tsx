@@ -1,10 +1,11 @@
 import { WebApp } from "../telegramWebApp";
 import { Activity, RefreshCw, TriangleAlert, Users } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useState, type ReactNode } from "react";
-import { adminApi, AdminApiError, type FailedClip, type Overview, type User } from "./api";
+import { TelegramRequestError } from "../telegramRequest";
+import { useLoad } from "../useLoad";
+import { adminApi, type FailedClip, type Overview, type User } from "./api";
 import { DayBars } from "./DayBars";
 import { ago, agoFrom, errorName, gigabytes, momentName } from "./format";
-import { useLoad } from "./useLoad";
 
 type Tab = "state" | "problems" | "users";
 
@@ -128,7 +129,7 @@ function FailedClipRow({ clip, showOwner }: { clip: FailedClip; showOwner: boole
       setState("queued");
       feel("success");
     } catch (reason) {
-      setError(errorName(reason instanceof AdminApiError ? reason.code : null));
+      setError(errorName(reason instanceof TelegramRequestError ? reason.code : null));
       setState("idle");
       feel("error");
     }

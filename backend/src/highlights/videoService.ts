@@ -2,7 +2,7 @@ import { pool } from "../db/pool.js";
 
 export async function listUserHighlightVideos(userId: string) {
   const result = await pool.query(
-    `SELECT video.id AS video_id, video.source_provider,
+    `SELECT video.id AS video_id, video.moment_id, video.source_provider,
             video.file_size_bytes, video.duration_ms, video.width, video.height,
             video.thumbnail_storage_id, video.thumbnail_file_size_bytes,
             video.thumbnail_sha256,
@@ -54,6 +54,7 @@ export async function listUserHighlightVideos(userId: string) {
   );
   return result.rows.map((row) => ({
     video_id: String(row.video_id),
+    moment_id: String(row.moment_id),
     source_provider: row.source_provider as "faceit" | "steam",
     file_size_bytes: Number(row.file_size_bytes),
     duration_ms: Number(row.duration_ms),

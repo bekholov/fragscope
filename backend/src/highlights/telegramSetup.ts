@@ -3,6 +3,7 @@
 import { fileURLToPath } from "node:url";
 import { config } from "../config.js";
 import { telegramApiRequest, type TelegramApiMethod, type TelegramUpload } from "./telegramApi.js";
+import { telegramSiteUrl } from "./telegramBot.js";
 import { botCommands } from "./telegramBotCopy.js";
 import { appLanguages, type AppLanguage } from "./momentText.js";
 
@@ -56,6 +57,12 @@ if (!config.TELEGRAM_BOT_TOKEN) {
       scope: { type: "chat", chat_id: Number(id) },
     });
   }
-  await call("setChatMenuButton", { menu_button: { type: "commands" } });
+  // The mini app needs a public address; until then the button lists commands.
+  const siteUrl = telegramSiteUrl(config);
+  await call("setChatMenuButton", {
+    menu_button: siteUrl
+      ? { type: "web_app", text: "FRAGSCOPE", web_app: { url: `${siteUrl}/app.html` } }
+      : { type: "commands" },
+  });
   console.log("Telegram bot profile updated");
 }

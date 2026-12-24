@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { validateTelegramInitData } from "../auth/telegram.js";
+import { telegramUserFromHeader } from "../auth/telegram.js";
 import { adminPanelStore, type AdminPanelStore } from "./adminPanelStore.js";
 
 // Telegram signs new data each time the panel is opened.
@@ -16,12 +16,9 @@ export function getAdminError(
   if (!options.botToken || options.adminIds.length === 0) {
     return { statusCode: 503, code: "admin_panel_not_configured" };
   }
-  const initData = authorization?.startsWith("tma ") ? authorization.slice(4) : "";
-  const telegram = initData && initData.length <= 8192
-    ? validateTelegramInitData(initData, options.botToken, maxAgeSeconds)
-    : null;
-  if (!telegram) return { statusCode: 401, code: "telegram_sign_in_required" };
-  return options.adminIds.includes(String(telegram.user.id))
+  const user = telegramUserFromHeader(authorization, options.botToken, maxAgeSeconds);
+  if (!user) return { statusCode: 401, code: "telegram_sign_in_required" };
+  return options.adminIds.includes(String(user.id))
     ? null
     : { statusCode: 403, code: "not_an_admin" };
 }

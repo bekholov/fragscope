@@ -36,7 +36,7 @@ test("highlight moments require authentication and use the session user", async 
           render_status: null,
           render_stage: null,
           render_job_id: null,
-          render_error_code: null,
+          render_error_code: null, render_progress: null, demo_available: true,
         }],
       };
     },
@@ -77,7 +77,7 @@ test("highlight moments require authentication and use the session user", async 
       render_status: null,
       render_stage: null,
       render_job_id: null,
-      render_error_code: null,
+      render_error_code: null, render_progress: null, demo_available: true,
     });
     assert.equal(authenticated.body.includes("storage"), false);
   } finally {

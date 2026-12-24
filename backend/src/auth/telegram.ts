@@ -10,6 +10,7 @@ export type TelegramInitData = {
     last_name?: string;
     username?: string;
     photo_url?: string;
+    language_code?: string;
   };
 };
 
@@ -56,4 +57,15 @@ export function validateTelegramInitData(
   } catch {
     return null;
   }
+}
+
+/** Reads "Authorization: tma <initData>", which mini apps send every time. */
+export function telegramUserFromHeader(
+  authorization: string | undefined,
+  botToken: string,
+  maxAgeSeconds?: number,
+) {
+  const initData = authorization?.startsWith("tma ") ? authorization.slice(4) : "";
+  if (!initData || initData.length > 8192) return null;
+  return validateTelegramInitData(initData, botToken, maxAgeSeconds)?.user ?? null;
 }
