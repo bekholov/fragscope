@@ -1,8 +1,16 @@
 import { pool } from "../db/pool.js";
+import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import type { AppLanguage } from "./momentText.js";
+import { createUserClipJob, retryUserRenderJob } from "./renderRoutes.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
 import { consumeTelegramLinkCode, type TelegramLinkResult } from "./telegramLinking.js";
 import { setTelegramClipNotifications } from "./telegramNotifications.js";
+
+export type BotUser = {
+  language: AppLanguage;
+  languageChosen: boolean;
+  newsEnabled: boolean;
+};
 
 export type BotAccount = {
   userId: string;
@@ -26,12 +34,25 @@ export type BotClip = {
   fileId: string | null;
 };
 
+export type BotMoment = Omit<BotClip, "videoId" | "fileId"> & {
+  momentId: string;
+  renderStatus: string | null;
+  renderProgress: number | null;
+};
+
 export type TelegramBotStore = {
-  language(telegramUserId: string, detected: AppLanguage): Promise<AppLanguage>;
+  user(telegramUserId: string, detected: AppLanguage): Promise<BotUser>;
   setLanguage(telegramUserId: string, language: AppLanguage): Promise<void>;
   link(telegramUserId: string, code: string, displayName: string | null): Promise<TelegramLinkResult>;
   account(telegramUserId: string): Promise<BotAccount | null>;
-  clips(userId: string, limit: number): Promise<BotClip[]>;
+  setNews(telegramUserId: string, enabled: boolean): Promise<void>;
+  setBlocked(telegramUserId: string, blocked: boolean): Promise<void>;
+  unlink(userId: string): Promise<boolean>;
+  moments(userId: string, limit: number, offset: number): Promise<BotMoment[]>;
+  moment(userId: string, momentId: string): Promise<BotMoment | null>;
+  // Returns null when the clip was queued, otherwise the reason it was not.
+  createClip(userId: string, momentId: string): Promise<string | null>;
+  clips(userId: string, limit: number, offset: number): Promise<BotClip[]>;
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
@@ -42,25 +63,57 @@ const clipColumns = `video.id AS "videoId", moment.moment_type AS "momentType",
   moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
   delivery.telegram_file_id AS "fileId"`;
 
+// The player's own moments that have no finished clip yet. Without a demo on
+// disk a new clip cannot be recorded, so expired ones are left out.
+const openMoments = `
+  FROM faceit_demo_moments moment
+  JOIN faceit_demo_parses parsed ON parsed.id = moment.parse_id
+  JOIN faceit_demo_acquisitions demo ON demo.id = parsed.acquisition_id
+  LEFT JOIN highlight_render_jobs render
+    ON render.moment_id = moment.id AND render.user_id = parsed.user_id
+  LEFT JOIN LATERAL (
+    SELECT moment_score.score FROM faceit_demo_moment_scores moment_score
+    WHERE moment_score.moment_id = moment.id
+      AND moment_score.user_id = parsed.user_id
+    ORDER BY moment_score.created_at DESC LIMIT 1
+  ) score ON TRUE
+  WHERE parsed.user_id = $1
+    AND render.status IS DISTINCT FROM 'completed'
+    AND (render.status IN ('queued', 'processing')
+      OR (demo.status = 'downloaded' AND demo.expires_at > NOW()))
+    AND EXISTS (
+      SELECT 1 FROM provider_accounts steam
+      WHERE steam.user_id = parsed.user_id
+        AND steam.provider = 'steam'
+        AND (steam.linkage_status = 'verified' OR steam.verified_at IS NOT NULL)
+        AND steam.provider_user_id = moment.player_steam_id
+    )`;
+
+const momentColumns = `moment.id AS "momentId", moment.moment_type AS "momentType",
+  parsed.map_name AS "mapName", moment.round_number AS "roundNumber",
+  moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
+  render.status AS "renderStatus", render.progress AS "renderProgress"`;
+
 export const telegramBotStore: TelegramBotStore = {
-  async language(telegramUserId, detected) {
-    const result = await pool.query<{ language: AppLanguage }>(
+  async user(telegramUserId, detected) {
+    const result = await pool.query<BotUser>(
       `INSERT INTO telegram_bot_users (telegram_user_id, language)
        VALUES ($1, $2)
        ON CONFLICT (telegram_user_id) DO UPDATE
-       SET updated_at = NOW()
-       RETURNING language`,
+       SET updated_at = NOW(), blocked_at = NULL
+       RETURNING language, language_chosen AS "languageChosen",
+         news_enabled AS "newsEnabled"`,
       [telegramUserId, detected],
     );
-    return result.rows[0].language;
+    return result.rows[0];
   },
 
   async setLanguage(telegramUserId, language) {
     await pool.query(
-      `INSERT INTO telegram_bot_users (telegram_user_id, language)
-       VALUES ($1, $2)
+      `INSERT INTO telegram_bot_users (telegram_user_id, language, language_chosen)
+       VALUES ($1, $2, TRUE)
        ON CONFLICT (telegram_user_id) DO UPDATE
-       SET language = EXCLUDED.language, updated_at = NOW()`,
+       SET language = EXCLUDED.language, language_chosen = TRUE, updated_at = NOW()`,
       [telegramUserId, language],
     );
   },
@@ -119,7 +172,59 @@ export const telegramBotStore: TelegramBotStore = {
     };
   },
 
-  async clips(userId, limit) {
+  async setNews(telegramUserId, enabled) {
+    await pool.query(
+      `UPDATE telegram_bot_users SET news_enabled = $2, updated_at = NOW()
+       WHERE telegram_user_id = $1`,
+      [telegramUserId, enabled],
+    );
+  },
+
+  async setBlocked(telegramUserId, blocked) {
+    await pool.query(
+      `UPDATE telegram_bot_users
+       SET blocked_at = CASE WHEN $2::boolean THEN NOW() END
+       WHERE telegram_user_id = $1`,
+      [telegramUserId, blocked],
+    );
+  },
+
+  async unlink(userId) {
+    return (await unlinkProviderAccount(userId, "telegram")).ok;
+  },
+
+  async moments(userId, limit, offset) {
+    const result = await pool.query<BotMoment>(
+      `SELECT ${momentColumns} ${openMoments}
+       ORDER BY (render.status IN ('queued', 'processing')) DESC NULLS LAST,
+         score.score DESC NULLS LAST, parsed.parsed_at DESC, moment.id
+       LIMIT $2 OFFSET $3`,
+      [userId, limit, offset],
+    );
+    return result.rows;
+  },
+
+  async moment(userId, momentId) {
+    const result = await pool.query<BotMoment>(
+      `SELECT ${momentColumns} ${openMoments} AND moment.id = $2`,
+      [userId, momentId],
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async createClip(userId, momentId) {
+    const failed = await pool.query<{ id: string }>(
+      `SELECT id FROM highlight_render_jobs
+       WHERE moment_id = $1 AND user_id = $2 AND status IN ('failed', 'blocked')`,
+      [momentId, userId],
+    );
+    const result = failed.rows[0]
+      ? await retryUserRenderJob(userId, failed.rows[0].id)
+      : await createUserClipJob(userId, momentId);
+    return result.ok ? null : result.code;
+  },
+
+  async clips(userId, limit, offset) {
     const result = await pool.query<BotClip>(
       `SELECT ${clipColumns}
        FROM highlight_videos video
@@ -128,9 +233,9 @@ export const telegramBotStore: TelegramBotStore = {
        LEFT JOIN telegram_video_deliveries delivery
          ON delivery.video_id = video.id AND delivery.user_id = video.user_id
        WHERE video.user_id = $1
-       ORDER BY video.created_at DESC
-       LIMIT $2`,
-      [userId, limit],
+       ORDER BY video.created_at DESC, video.id
+       LIMIT $2 OFFSET $3`,
+      [userId, limit, offset],
     );
     return result.rows;
   },

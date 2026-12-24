@@ -1,9 +1,16 @@
+import { readFile } from "node:fs/promises";
+import { basename } from "node:path";
+
 type TelegramApiResponse<T> = {
   ok?: unknown;
   result?: T;
   error_code?: unknown;
   description?: unknown;
+  parameters?: { retry_after?: unknown };
 };
+
+// Form field name and the local file uploaded in it.
+export type TelegramUpload = { field: string; path: string; type: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -14,6 +21,11 @@ export type TelegramApiMethod =
   | "sendMessage"
   | "editMessageText"
   | "sendVideo"
+  | "sendPhoto"
+  | "editMessageCaption"
+  | "editMessageMedia"
+  | "copyMessage"
+  | "setMyProfilePhoto"
   | "answerCallbackQuery"
   | "setMyCommands"
   | "setMyDescription"
@@ -36,6 +48,7 @@ export class TelegramBotApiError extends Error {
     readonly telegramErrorCode: number | null,
     description: string | null,
     token: string,
+    readonly retryAfterSeconds: number | null = null,
   ) {
     super("telegram_api_error");
     this.description = description
@@ -50,13 +63,26 @@ export async function telegramApiRequest<T>(
   payload: Record<string, unknown>,
   fetcher: typeof fetch,
   signal?: AbortSignal,
+  upload?: TelegramUpload,
 ): Promise<T> {
+  let body: string | FormData = JSON.stringify(payload);
+  if (upload) {
+    body = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      body.set(key, typeof value === "string" ? value : JSON.stringify(value));
+    }
+    body.set(
+      upload.field,
+      new Blob([new Uint8Array(await readFile(upload.path))], { type: upload.type }),
+      basename(upload.path),
+    );
+  }
   let response: Response;
   try {
     response = await fetcher(`https://api.telegram.org/bot${token}/${method}`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(payload),
+      ...(upload ? {} : { headers: { "content-type": "application/json" } }),
+      body,
       signal,
     });
   } catch (error) {
@@ -92,6 +118,9 @@ export async function telegramApiRequest<T>(
       typeof result.error_code === "number" ? result.error_code : null,
       typeof result.description === "string" ? result.description : null,
       token,
+      typeof result.parameters?.retry_after === "number"
+        ? result.parameters.retry_after
+        : null,
     );
   }
   if (result.result === undefined) {

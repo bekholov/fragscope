@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import {
-  botCommands,
+  runBroadcast,
+  type AdminOverview,
+  type AdminStore,
+  type Broadcast,
+} from "../src/highlights/telegramAdmin.js";
+import { TelegramBotApiError, type TelegramUpload } from "../src/highlights/telegramApi.js";
+import {
   clipCaption,
   handleTelegramUpdate,
   telegramSiteUrl,
 } from "../src/highlights/telegramBot.js";
-import type { BotAccount, BotClip, TelegramBotStore } from "../src/highlights/telegramBotStore.js";
+import { botCommands, botCopy } from "../src/highlights/telegramBotCopy.js";
+import type {
+  BotAccount,
+  BotClip,
+  BotMoment,
+  TelegramBotStore,
+} from "../src/highlights/telegramBotStore.js";
 
 const clip: BotClip = {
   videoId: "00000000-0000-4000-8000-000000000001",
@@ -16,6 +29,16 @@ const clip: BotClip = {
   killCount: 5,
   headshotCount: 3,
   fileId: "file-1",
+};
+const moment: BotMoment = {
+  momentId: "00000000-0000-4000-8000-000000000002",
+  momentType: "clutch_1v4",
+  mapName: "de_mirage",
+  roundNumber: 9,
+  killCount: 4,
+  headshotCount: 1,
+  renderStatus: null,
+  renderProgress: null,
 };
 const account: BotAccount = {
   userId: "user-1",
@@ -28,32 +51,67 @@ const account: BotAccount = {
   matches: 3,
   moments: 9,
 };
+const overview: AdminOverview = {
+  users: 12, usersToday: 1, usersWeek: 4, botUsers: 10, botLinked: 8, botBlocked: 1,
+  matches: 40, matchesToday: 3, clips: 20, clipsToday: 2, storageBytes: 1024 ** 3,
+  demosWaiting: 0, rendersWaiting: 1, oldestRenderMinutes: 45, deliveriesWaiting: 0,
+  errorsToday: 2,
+};
+const adminStore: AdminStore = {
+  overview: async () => overview,
+  errors: async () => [{ stage: "Klip yozish", code: "capture_failed", count: 2, minutesAgo: 5 }],
+  audience: async () => ({ all: 3, uz: 2, ru: 1, en: 0 }),
+  recipients: async () => ["1", "2", "3"],
+};
 
+type Button = { text: string; callback_data?: string; url?: string; style?: string };
 type Payload = {
   chat_id?: unknown;
   message_id?: unknown;
   video?: unknown;
+  photo?: unknown;
+  media?: { media: string; caption: string };
   text: string;
-  reply_markup: { inline_keyboard: Array<Array<{ callback_data?: string }>> };
+  caption: string;
+  show_alert?: boolean;
+  reply_markup: { inline_keyboard: Button[][] };
 };
 
 function bot(options: {
   account?: BotAccount | null;
   clips?: BotClip[];
+  moments?: BotMoment[];
   siteUrl?: string | null;
-  failVideo?: boolean;
+  fail?: string;
+  chosen?: boolean;
+  admin?: boolean;
+  createResult?: string | null;
 } = {}) {
-  const calls: Array<{ method: string; payload: Payload }> = [];
+  const calls: Array<{ method: string; payload: Payload; upload?: TelegramUpload }> = [];
   const events: unknown[][] = [];
+  const broadcasts: Broadcast[] = [];
   let language: "uz" | "ru" | "en" | null = null;
-  const current = options.account === undefined ? account : options.account;
+  let chosen = options.chosen ?? true;
+  let current = options.account === undefined ? account : options.account;
   const clips = options.clips ?? [clip];
+  const moments = options.moments ?? [moment];
   const store: TelegramBotStore = {
-    language: async (_id, detected) => language ??= detected,
-    setLanguage: async (_id, next) => { language = next; },
+    user: async (_id, detected) => ({
+      language: language ??= detected, languageChosen: chosen, newsEnabled: true,
+    }),
+    setLanguage: async (_id, next) => { language = next; chosen = true; },
+    setNews: async (...args) => { events.push(["news", ...args]); },
+    setBlocked: async (...args) => { events.push(["blocked", ...args]); },
     link: async (...args) => { events.push(["link", ...args]); return "linked"; },
+    unlink: async (userId) => { events.push(["unlink", userId]); current = null; return true; },
     account: async () => current,
-    clips: async () => clips,
+    moments: async (_userId, limit, offset) => moments.slice(offset, offset + limit),
+    moment: async (_userId, id) => moments.find((item) => item.momentId === id) ?? null,
+    createClip: async (...args) => {
+      events.push(["create", ...args]);
+      return options.createResult ?? null;
+    },
+    clips: async (_userId, limit, offset) => clips.slice(offset, offset + limit),
     clip: async (userId, id) => {
       events.push(["clip", userId, id]);
       return clips.find((item) => item.videoId === id) ?? null;
@@ -64,35 +122,92 @@ function bot(options: {
   const deps = {
     store,
     siteUrl: options.siteUrl ?? null,
-    call: async (method: string, payload: Record<string, unknown>) => {
-      calls.push({ method, payload: payload as Payload });
-      if (method === "sendVideo" && options.failVideo) throw new Error("expired");
+    call: async (method: string, payload: Record<string, unknown>, upload?: TelegramUpload) => {
+      calls.push({ method, payload: payload as Payload, upload });
+      if (method === options.fail) throw new Error("expired");
+      return method === "sendPhoto" || method === "editMessageMedia"
+        ? { photo: [{ file_id: "small" }, { file_id: "picture-id" }] }
+        : { message_id: 1 };
     },
     onSendError: () => {},
+    fileIds: new Map<string, string>(),
+    admin: {
+      ids: new Set(options.admin ? ["42"] : ["7"]),
+      store: adminStore,
+      drafts: new Map(),
+      startBroadcast: (broadcast: Broadcast) => broadcasts.push(broadcast) > 0,
+    },
   };
   const from = { id: 42, first_name: "Ali", language_code: "uz" };
+  const chat = { id: 42, type: "private" };
+  const update = (body: object) => handleTelegramUpdate(body, deps);
   return {
     calls,
     events,
-    say: (text: string, chat: object = { id: 42, type: "private" }) =>
-      handleTelegramUpdate({ message: { text, chat, from } }, deps),
-    press: (data: string, text: string | undefined = "menu") => handleTelegramUpdate({
+    broadcasts,
+    update,
+    last: (method: string) => calls.filter((call) => call.method === method).at(-1)?.payload,
+    say: (text: string, where: object = chat) =>
+      update({ message: { message_id: 70, text, chat: where, from } }),
+    press: (data: string, kind: "text" | "photo" | "video" = "text") => update({
       callback_query: {
         id: "q1",
         data,
         from,
-        message: { message_id: 7, text, chat: { id: 42, type: "private" } },
+        message: {
+          message_id: 7,
+          chat,
+          ...(kind === "text" ? { text: "menu" } : {}),
+          ...(kind === "photo" ? { photo: [{ file_id: "x" }] } : {}),
+        },
       },
-    }, deps),
+    }),
   };
 }
 
-test("bot explains how to connect and never offers a localhost button", async () => {
-  const guest = bot({ account: null });
-  await guest.say("/start");
-  assert.match(guest.calls[0].payload.text, /Steam orqali kiring/);
-  assert.doesNotMatch(JSON.stringify(guest.calls), /"url"/);
+const actions = (payload: Payload | undefined) =>
+  payload?.reply_markup.inline_keyboard.flat().map((button) => button.callback_data) ?? [];
 
+test("a new person picks a language first and is greeted in it", async () => {
+  const chat = bot({ chosen: false, account: null });
+  await chat.say("/start");
+  assert.deepEqual(chat.calls.map((call) => call.method), ["sendPhoto"]);
+  assert.ok(existsSync(chat.calls[0].upload?.path ?? ""));
+  assert.match(chat.calls[0].payload.caption, /Tilni tanlang, выберите язык, choose a language/);
+  assert.deepEqual(actions(chat.calls[0].payload), ["lang:uz", "lang:ru", "lang:en"]);
+
+  await chat.press("lang:ru", "photo");
+  const greeting = chat.last("editMessageMedia");
+  assert.match(greeting?.media?.caption ?? "", /Привет, Ali!/);
+  assert.match(greeting?.media?.caption ?? "", /1\. Войдите на сайт через Steam/);
+  assert.equal(chat.last("answerCallbackQuery")?.text, "Язык: русский");
+
+  // Next time there is no question, and the picture is not uploaded again.
+  await chat.say("/start");
+  assert.match(chat.last("sendPhoto")?.caption ?? "", /Привет, Ali!/);
+  assert.equal(chat.calls.at(-1)?.upload, undefined);
+  assert.equal(chat.last("sendPhoto")?.photo, "picture-id");
+});
+
+test("the greeting survives a picture that cannot be sent", async () => {
+  const chat = bot({ account: null, fail: "sendPhoto" });
+  await chat.say("/start");
+  assert.match(chat.last("sendMessage")?.text ?? "", /Salom, Ali!/);
+  assert.ok(existsSync(new URL("../../public/media/klip-namuna.mp4", import.meta.url)));
+  await chat.press("sample", "photo");
+  assert.ok(chat.calls.some((call) => call.method === "sendVideo" && call.upload?.field === "video"));
+});
+
+test("buttons open the site only through a public address", async () => {
+  const local = bot({ account: null });
+  await local.say("/start");
+  assert.doesNotMatch(JSON.stringify(local.calls), /"url"/);
+  const live = bot({ account: null, siteUrl: "https://fragscope.vercel.app" });
+  await live.say("/start");
+  assert.equal(
+    live.calls[0].payload.reply_markup.inline_keyboard[0][0].url,
+    "https://fragscope.vercel.app/#dashboard",
+  );
   const site = { FRONTEND_ORIGIN: "http://localhost:5173" };
   assert.equal(telegramSiteUrl(site), null);
   assert.equal(
@@ -101,41 +216,66 @@ test("bot explains how to connect and never offers a localhost button", async ()
   );
 });
 
-test("bot links with a valid start code only", async () => {
-  const chat = bot();
+test("a valid start code links the account and turns delivery on", async () => {
+  const chat = bot({ chosen: false });
   await chat.say(`/start ${"A".repeat(43)}`);
-  assert.deepEqual(chat.events, [["link", "42", "A".repeat(43), "Ali"]]);
+  assert.deepEqual(chat.events, [
+    ["link", "42", "A".repeat(43), "Ali"],
+    ["notify", "user-1", true],
+  ]);
+  assert.deepEqual(chat.calls.map((call) => call.method), ["sendMessage", "sendPhoto"]);
   await chat.say("/start short");
-  assert.equal(chat.events.length, 1);
+  assert.equal(chat.events.length, 2);
 });
 
-test("bot answers in the chosen language and escapes names", async () => {
-  const chat = bot();
-  await chat.say("/status");
-  assert.match(chat.calls[0].payload.text, /Akkaunt holati/);
-  assert.match(chat.calls[0].payload.text, /&lt;b&gt;Ali/);
-  assert.match(chat.calls[0].payload.text, /2 \/ 5/);
-
-  await chat.press("lang:ru");
-  assert.equal(chat.calls.at(-1)?.method, "answerCallbackQuery");
-  await chat.say("/status");
-  assert.match(chat.calls.at(-1)?.payload.text ?? "", /Состояние аккаунта/);
+test("menus name what is missing and escape names", async () => {
+  const chat = bot({ account: { ...account, matchCodesSaved: false } });
+  await chat.press("home");
+  const home = chat.last("editMessageText");
+  assert.match(home?.text ?? "", /&lt;b&gt;Ali/);
+  assert.match(home?.text ?? "", /match kodlarini kiriting/);
+  assert.match(home?.text ?? "", /2 \/ 5/);
 });
 
-test("bot sends a clip again by file id and queues it when that fails", async () => {
+test("a clip can be made from the bot, page by page", async () => {
+  const many = Array.from({ length: 7 }, (_, index) => ({
+    ...moment, momentId: `00000000-0000-4000-8000-00000000001${index}`,
+  }));
+  const chat = bot({ moments: many });
+  await chat.press("moments", "photo");
+  const list = chat.last("editMessageCaption");
+  assert.equal(list?.reply_markup.inline_keyboard[0][0].text, "🟡 1 ga 4 clutch, Mirage, 9-raund");
+  assert.ok(actions(list).includes("moments:1"));
+  await chat.press("moments:1");
+  assert.ok(actions(chat.last("editMessageText")).includes("moments:0"));
+  assert.ok(!actions(chat.last("editMessageText")).includes("moments:2"));
+
+  await chat.press(`moment:${many[0].momentId}`);
+  assert.ok(actions(chat.last("editMessageText")).includes(`make:${many[0].momentId}`));
+  await chat.press(`make:${many[0].momentId}`);
+  assert.deepEqual(chat.events, [["create", "user-1", many[0].momentId]]);
+  assert.match(chat.last("answerCallbackQuery")?.text ?? "", /Boshladim/);
+
+  const full = bot({ createResult: "monthly_highlight_limit_reached" });
+  await full.press(`make:${moment.momentId}`);
+  assert.match(full.last("answerCallbackQuery")?.text ?? "", /limiti tugadi/);
+  assert.equal(full.last("answerCallbackQuery")?.show_alert, true);
+
+  const working = bot({ moments: [{ ...moment, renderStatus: "processing", renderProgress: 40 }] });
+  await working.press(`moment:${moment.momentId}`);
+  assert.match(working.last("editMessageText")?.text ?? "", /40%/);
+  assert.ok(!actions(working.last("editMessageText")).includes(`make:${moment.momentId}`));
+});
+
+test("a clip is sent again by file id and queued when that fails", async () => {
   const chat = bot();
   await chat.say("/clips");
-  assert.equal(
-    chat.calls[0].payload.reply_markup.inline_keyboard[0][0].callback_data,
-    `clip:${clip.videoId}`,
-  );
+  assert.equal(actions(chat.calls[0].payload)[0], `clip:${clip.videoId}`);
   await chat.press(`clip:${clip.videoId}`);
-  assert.equal(chat.calls[1].method, "sendVideo");
-  assert.equal(chat.calls[1].payload.video, "file-1");
-  assert.equal(chat.calls[2].method, "answerCallbackQuery");
+  assert.equal(chat.last("sendVideo")?.video, "file-1");
   assert.ok(!chat.events.some(([name]) => name === "queue"));
 
-  const expired = bot({ failVideo: true });
+  const expired = bot({ fail: "sendVideo" });
   await expired.press(`clip:${clip.videoId}`);
   assert.deepEqual(expired.events.at(-1), ["queue", "user-1", clip.videoId]);
 
@@ -144,43 +284,120 @@ test("bot sends a clip again by file id and queues it when that fails", async ()
   assert.deepEqual(forged.calls.map((call) => call.method), ["answerCallbackQuery"]);
 });
 
-test("bot toggles delivery, edits menus and does not edit a video", async () => {
+test("settings change in place; disconnecting asks first", async () => {
   const chat = bot();
   await chat.press("notify:off");
-  assert.deepEqual(chat.events, [["notify", "user-1", false]]);
+  await chat.press("news:off");
+  assert.deepEqual(chat.events, [["notify", "user-1", false], ["news", "42", false]]);
   assert.equal(chat.calls[0].method, "editMessageText");
   assert.equal(chat.calls[0].payload.message_id, 7);
 
+  await chat.press("unlink");
+  assert.equal(chat.events.length, 2);
+  await chat.press("unlink:yes");
+  assert.deepEqual(chat.events.at(-1), ["unlink", "user-1"]);
+
+  // Under a delivered clip the menu comes as a new message.
   const underVideo = bot();
-  await underVideo.press("clips", "");
-  assert.equal(underVideo.calls[0].method, "editMessageText");
-  const noText = bot();
-  await handleNoText(noText);
-  assert.equal(noText.calls[0].method, "sendMessage");
+  await underVideo.press("clips", "video");
+  assert.equal(underVideo.calls[0].method, "sendMessage");
 });
 
-async function handleNoText(chat: ReturnType<typeof bot>) {
-  await chat.press("clips", null as unknown as string);
-}
-
-test("bot stays silent in groups except for /start", async () => {
+test("bot stays silent in groups except for /start and notes who blocked it", async () => {
   const chat = bot();
   const group = { id: -100, type: "group" };
   await chat.say("hello", group);
   assert.equal(chat.calls.length, 0);
   await chat.say("/start", group);
   assert.equal(chat.calls[0].payload.chat_id, -100);
-  assert.deepEqual(chat.events, []);
+  await chat.update({
+    my_chat_member: {
+      chat: { type: "private" }, from: { id: 42 }, new_chat_member: { status: "kicked" },
+    },
+  });
+  assert.deepEqual(chat.events, [["blocked", "42", true]]);
 });
 
-test("clip captions and commands fit Telegram's limits", () => {
+test("the admin panel answers its owner only", async () => {
+  const stranger = bot();
+  await stranger.say("/admin");
+  assert.doesNotMatch(JSON.stringify(stranger.calls), /Boshqaruv|adm:/);
+  await stranger.press("adm:send:70");
+  await stranger.press("adm:errors");
+  assert.ok(stranger.calls.slice(1).every((call) => call.method === "answerCallbackQuery"));
+  assert.deepEqual(stranger.broadcasts, []);
+
+  const owner = bot({ admin: true });
+  await owner.say("/admin");
+  assert.match(owner.calls[0].payload.text, /Saytda: 12 \(bugun \+1/);
+  assert.match(owner.calls[0].payload.text, /45 daqiqadan beri/);
+  await owner.press("adm:errors");
+  assert.match(owner.last("editMessageText")?.text ?? "", /capture_failed/);
+});
+
+test("a broadcast is previewed, confirmed and sent once", async () => {
+  const owner = bot({ admin: true });
+  await owner.press("adm:cast:uz");
+  await owner.say("Yangilik!");
+  assert.equal(owner.last("copyMessage")?.message_id, 70);
+  assert.match(owner.last("sendMessage")?.text ?? "", /<b>2<\/b> kishiga/);
+  assert.deepEqual(owner.broadcasts, []);
+  await owner.press("adm:send:69");
+  assert.deepEqual(owner.broadcasts, []);
+  await owner.press("adm:cast:uz");
+  await owner.say("Yangilik!");
+  await owner.press("adm:send:70");
+  await owner.press("adm:send:70");
+  assert.deepEqual(owner.broadcasts, [{ adminId: "42", messageId: 70, audience: "uz" }]);
+
+  await owner.press("adm:cast:all");
+  await owner.say("/cancel");
+  await owner.say("hello");
+  assert.equal(owner.calls.filter((call) => call.method === "copyMessage").length, 2);
+});
+
+test("a broadcast counts blocked people and waits when Telegram asks", async () => {
+  const blocked: string[] = [];
+  const sent: unknown[] = [];
+  let limited = false;
+  const result = await runBroadcast({ adminId: "42", messageId: 70, audience: "all" }, {
+    store: adminStore,
+    call: async (method, payload) => {
+      if (method === "copyMessage" && payload.chat_id === "2") {
+        throw new TelegramBotApiError(403, 403, "Forbidden", "token");
+      }
+      if (method === "copyMessage" && payload.chat_id === "3" && !limited) {
+        limited = true;
+        throw new TelegramBotApiError(429, 429, "Too many", "token", 0);
+      }
+      sent.push([method, payload.chat_id]);
+    },
+    setBlocked: async (id) => { blocked.push(id); },
+    onError: () => {},
+    signal: new AbortController().signal,
+    pauseMs: 0,
+  });
+  assert.deepEqual(result, { sent: 2, blocked: 1, failed: 0, left: 0 });
+  assert.deepEqual(blocked, ["2"]);
+  assert.deepEqual(sent, [["copyMessage", "1"], ["copyMessage", "3"], ["sendMessage", "42"]]);
+});
+
+test("texts fit Telegram's limits in every language", () => {
   assert.equal(
     clipCaption(clip, "uz", null),
-    "<b>ACE</b>\nInferno, 14-raund. 5 kill, 3 headshot",
+    "<b>🔴 ACE</b>\nInferno, 14-raund. 5 kill, 3 headshot",
   );
   assert.ok(clipCaption(clip, "ru", "<".repeat(900)).startsWith("<b>&lt;"));
-  for (const commands of Object.values(botCommands)) {
-    for (const { command, description } of commands) {
+  for (const language of ["uz", "ru", "en"] as const) {
+    const t = botCopy[language];
+    // Menus live under a picture, where a caption holds 1024 characters.
+    assert.ok(t.help.length < 1024 && t.unlinkAsk.length < 1024);
+    // A pop-up holds 200.
+    for (const text of [
+      ...Object.values(t.createErrors), t.createStarted, t.createStartedSilent,
+      t.deliveryOn, t.deliveryOff, t.newsOff, t.clipNeedsDelivery, t.unlinkFailed,
+    ]) assert.ok(text.length <= 200, text);
+    for (const { command, description } of botCommands(language)) {
       assert.match(command, /^[a-z_]{1,32}$/);
       assert.ok(description.length <= 256);
     }

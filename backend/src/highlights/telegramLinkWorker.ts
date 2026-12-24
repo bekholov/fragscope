@@ -4,7 +4,10 @@ import {
   logWorkerError,
   telegramApiRequest,
   TelegramBotApiError,
+  type TelegramApiMethod,
+  type TelegramUpload,
 } from "./telegramApi.js";
+import { adminStore, runBroadcast, type AdminDependencies } from "./telegramAdmin.js";
 import {
   handleTelegramUpdate,
   telegramSiteUrl,
@@ -56,6 +59,40 @@ export async function runTelegramLinkWorker(options: {
     );
     let offset = Number(state.rows[0]?.update_offset ?? 0);
     let nextAttemptCleanupAt = Date.now();
+    const call = (
+      method: TelegramApiMethod,
+      payload: Record<string, unknown>,
+      upload?: TelegramUpload,
+    ) => telegramApiRequest(
+      options.token,
+      method,
+      payload,
+      fetcher,
+      AbortSignal.timeout(upload ? 60_000 : 15_000),
+      upload,
+    );
+    const onSendError = (error: unknown) =>
+      logWorkerError("telegram_link_worker_send_message", error, options.token);
+    const fileIds = new Map<string, string>();
+    // Runs beside the update loop, so the bot keeps answering meanwhile.
+    let broadcasting = false;
+    const admin: AdminDependencies = {
+      ids: new Set(config.TELEGRAM_ADMIN_IDS),
+      store: adminStore,
+      drafts: new Map(),
+      startBroadcast(broadcast) {
+        if (broadcasting) return false;
+        broadcasting = true;
+        void runBroadcast(broadcast, {
+          store: adminStore,
+          call,
+          setBlocked: (id) => telegramBotStore.setBlocked(id, true),
+          onError: onSendError,
+          signal: options.signal,
+        }).catch(onSendError).finally(() => { broadcasting = false; });
+        return true;
+      },
+    };
 
     while (!options.signal.aborted) {
       if (Date.now() >= nextAttemptCleanupAt) {
@@ -79,7 +116,7 @@ export async function runTelegramLinkWorker(options: {
           {
             offset,
             timeout: 20,
-            allowed_updates: ["message", "callback_query"],
+            allowed_updates: ["message", "callback_query", "my_chat_member"],
           },
           fetcher,
           AbortSignal.any([options.signal, AbortSignal.timeout(30_000)]),
@@ -103,15 +140,10 @@ export async function runTelegramLinkWorker(options: {
           await handleTelegramUpdate(update, {
             store: telegramBotStore,
             siteUrl: telegramSiteUrl(config),
-            call: (method, payload) => telegramApiRequest(
-              options.token,
-              method,
-              payload,
-              fetcher,
-              AbortSignal.timeout(15_000),
-            ),
-            onSendError: (error) =>
-              logWorkerError("telegram_link_worker_send_message", error, options.token),
+            call,
+            onSendError,
+            admin,
+            fileIds,
           });
         } catch (error) {
           logWorkerError("telegram_link_worker_process_update", error, options.token);

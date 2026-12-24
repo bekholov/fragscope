@@ -43,6 +43,7 @@ const migrationNames = [
   "016_free_plan.sql",
   "017_steam_match_sync.sql",
   "018_ai_commentary_and_bot.sql",
+  "019_telegram_bot_onboarding.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

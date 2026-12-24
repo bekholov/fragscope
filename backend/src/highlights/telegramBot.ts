@@ -1,14 +1,27 @@
-import type { TelegramApiMethod } from "./telegramApi.js";
-import type { BotAccount, BotClip, TelegramBotStore } from "./telegramBotStore.js";
+import { fileURLToPath } from "node:url";
+import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
+import type { TelegramApiMethod, TelegramUpload } from "./telegramApi.js";
+import {
+  botCopy,
+  languageButtons,
+  languagePrompt,
+} from "./telegramBotCopy.js";
+import type {
+  BotAccount,
+  BotClip,
+  BotMoment,
+  TelegramBotStore,
+} from "./telegramBotStore.js";
 import {
   appLanguages,
   escapeTelegramHtml,
   mapTitle,
+  momentBadge,
   momentFacts,
   momentTitle,
   type AppLanguage,
 } from "./momentText.js";
-import { isTelegramLinkCode, type TelegramLinkResult } from "./telegramLinking.js";
+import { isTelegramLinkCode } from "./telegramLinking.js";
 
 type TelegramUser = {
   id?: unknown;
@@ -22,6 +35,7 @@ type TelegramUser = {
 type TelegramMessage = {
   message_id?: unknown;
   text?: unknown;
+  photo?: unknown;
   chat?: { id?: unknown; type?: unknown };
   from?: TelegramUser;
 };
@@ -35,186 +49,48 @@ export type TelegramUpdate = {
     from?: TelegramUser;
     message?: TelegramMessage;
   };
+  my_chat_member?: {
+    chat?: { type?: unknown };
+    from?: TelegramUser;
+    new_chat_member?: { status?: unknown };
+  };
 };
 
-type Button = { text: string; callback_data?: string; url?: string };
-type Screen = { text: string; buttons: Button[][] };
+export type Button = {
+  text: string;
+  callback_data?: string;
+  url?: string;
+  // Telegram's own button colours: blue, green, red.
+  style?: "primary" | "success" | "danger";
+};
+export type Screen = { text: string; buttons: Button[][] };
 
 export type BotDependencies = {
   store: TelegramBotStore;
   siteUrl: string | null;
-  call: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<unknown>;
+  call: (
+    method: TelegramApiMethod,
+    payload: Record<string, unknown>,
+    upload?: TelegramUpload,
+  ) => Promise<unknown>;
   onSendError: (error: unknown) => void;
+  admin: AdminDependencies;
+  // Telegram's ids of already uploaded pictures, so each is uploaded once.
+  fileIds: Map<string, string>;
 };
 
-type BotCopy = {
-  welcome: string;
-  welcomeLinked: (name: string) => string;
-  link: Record<TelegramLinkResult, string>;
-  help: string;
-  privateOnly: string;
-  notLinked: string;
-  unknown: string;
-  statusTitle: string;
-  steam: string;
-  codes: string;
-  yes: string;
-  no: string;
-  matches: string;
-  moments: string;
-  clipsMonth: string;
-  delivery: string;
-  on: string;
-  off: string;
-  clipsTitle: string;
-  clipsEmpty: string;
-  clipQueued: string;
-  clipInQueue: string;
-  clipMissing: string;
-  clipNeedsDelivery: string;
-  deliveryOn: string;
-  deliveryOff: string;
-  languageTitle: string;
-  languageSaved: string;
-  buttonClips: string;
-  buttonStatus: string;
-  buttonLanguage: string;
-  buttonHelp: string;
-  buttonTurnOn: string;
-  buttonTurnOff: string;
-  buttonProfile: string;
-  buttonSite: string;
-};
+const pageSize = 5;
+const uuidPattern = /^[0-9a-f-]{36}$/;
+const botUrl = "https://t.me/FRAGSCOPE_bot";
 
-const copy: Record<AppLanguage, BotCopy> = {
-  uz: {
-    welcome: "<b>FRAGSCOPE</b>\nCS2 matchingizdagi eng zo‘r momentlarni topamiz va tayyor klipni shu yerga yuboramiz.\n\nBoshlash uchun:\n1. Saytga Steam orqali kiring.\n2. Profil sahifasida «Telegram’ni ulash»ni bosing.\n3. Chiqqan havola shu botni ochadi, Start’ni bosing.",
-    welcomeLinked: (name) => `Salom, <b>${name}</b>! Akkauntingiz ulangan. Yangi klip tayyor bo‘lsa, shu yerga yuboraman.`,
-    link: {
-      linked: "Tayyor, FRAGSCOPE akkauntingiz Telegram’ga ulandi.",
-      already_linked: "Bu Telegram akkaunti FRAGSCOPE’ga allaqachon ulangan.",
-      invalid_code: "Kod eskirgan yoki ishlatilgan. Saytdagi Profil sahifasidan yangi kod oling.",
-      rate_limited: "Urinishlar ko‘payib ketdi. 15 daqiqadan keyin yangi kod bilan urinib ko‘ring.",
-      telegram_account_already_linked: "Bu Telegram akkaunti boshqa FRAGSCOPE akkauntiga ulangan.",
-      fragscope_telegram_already_linked: "FRAGSCOPE akkauntingizga boshqa Telegram ulangan. Avval uni Profil sahifasida uzing.",
-    },
-    help: "<b>Buyruqlar</b>\n/clips oxirgi kliplaringiz\n/status akkaunt holati va oylik limit\n/notifications kliplarni yuborishni yoqish yoki o‘chirish\n/language til\n/help shu ro‘yxat\n\nKlip saytda yaratiladi: Highlightlar sahifasida momentni tanlab, «Klip yaratish»ni bosing. Bot Steam parolingizni hech qachon so‘ramaydi.",
-    privateOnly: "Bot faqat shaxsiy chatda ishlaydi.",
-    notLinked: "Avval akkauntingizni ulang: saytdagi Profil sahifasida «Telegram’ni ulash»ni bosing.",
-    unknown: "Bu buyruqni bilmayman. Mana nima qila olaman:",
-    statusTitle: "Akkaunt holati",
-    steam: "Steam", codes: "Match kodlari", yes: "ulangan", no: "ulanmagan",
-    matches: "Tahlil qilingan matchlar", moments: "Topilgan momentlar",
-    clipsMonth: "Shu oydagi kliplar", delivery: "Kliplarni botga yuborish",
-    on: "yoqilgan", off: "o‘chirilgan",
-    clipsTitle: "Oxirgi kliplaringiz. Qaysi birini yuboray?",
-    clipsEmpty: "Hali tayyor klip yo‘q. Saytdagi Highlightlar sahifasida momentni tanlab, «Klip yaratish»ni bosing.",
-    clipQueued: "Klip navbatga qo‘yildi, tez orada keladi.",
-    clipInQueue: "Bu klip allaqachon navbatda.",
-    clipMissing: "Bu klip topilmadi.",
-    clipNeedsDelivery: "Avval kliplarni yuborishni yoqing.",
-    deliveryOn: "Yoqildi. Tayyor kliplar shu yerga keladi.",
-    deliveryOff: "O‘chirildi. Kliplaringiz saytda qoladi.",
-    languageTitle: "Tilni tanlang", languageSaved: "Til: o‘zbekcha",
-    buttonClips: "Kliplarim", buttonStatus: "Holat", buttonLanguage: "Til", buttonHelp: "Yordam",
-    buttonTurnOn: "Yuborishni yoqish", buttonTurnOff: "Yuborishni o‘chirish",
-    buttonProfile: "Profilni ochish", buttonSite: "Saytni ochish",
-  },
-  ru: {
-    welcome: "<b>FRAGSCOPE</b>\nНаходим лучшие моменты в ваших матчах CS2 и присылаем готовый клип прямо сюда.\n\nКак начать:\n1. Войдите на сайт через Steam.\n2. На странице профиля нажмите «Подключить Telegram».\n3. Ссылка откроет этого бота, нажмите Start.",
-    welcomeLinked: (name) => `Привет, <b>${name}</b>! Аккаунт подключён. Как только клип будет готов, пришлю его сюда.`,
-    link: {
-      linked: "Готово, ваш аккаунт FRAGSCOPE подключён к Telegram.",
-      already_linked: "Этот Telegram уже подключён к вашему FRAGSCOPE.",
-      invalid_code: "Код устарел или уже использован. Получите новый на странице профиля.",
-      rate_limited: "Слишком много попыток. Попробуйте через 15 минут с новым кодом.",
-      telegram_account_already_linked: "Этот Telegram подключён к другому аккаунту FRAGSCOPE.",
-      fragscope_telegram_already_linked: "К вашему FRAGSCOPE подключён другой Telegram. Сначала отключите его в профиле.",
-    },
-    help: "<b>Команды</b>\n/clips последние клипы\n/status состояние аккаунта и месячный лимит\n/notifications включить или выключить отправку клипов\n/language язык\n/help этот список\n\nКлип создаётся на сайте: выберите момент на странице хайлайтов и нажмите «Создать клип». Бот никогда не спрашивает пароль Steam.",
-    privateOnly: "Бот работает только в личном чате.",
-    notLinked: "Сначала подключите аккаунт: на сайте в профиле нажмите «Подключить Telegram».",
-    unknown: "Не знаю такой команды. Вот что я умею:",
-    statusTitle: "Состояние аккаунта",
-    steam: "Steam", codes: "Коды матчей", yes: "подключено", no: "не подключено",
-    matches: "Разобранные матчи", moments: "Найденные моменты",
-    clipsMonth: "Клипы за месяц", delivery: "Отправка клипов в бот",
-    on: "включена", off: "выключена",
-    clipsTitle: "Последние клипы. Какой прислать?",
-    clipsEmpty: "Готовых клипов пока нет. Выберите момент на странице хайлайтов и нажмите «Создать клип».",
-    clipQueued: "Клип в очереди, скоро пришлю.",
-    clipInQueue: "Этот клип уже в очереди.",
-    clipMissing: "Этот клип не найден.",
-    clipNeedsDelivery: "Сначала включите отправку клипов.",
-    deliveryOn: "Включено. Готовые клипы будут приходить сюда.",
-    deliveryOff: "Выключено. Клипы останутся на сайте.",
-    languageTitle: "Выберите язык", languageSaved: "Язык: русский",
-    buttonClips: "Мои клипы", buttonStatus: "Состояние", buttonLanguage: "Язык", buttonHelp: "Помощь",
-    buttonTurnOn: "Включить отправку", buttonTurnOff: "Выключить отправку",
-    buttonProfile: "Открыть профиль", buttonSite: "Открыть сайт",
-  },
-  en: {
-    welcome: "<b>FRAGSCOPE</b>\nWe find the best moments in your CS2 matches and send the finished clip right here.\n\nTo start:\n1. Sign in to the site through Steam.\n2. Press \"Connect Telegram\" on the Profile page.\n3. The link opens this bot. Press Start.",
-    welcomeLinked: (name) => `Hi, <b>${name}</b>! Your account is connected. I will send every new clip here.`,
-    link: {
-      linked: "Done, your FRAGSCOPE account is connected to Telegram.",
-      already_linked: "This Telegram account is already connected to your FRAGSCOPE.",
-      invalid_code: "The code has expired or was already used. Get a new one on the Profile page.",
-      rate_limited: "Too many attempts. Try again in 15 minutes with a new code.",
-      telegram_account_already_linked: "This Telegram account is connected to another FRAGSCOPE account.",
-      fragscope_telegram_already_linked: "Another Telegram account is connected to your FRAGSCOPE. Disconnect it in Profile first.",
-    },
-    help: "<b>Commands</b>\n/clips your latest clips\n/status account status and monthly limit\n/notifications turn clip delivery on or off\n/language language\n/help this list\n\nClips are made on the site: pick a moment on the Highlights page and press \"Create clip\". The bot never asks for your Steam password.",
-    privateOnly: "The bot only works in a private chat.",
-    notLinked: "Connect your account first: press \"Connect Telegram\" on the site's Profile page.",
-    unknown: "I don't know that command. Here is what I can do:",
-    statusTitle: "Account status",
-    steam: "Steam", codes: "Match codes", yes: "connected", no: "not connected",
-    matches: "Matches analysed", moments: "Moments found",
-    clipsMonth: "Clips this month", delivery: "Clip delivery to the bot",
-    on: "on", off: "off",
-    clipsTitle: "Your latest clips. Which one should I send?",
-    clipsEmpty: "No finished clips yet. Pick a moment on the Highlights page and press \"Create clip\".",
-    clipQueued: "The clip is queued and will arrive soon.",
-    clipInQueue: "This clip is already queued.",
-    clipMissing: "That clip was not found.",
-    clipNeedsDelivery: "Turn clip delivery on first.",
-    deliveryOn: "On. Finished clips will arrive here.",
-    deliveryOff: "Off. Your clips stay on the site.",
-    languageTitle: "Choose a language", languageSaved: "Language: English",
-    buttonClips: "My clips", buttonStatus: "Status", buttonLanguage: "Language", buttonHelp: "Help",
-    buttonTurnOn: "Turn delivery on", buttonTurnOff: "Turn delivery off",
-    buttonProfile: "Open Profile", buttonSite: "Open the site",
-  },
+const assetFile = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const pictures = {
+  language: assetFile("../../assets/bot/language.jpg"),
+  uz: assetFile("../../assets/bot/welcome-uz.jpg"),
+  ru: assetFile("../../assets/bot/welcome-ru.jpg"),
+  en: assetFile("../../assets/bot/welcome-en.jpg"),
 };
-
-const languageButtons: Record<AppLanguage, string> = {
-  uz: "O‘zbekcha", ru: "Русский", en: "English",
-};
-
-export const botCommands: Record<AppLanguage, Array<{ command: string; description: string }>> = {
-  uz: [
-    { command: "clips", description: "Oxirgi kliplarim" },
-    { command: "status", description: "Akkaunt holati va limit" },
-    { command: "notifications", description: "Kliplarni yuborishni yoqish yoki o‘chirish" },
-    { command: "language", description: "Tilni almashtirish" },
-    { command: "help", description: "Yordam" },
-  ],
-  ru: [
-    { command: "clips", description: "Последние клипы" },
-    { command: "status", description: "Состояние аккаунта и лимит" },
-    { command: "notifications", description: "Включить или выключить отправку клипов" },
-    { command: "language", description: "Сменить язык" },
-    { command: "help", description: "Помощь" },
-  ],
-  en: [
-    { command: "clips", description: "My latest clips" },
-    { command: "status", description: "Account status and limit" },
-    { command: "notifications", description: "Turn clip delivery on or off" },
-    { command: "language", description: "Change the language" },
-    { command: "help", description: "Help" },
-  ],
-};
+const sampleClip = assetFile("../../../public/media/klip-namuna.mp4");
 
 // Telegram refuses buttons that point at localhost, so they need a public site.
 export function telegramSiteUrl(
@@ -249,23 +125,51 @@ function parseCommand(text: unknown): { name: string; argument: string | null } 
   return match ? { name: match[1].toLowerCase(), argument: match[2] ?? null } : null;
 }
 
+function uploadedFileId(result: unknown): string | null {
+  const message = result as {
+    photo?: Array<{ file_id?: unknown }>;
+    video?: { file_id?: unknown };
+  } | null;
+  const id = message?.photo?.at(-1)?.file_id ?? message?.video?.file_id;
+  return typeof id === "string" ? id : null;
+}
+
+function isUnchanged(error: unknown): boolean {
+  const description = (error as { description?: unknown } | null)?.description;
+  return typeof description === "string" && description.includes("message is not modified");
+}
+
 export async function handleTelegramUpdate(
   update: TelegramUpdate,
-  { store, siteUrl, call, onSendError }: BotDependencies,
+  deps: BotDependencies,
 ): Promise<void> {
+  const { store, siteUrl, call, onSendError, fileIds } = deps;
+  const membership = update.my_chat_member;
+  if (membership) {
+    const id = safeTelegramId(membership.from?.id);
+    if (id && membership.chat?.type === "private") {
+      await store.setBlocked(id, membership.new_chat_member?.status === "kicked");
+    }
+    return;
+  }
+
   const query = update.callback_query;
   const user = query?.from ?? update.message?.from;
   const message = query ? query.message : update.message;
   const telegramUserId = safeTelegramId(user?.id);
   if (!user || user.is_bot === true || !telegramUserId) return;
 
-  const send = async (method: TelegramApiMethod, payload: Record<string, unknown>) => {
+  const send = async (
+    method: TelegramApiMethod,
+    payload: Record<string, unknown>,
+    upload?: TelegramUpload,
+  ): Promise<{ ok: boolean; result?: unknown }> => {
     try {
-      await call(method, payload);
-      return true;
+      return { ok: true, result: await call(method, payload, upload) };
     } catch (error) {
+      if (isUnchanged(error)) return { ok: true };
       onSendError(error);
-      return false;
+      return { ok: false };
     }
   };
 
@@ -275,199 +179,431 @@ export async function handleTelegramUpdate(
     if (command?.name === "start" && typeof message?.chat?.id === "number") {
       await send("sendMessage", {
         chat_id: message.chat.id,
-        text: copy[detectLanguage(user.language_code)].privateOnly,
+        text: botCopy[detectLanguage(user.language_code)].privateOnly,
       });
     }
     return;
   }
 
-  let language = await store.language(telegramUserId, detectLanguage(user.language_code));
-  let t = copy[language];
+  const botUser = await store.user(telegramUserId, detectLanguage(user.language_code));
+  let language = botUser.language;
+  let t = botCopy[language];
+  let notice: string | undefined;
+  let alert = false;
+  let languageChanged = false;
 
+  const keyboard = (buttons: Button[][]) => ({
+    inline_keyboard: buttons.filter((row) => row.length > 0),
+  });
+  const pressedMessage = query && typeof message.message_id === "number"
+    ? { id: message.message_id, isPhoto: Array.isArray(message.photo), isText: typeof message.text === "string" }
+    : null;
+
+  // A pressed button changes its own message instead of adding another one.
   const show = async (screen: Screen) => {
     const payload = {
       chat_id: telegramUserId,
-      text: screen.text,
       parse_mode: "HTML",
-      reply_markup: { inline_keyboard: screen.buttons.filter((row) => row.length > 0) },
+      reply_markup: keyboard(screen.buttons),
     };
-    // A pressed menu button changes its own message instead of adding another.
-    if (query && typeof message.text === "string" && typeof message.message_id === "number") {
-      await send("editMessageText", { ...payload, message_id: message.message_id });
-    } else {
-      await send("sendMessage", payload);
+    if (pressedMessage?.isPhoto || pressedMessage?.isText) {
+      const edited = await send(
+        pressedMessage.isPhoto ? "editMessageCaption" : "editMessageText",
+        {
+          ...payload,
+          message_id: pressedMessage.id,
+          [pressedMessage.isPhoto ? "caption" : "text"]: screen.text,
+        },
+      );
+      if (edited.ok) return;
     }
+    await send("sendMessage", { ...payload, text: screen.text });
   };
-  const siteButton = (text: string): Button[] =>
-    siteUrl ? [{ text, url: `${siteUrl}/#dashboard` }] : [];
-  const menu = (): Button[][] => [
-    [
-      { text: t.buttonClips, callback_data: "clips" },
-      { text: t.buttonStatus, callback_data: "status" },
-    ],
-    [
-      { text: t.buttonLanguage, callback_data: "language" },
-      { text: t.buttonHelp, callback_data: "help" },
-    ],
-  ];
-  const deliveryButton = (enabled: boolean): Button => enabled
-    ? { text: t.buttonTurnOff, callback_data: "notify:off" }
-    : { text: t.buttonTurnOn, callback_data: "notify:on" };
-  const notLinked = (): Screen => ({
-    text: t.notLinked,
-    buttons: [siteButton(t.buttonProfile), [
-      { text: t.buttonLanguage, callback_data: "language" },
-      { text: t.buttonHelp, callback_data: "help" },
-    ]],
-  });
-  const statusScreen = (account: BotAccount): Screen => {
-    const steam = account.steamLinked
-      ? escapeTelegramHtml(account.steamName ?? t.yes)
-      : t.no;
-    const clips = account.clipLimit === null
-      ? String(account.clipsUsed)
-      : `${account.clipsUsed} / ${account.clipLimit}`;
+
+  // Shows a screen under a picture; without the picture, as plain text.
+  const showPicture = async (name: keyof typeof pictures, screen: Screen) => {
+    const known = fileIds.get(name);
+    const base = {
+      chat_id: telegramUserId,
+      reply_markup: keyboard(screen.buttons),
+    };
+    const text = { caption: screen.text, parse_mode: "HTML" };
+    const file = { path: pictures[name], type: "image/jpeg" };
+    const sent = pressedMessage?.isPhoto
+      ? await send("editMessageMedia", {
+          ...base,
+          message_id: pressedMessage.id,
+          media: { type: "photo", media: known ?? "attach://picture", ...text },
+        }, known ? undefined : { field: "picture", ...file })
+      : await send("sendPhoto", {
+          ...base,
+          ...text,
+          ...(known ? { photo: known } : {}),
+        }, known ? undefined : { field: "photo", ...file });
+    if (!sent.ok) {
+      fileIds.delete(name);
+      await show(screen);
+      return;
+    }
+    const fileId = uploadedFileId(sent.result);
+    if (fileId) fileIds.set(name, fileId);
+  };
+
+  const siteButton = (text: string, style?: Button["style"]): Button[] =>
+    siteUrl ? [{ text, url: `${siteUrl}/#dashboard`, ...(style ? { style } : {}) }] : [];
+  const menuButton = (): Button => ({ text: t.buttonMenu, callback_data: "home" });
+  const clipsUsed = (account: BotAccount) => account.clipLimit === null
+    ? String(account.clipsUsed)
+    : `${account.clipsUsed} / ${account.clipLimit}`;
+
+  const homeScreen = (account: BotAccount | null): Screen => {
+    const name = escapeTelegramHtml(
+      account?.steamName ??
+        (typeof user.first_name === "string" && user.first_name.trim()
+          ? user.first_name
+          : displayName(user) ?? "CS2"),
+    ).slice(0, 64);
+    if (!account) {
+      return {
+        text: [
+          t.hello(name),
+          t.introGuest,
+          "",
+          `<b>${t.stepsTitle}</b>`,
+          ...t.steps.map((step, index) => `${index + 1}. ${step}`),
+          "",
+          t.safe,
+        ].join("\n"),
+        buttons: [
+          siteButton(t.buttonConnect, "success"),
+          [{ text: t.buttonSample, callback_data: "sample", style: "primary" }],
+          [
+            { text: t.buttonHow, callback_data: "help" },
+            { text: t.buttonLanguage, callback_data: "language" },
+          ],
+        ],
+      };
+    }
+    const missing = !account.steamLinked
+      ? t.introSteam
+      : account.matchCodesSaved ? null : t.introCodes;
     return {
       text: [
-        `<b>${t.statusTitle}</b>`,
-        `${t.steam}: ${steam}`,
-        `${t.codes}: ${account.matchCodesSaved ? t.yes : t.no}`,
-        `${t.matches}: ${account.matches}`,
-        `${t.moments}: ${account.moments}`,
-        `${t.clipsMonth}: ${clips}`,
-        `${t.delivery}: ${account.notificationsEnabled ? t.on : t.off}`,
+        t.hello(name),
+        missing ?? t.introReady,
+        "",
+        `${t.matches}: <b>${account.matches}</b>`,
+        `${t.moments}: <b>${account.moments}</b>`,
+        `${t.month}: <b>${clipsUsed(account)}</b>`,
       ].join("\n"),
       buttons: [
-        [deliveryButton(account.notificationsEnabled)],
-        [{ text: t.buttonClips, callback_data: "clips" }, { text: t.buttonHelp, callback_data: "help" }],
-        siteButton(t.buttonSite),
+        missing ? siteButton(t.buttonProfile, "success") : [],
+        [
+          { text: t.buttonMoments, callback_data: "moments", style: "primary" },
+          { text: t.buttonClips, callback_data: "clips", style: "primary" },
+        ],
+        [
+          { text: t.buttonSettings, callback_data: "settings" },
+          { text: t.buttonHelp, callback_data: "help" },
+        ],
+        missing ? [] : siteButton(t.buttonSite),
       ],
     };
   };
-  const clipLabel = (clip: BotClip) => [
-    momentTitle(clip.momentType, language),
-    mapTitle(clip.mapName),
-    clip.roundNumber,
+
+  const settingsScreen = (account: BotAccount | null, news: boolean): Screen => ({
+    text: [
+      `<b>${t.settingsTitle}</b>`,
+      ...(account
+        ? [
+            `Steam: ${account.steamLinked ? escapeTelegramHtml(account.steamName ?? t.yes) : t.no}`,
+            `${t.codes}: ${account.matchCodesSaved ? t.yes : t.no}`,
+            `${t.month}: ${clipsUsed(account)}`,
+          ]
+        : [t.notLinked]),
+    ].join("\n"),
+    buttons: [
+      account
+        ? [{
+            text: t.delivery(account.notificationsEnabled),
+            callback_data: account.notificationsEnabled ? "notify:off" : "notify:on",
+            ...(account.notificationsEnabled ? {} : { style: "success" as const }),
+          }]
+        : siteButton(t.buttonConnect, "success"),
+      [{ text: t.news(news), callback_data: news ? "news:off" : "news:on" }],
+      [{ text: t.buttonLanguage, callback_data: "language" }],
+      account ? [{ text: t.buttonUnlink, callback_data: "unlink", style: "danger" }] : [],
+      [menuButton()],
+    ],
+  });
+
+  const label = (item: Omit<BotClip, "videoId" | "fileId">) => [
+    `${momentBadge(item.momentType, item.killCount)} ${momentTitle(item.momentType, language)}`,
+    mapTitle(item.mapName),
+    t.round(item.roundNumber),
   ].filter((part) => part !== null).join(", ");
 
-  const open = async (name: string, argument: string | null): Promise<void> => {
-    if (name === "start" && argument && isTelegramLinkCode(argument)) {
-      const result = await store.link(telegramUserId, argument, displayName(user));
-      const account = await store.account(telegramUserId);
-      await show({
-        text: t.link[result],
-        buttons: account
-          ? [account.notificationsEnabled ? [] : [deliveryButton(false)], ...menu()]
-          : [siteButton(t.buttonProfile)],
-      });
-      return;
-    }
-    if (name === "help") {
-      await show({ text: t.help, buttons: [...menu().slice(0, 1), siteButton(t.buttonSite)] });
-      return;
-    }
-    if (name === "language") {
-      await show({
-        text: t.languageTitle,
-        buttons: [appLanguages.map((item) => ({
-          text: languageButtons[item],
-          callback_data: `lang:${item}`,
-        }))],
-      });
-      return;
-    }
-    if (!["start", "status", "clips", "notifications"].includes(name)) {
-      await show({ text: `${t.unknown}\n\n${t.help}`, buttons: menu() });
-      return;
-    }
+  const pager = (action: string, page: number, hasNext: boolean): Button[] => [
+    ...(page > 0 ? [{ text: t.buttonPrevious, callback_data: `${action}:${page - 1}` }] : []),
+    ...(hasNext ? [{ text: t.buttonNext, callback_data: `${action}:${page + 1}` }] : []),
+  ];
 
+  const momentScreen = (moment: BotMoment, account: BotAccount): Screen => {
+    const waiting = moment.renderStatus === "queued" || moment.renderStatus === "processing";
+    const failed = moment.renderStatus === "failed" || moment.renderStatus === "blocked";
+    const state = moment.renderStatus === "queued"
+      ? t.renderQueued
+      : waiting
+        ? t.renderWorking(moment.renderProgress ?? 0)
+        : failed ? t.renderFailed : t.momentLimit(clipsUsed(account));
+    return {
+      text: `${clipCaption(moment, language, null)}\n\n${state}`,
+      buttons: [
+        [waiting
+          ? { text: t.buttonRefresh, callback_data: `moment:${moment.momentId}` }
+          : {
+              text: failed ? t.buttonRetry : t.buttonCreate,
+              callback_data: `make:${moment.momentId}`,
+              style: "success",
+            }],
+        [{ text: t.buttonBack, callback_data: "moments" }, menuButton()],
+      ],
+    };
+  };
+
+  const showHome = async () => {
+    const screen = homeScreen(await store.account(telegramUserId));
+    // Under its picture the menu only needs new words.
+    if (pressedMessage?.isPhoto && !languageChanged) await show(screen);
+    else if (pressedMessage?.isText) await show(screen);
+    else await showPicture(language, screen);
+  };
+  const showLanguages = () => showPicture("language", {
+    text: languagePrompt,
+    buttons: appLanguages.map((item) => [{
+      text: languageButtons[item],
+      callback_data: `lang:${item}`,
+      ...(botUser.languageChosen && item === language ? { style: "primary" as const } : {}),
+    }]),
+  });
+
+  const needsAccount = async (run: (account: BotAccount) => Promise<void>) => {
     const account = await store.account(telegramUserId);
-    if (name === "start") {
-      await show(account
-        ? {
-            text: t.welcomeLinked(escapeTelegramHtml(
-              account.steamName ?? displayName(user) ?? "FRAGSCOPE",
-            )),
-            buttons: [...menu(), siteButton(t.buttonSite)],
-          }
-        : { ...notLinked(), text: t.welcome });
-    } else if (!account) {
-      await show(notLinked());
-    } else if (name === "status") {
-      await show(statusScreen(account));
-    } else if (name === "notifications") {
+    if (account) await run(account);
+    else {
       await show({
-        text: `${t.delivery}: ${account.notificationsEnabled ? t.on : t.off}`,
-        buttons: [[deliveryButton(account.notificationsEnabled)]],
+        text: t.notLinked,
+        buttons: [siteButton(t.buttonConnect, "success"), [menuButton()]],
       });
-    } else {
-      const clips = await store.clips(account.userId, 5);
-      await show(clips.length > 0
-        ? {
-            text: t.clipsTitle,
-            buttons: clips.map((clip) => [{
-              text: clipLabel(clip),
-              callback_data: `clip:${clip.videoId}`,
-            }]),
-          }
-        : { text: t.clipsEmpty, buttons: [siteButton(t.buttonSite)] });
     }
   };
 
-  if (!query) {
-    if (command) await open(command.name, command.argument);
-    else await open("unknown", null);
-    return;
-  }
-
-  const [action, value] = typeof query.data === "string"
-    ? query.data.split(":", 2)
-    : ["", undefined];
-  let notice: string | undefined;
-
-  if (action === "lang") {
-    const chosen = appLanguages.find((item) => item === value);
-    if (chosen) {
-      await store.setLanguage(telegramUserId, chosen);
-      language = chosen;
-      t = copy[language];
-      notice = t.languageSaved;
-      await open("start", null);
+  const open = async (name: string, value?: string): Promise<boolean> => {
+    const page = Math.min(1000, Math.max(0, Number.parseInt(value ?? "0", 10) || 0));
+    switch (name) {
+      case "home":
+        await showHome();
+        return true;
+      case "language":
+        await showLanguages();
+        return true;
+      case "help":
+        await show({
+          text: t.help,
+          buttons: [
+            [{ text: t.buttonSample, callback_data: "sample" }, {
+              text: t.buttonInvite,
+              url: `https://t.me/share/url?url=${encodeURIComponent(botUrl)}&text=${encodeURIComponent(t.inviteText)}`,
+            }],
+            [menuButton()],
+          ],
+        });
+        return true;
+      case "settings":
+      case "status":
+      case "notifications":
+        await show(settingsScreen(await store.account(telegramUserId), botUser.newsEnabled));
+        return true;
+      case "moments":
+        await needsAccount(async (account) => {
+          const items = await store.moments(account.userId, pageSize + 1, page * pageSize);
+          await show({
+            text: items.length > 0 ? t.momentsTitle : t.momentsEmpty,
+            buttons: [
+              ...items.slice(0, pageSize).map((item) => [{
+                text: `${label(item)}${item.renderStatus === "queued" || item.renderStatus === "processing" ? " ⏳" : ""}`,
+                callback_data: `moment:${item.momentId}`,
+              }]),
+              pager("moments", page, items.length > pageSize),
+              [{ text: t.buttonClips, callback_data: "clips" }, menuButton()],
+            ],
+          });
+        });
+        return true;
+      case "clips":
+        await needsAccount(async (account) => {
+          const items = await store.clips(account.userId, pageSize + 1, page * pageSize);
+          await show({
+            text: items.length > 0 ? t.clipsTitle : t.clipsEmpty,
+            buttons: [
+              ...items.slice(0, pageSize).map((item) => [{
+                text: label(item),
+                callback_data: `clip:${item.videoId}`,
+              }]),
+              pager("clips", page, items.length > pageSize),
+              [{ text: t.buttonMoments, callback_data: "moments" }, menuButton()],
+            ],
+          });
+        });
+        return true;
+      default:
+        return false;
     }
-  } else if (action === "notify" && (value === "on" || value === "off")) {
-    const account = await store.account(telegramUserId);
-    if (account) {
-      await store.setNotifications(account.userId, value === "on");
-      notice = value === "on" ? t.deliveryOn : t.deliveryOff;
-      await show(statusScreen({ ...account, notificationsEnabled: value === "on" }));
+  };
+
+  const handledByAdmin = await handleAdminInput({
+    telegramUserId,
+    command: command?.name ?? null,
+    data: typeof query?.data === "string" ? query.data : null,
+    messageId: !query && typeof message.message_id === "number" ? message.message_id : null,
+    show,
+    send: async (method, payload) => (await send(method, payload)).ok,
+    onError: onSendError,
+  }, deps.admin);
+
+  if (handledByAdmin) {
+    // The admin panel has already answered.
+  } else if (!query) {
+    if (command?.name === "start") {
+      if (command.argument && isTelegramLinkCode(command.argument)) {
+        const result = await store.link(telegramUserId, command.argument, displayName(user));
+        // Connecting the bot is asking for clips; Settings can turn them off.
+        const account = result === "linked" ? await store.account(telegramUserId) : null;
+        if (account) await store.setNotifications(account.userId, true);
+        await send("sendMessage", { chat_id: telegramUserId, text: t.link[result] });
+      }
+      if (botUser.languageChosen) await showHome();
+      else await showLanguages();
+    } else if (command?.name === "id") {
+      await show({ text: `${t.yourId} <code>${telegramUserId}</code>`, buttons: [] });
+    } else if (!command || !await open(command.name)) {
+      const screen = homeScreen(await store.account(telegramUserId));
+      await show({ text: t.unknown, buttons: screen.buttons });
+    }
+  } else {
+    const [action, value] = typeof query.data === "string" ? query.data.split(":") : [""];
+    const id = value && uuidPattern.test(value) ? value : null;
+    if (action === "lang") {
+      const chosen = appLanguages.find((item) => item === value);
+      if (chosen) {
+        await store.setLanguage(telegramUserId, chosen);
+        language = chosen;
+        t = botCopy[language];
+        languageChanged = true;
+        notice = t.languageSaved;
+        await showHome();
+      }
+    } else if (action === "notify" && (value === "on" || value === "off")) {
+      await needsAccount(async (account) => {
+        await store.setNotifications(account.userId, value === "on");
+        notice = value === "on" ? t.deliveryOn : t.deliveryOff;
+        await show(settingsScreen(
+          { ...account, notificationsEnabled: value === "on" },
+          botUser.newsEnabled,
+        ));
+      });
+    } else if (action === "news" && (value === "on" || value === "off")) {
+      await store.setNews(telegramUserId, value === "on");
+      notice = value === "on" ? t.newsOn : t.newsOff;
+      await show(settingsScreen(await store.account(telegramUserId), value === "on"));
+    } else if (action === "unlink") {
+      await needsAccount(async (account) => {
+        if (value !== "yes") {
+          await show({
+            text: t.unlinkAsk,
+            buttons: [[
+              { text: t.buttonUnlinkYes, callback_data: "unlink:yes", style: "danger" },
+              { text: t.buttonUnlinkNo, callback_data: "settings" },
+            ]],
+          });
+          return;
+        }
+        const done = await store.unlink(account.userId);
+        notice = done ? t.unlinked : t.unlinkFailed;
+        alert = !done;
+        await showHome();
+      });
+    } else if (action === "moment" && id) {
+      await needsAccount(async (account) => {
+        const moment = await store.moment(account.userId, id);
+        if (moment) await show(momentScreen(moment, account));
+        else {
+          // Its clip may have finished since the button was drawn.
+          notice = t.momentMissing;
+          await open("moments");
+        }
+      });
+    } else if (action === "make" && id) {
+      await needsAccount(async (account) => {
+        const code = await store.createClip(account.userId, id);
+        if (code) {
+          notice = code in t.createErrors
+            ? t.createErrors[code as keyof typeof t.createErrors]
+            : t.createErrors.other;
+        } else {
+          notice = account.notificationsEnabled ? t.createStarted : t.createStartedSilent;
+        }
+        alert = code !== null || !account.notificationsEnabled;
+        const moment = await store.moment(account.userId, id);
+        if (moment) await show(momentScreen(moment, account));
+      });
+    } else if (action === "clip" && id) {
+      const account = await store.account(telegramUserId);
+      // The clip is looked up by this account, so a forged id finds nothing.
+      const clip = account ? await store.clip(account.userId, id) : null;
+      if (!account || !clip) {
+        notice = t.clipMissing;
+      } else if (clip.fileId && (await send("sendVideo", {
+        chat_id: telegramUserId,
+        video: clip.fileId,
+        supports_streaming: true,
+        caption: clipCaption(clip, language, null),
+        parse_mode: "HTML",
+        reply_markup: clipKeyboard(language, siteUrl),
+      })).ok) {
+        notice = t.clipSent;
+      } else if (!account.notificationsEnabled) {
+        notice = t.clipNeedsDelivery;
+        alert = true;
+      } else {
+        notice = await store.queueClip(account.userId, id) ? t.clipQueued : t.clipInQueue;
+      }
+    } else if (action === "sample") {
+      const known = fileIds.get("sample");
+      const sent = await send("sendVideo", {
+        chat_id: telegramUserId,
+        supports_streaming: true,
+        width: 960,
+        height: 500,
+        caption: t.sampleCaption,
+        parse_mode: "HTML",
+        ...(known ? { video: known } : {}),
+      }, known ? undefined : { field: "video", path: sampleClip, type: "video/mp4" });
+      const fileId = uploadedFileId(sent.result);
+      if (fileId) fileIds.set("sample", fileId);
+      if (!sent.ok) {
+        fileIds.delete("sample");
+        notice = t.sampleMissing;
+      }
     } else {
-      await show(notLinked());
+      await open(action, value);
     }
-  } else if (action === "clip" && value && /^[0-9a-f-]{36}$/.test(value)) {
-    const account = await store.account(telegramUserId);
-    // The clip is looked up by this account, so a forged id finds nothing.
-    const clip = account ? await store.clip(account.userId, value) : null;
-    if (!account || !clip) {
-      notice = t.clipMissing;
-    } else if (!clip.fileId || !await send("sendVideo", {
-      chat_id: telegramUserId,
-      video: clip.fileId,
-      supports_streaming: true,
-      caption: clipCaption(clip, language, null),
-      parse_mode: "HTML",
-    })) {
-      notice = !account.notificationsEnabled
-        ? t.clipNeedsDelivery
-        : await store.queueClip(account.userId, value) ? t.clipQueued : t.clipInQueue;
-    }
-  } else if (["status", "clips", "language", "help"].includes(action)) {
-    await open(action, null);
   }
 
-  if (typeof query.id === "string") {
+  if (query && typeof query.id === "string") {
     await send("answerCallbackQuery", {
       callback_query_id: query.id,
-      ...(notice ? { text: notice } : {}),
+      ...(notice ? { text: notice, show_alert: alert } : {}),
     });
   }
 }
@@ -477,7 +613,7 @@ export function clipCaption(
   language: AppLanguage,
   aiTitle: string | null,
 ): string {
-  const title = momentTitle(clip.momentType, language);
+  const title = `${momentBadge(clip.momentType, clip.killCount)} ${momentTitle(clip.momentType, language)}`;
   const facts = momentFacts({
     map_name: clip.mapName,
     round_number: clip.roundNumber,
@@ -490,11 +626,14 @@ export function clipCaption(
 }
 
 export function clipKeyboard(language: AppLanguage, siteUrl: string | null) {
-  const t = copy[language];
+  const t = botCopy[language];
   return {
-    inline_keyboard: [[
-      { text: t.buttonClips, callback_data: "clips" },
-      ...(siteUrl ? [{ text: t.buttonSite, url: `${siteUrl}/#dashboard` }] : []),
-    ]],
+    inline_keyboard: [
+      [
+        { text: t.buttonMoments, callback_data: "moments" },
+        { text: t.buttonClips, callback_data: "clips" },
+      ],
+      ...(siteUrl ? [[{ text: t.buttonSite, url: `${siteUrl}/#dashboard` }]] : []),
+    ],
   };
 }

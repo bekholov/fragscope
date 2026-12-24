@@ -55,3 +55,19 @@ export function escapeTelegramHtml(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 }
+
+// Same five steps and colours as the site (src/statistics/momentGrade.ts).
+export function momentBadge(type: string, killCount: number): string {
+  const fixed: Record<string, string> = {
+    ace: "🔴",
+    clutch_1v1: "🟣",
+    clutch_1v2: "🩷",
+    clutch_1v3: "🔴",
+    clutch_1v4: "🟡",
+    clutch_1v5: "🟡",
+  };
+  if (fixed[type]) return fixed[type];
+  if (killCount >= 5) return "🔴";
+  if (killCount === 4) return "🩷";
+  return killCount === 3 ? "🟣" : "🔵";
+}

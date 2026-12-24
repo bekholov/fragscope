@@ -100,6 +100,10 @@ const configSchema = z.object({
     emptyAsUndefined,
     z.string().refine(isOrigin).refine(isPublicHttpsUrl).optional(),
   ),
+  // Telegram user ids, separated by commas, that may open the bot's admin panel.
+  TELEGRAM_ADMIN_IDS: z.string().default("")
+    .transform((value) => value.split(",").map((id) => id.trim()).filter(Boolean))
+    .refine((ids) => ids.every((id) => /^[1-9]\d{0,19}$/.test(id))),
   ANTHROPIC_API_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
   AI_COMMENTARY_USER_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(20),
   AI_COMMENTARY_TOTAL_DAILY_LIMIT: z.coerce.number().int().min(1).max(100_000).default(300),

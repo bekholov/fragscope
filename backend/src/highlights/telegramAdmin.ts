@@ -1,0 +1,351 @@
+// The owner's panel inside the bot. Its texts are in Uzbek only.
+import { pool } from "../db/pool.js";
+import { TelegramBotApiError, type TelegramApiMethod } from "./telegramApi.js";
+import type { Button, Screen } from "./telegramBot.js";
+import { appLanguages, escapeTelegramHtml, type AppLanguage } from "./momentText.js";
+
+export type AdminOverview = {
+  users: number;
+  usersToday: number;
+  usersWeek: number;
+  botUsers: number;
+  botLinked: number;
+  botBlocked: number;
+  matchesToday: number;
+  matches: number;
+  clipsToday: number;
+  clips: number;
+  storageBytes: number;
+  demosWaiting: number;
+  rendersWaiting: number;
+  oldestRenderMinutes: number | null;
+  deliveriesWaiting: number;
+  errorsToday: number;
+};
+
+export type AdminError = { stage: string; code: string; count: number; minutesAgo: number };
+export type Audience = AppLanguage | "all";
+
+export type AdminStore = {
+  overview(): Promise<AdminOverview>;
+  errors(): Promise<AdminError[]>;
+  audience(): Promise<Record<Audience, number>>;
+  recipients(audience: Audience): Promise<string[]>;
+};
+
+export type Broadcast = {
+  adminId: string;
+  messageId: number;
+  audience: Audience;
+};
+
+type Draft = { audience: Audience; messageId: number | null };
+
+export type AdminDependencies = {
+  ids: ReadonlySet<string>;
+  store: AdminStore;
+  drafts: Map<string, Draft>;
+  // Returns false while another broadcast is still being sent.
+  startBroadcast: (broadcast: Broadcast) => boolean;
+};
+
+const recentErrors = `
+  SELECT 'Match topish' AS stage, sync_error_code AS code, last_synced_at AS at
+    FROM steam_match_credentials
+    WHERE sync_error_code IS NOT NULL
+  UNION ALL
+  SELECT 'Demo yuklash', error_code, updated_at FROM faceit_demo_acquisitions
+    WHERE status = 'failed'
+  UNION ALL
+  SELECT 'Demo tahlili', error_code, updated_at FROM highlight_jobs
+    WHERE status IN ('failed', 'blocked') AND stage <> 'rendering'
+  UNION ALL
+  SELECT 'Klip yozish', error_code, updated_at FROM highlight_render_jobs
+    WHERE status IN ('failed', 'blocked')
+  UNION ALL
+  SELECT 'Telegram', error_code, updated_at FROM telegram_video_deliveries
+    WHERE status = 'failed'
+      OR (status = 'blocked' AND error_code NOT IN ('notifications_disabled', 'telegram_account_unlinked'))`;
+
+export const adminStore: AdminStore = {
+  async overview() {
+    const result = await pool.query<AdminOverview>(
+      `SELECT
+         (SELECT COUNT(*) FROM users)::int AS "users",
+         (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL '1 day')::int AS "usersToday",
+         (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL '7 days')::int AS "usersWeek",
+         (SELECT COUNT(*) FROM telegram_bot_users)::int AS "botUsers",
+         (SELECT COUNT(*) FROM provider_accounts
+           WHERE provider = 'telegram' AND verified_at IS NOT NULL)::int AS "botLinked",
+         (SELECT COUNT(*) FROM telegram_bot_users WHERE blocked_at IS NOT NULL)::int AS "botBlocked",
+         (SELECT COUNT(*) FROM faceit_demo_parses)::int AS "matches",
+         (SELECT COUNT(*) FROM faceit_demo_parses
+           WHERE parsed_at > NOW() - INTERVAL '1 day')::int AS "matchesToday",
+         (SELECT COUNT(*) FROM highlight_videos)::int AS "clips",
+         (SELECT COUNT(*) FROM highlight_videos
+           WHERE created_at > NOW() - INTERVAL '1 day')::int AS "clipsToday",
+         (SELECT COALESCE(SUM(stored_video_bytes), 0)
+           FROM user_video_storage_usage)::float8 AS "storageBytes",
+         (SELECT COUNT(*) FROM highlight_jobs
+           WHERE status IN ('queued', 'processing') AND stage <> 'rendering')::int AS "demosWaiting",
+         (SELECT COUNT(*) FROM highlight_render_jobs
+           WHERE status IN ('queued', 'processing'))::int AS "rendersWaiting",
+         (SELECT FLOOR(EXTRACT(EPOCH FROM NOW() - MIN(updated_at)) / 60)
+           FROM highlight_render_jobs WHERE status = 'queued')::int AS "oldestRenderMinutes",
+         (SELECT COUNT(*) FROM telegram_video_deliveries
+           WHERE status IN ('queued', 'processing'))::int AS "deliveriesWaiting",
+         (SELECT COUNT(*) FROM (${recentErrors}) problem
+           WHERE problem.at > NOW() - INTERVAL '1 day')::int AS "errorsToday"`,
+    );
+    return result.rows[0];
+  },
+
+  async errors() {
+    const result = await pool.query<AdminError>(
+      `SELECT problem.stage, COALESCE(problem.code, 'unknown') AS code,
+              COUNT(*)::int AS count,
+              FLOOR(EXTRACT(EPOCH FROM NOW() - MAX(problem.at)) / 60)::int AS "minutesAgo"
+       FROM (${recentErrors}) problem
+       WHERE problem.at > NOW() - INTERVAL '7 days'
+       GROUP BY problem.stage, problem.code
+       ORDER BY MAX(problem.at) DESC
+       LIMIT 12`,
+    );
+    return result.rows;
+  },
+
+  async audience() {
+    const result = await pool.query<{ language: AppLanguage; count: number }>(
+      `SELECT language, COUNT(*)::int AS count FROM telegram_bot_users
+       WHERE blocked_at IS NULL AND news_enabled
+       GROUP BY language`,
+    );
+    const counts: Record<Audience, number> = { all: 0, uz: 0, ru: 0, en: 0 };
+    for (const { language, count } of result.rows) {
+      counts[language] = count;
+      counts.all += count;
+    }
+    return counts;
+  },
+
+  async recipients(audience) {
+    const result = await pool.query<{ telegram_user_id: string }>(
+      `SELECT telegram_user_id FROM telegram_bot_users
+       WHERE blocked_at IS NULL AND news_enabled
+         AND ($1::text = 'all' OR language = $1::text)
+       ORDER BY telegram_user_id`,
+      [audience],
+    );
+    return result.rows.map((row) => row.telegram_user_id);
+  },
+};
+
+const audienceNames: Record<Audience, string> = {
+  all: "Hammaga", uz: "O‘zbekcha", ru: "Ruscha", en: "Inglizcha",
+};
+
+function since(minutes: number): string {
+  if (minutes < 60) return `${minutes} daqiqa oldin`;
+  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)} soat oldin`;
+  return `${Math.floor(minutes / (60 * 24))} kun oldin`;
+}
+
+const panelButton: Button = { text: "‹ Boshqaruv", callback_data: "adm:home" };
+
+function overviewScreen(data: AdminOverview): Screen {
+  const waiting = data.oldestRenderMinutes;
+  return {
+    text: [
+      "<b>Boshqaruv paneli</b>",
+      "",
+      "<b>Odamlar</b>",
+      `Saytda: ${data.users} (bugun +${data.usersToday}, 7 kunda +${data.usersWeek})`,
+      `Botda: ${data.botUsers}, ulangan ${data.botLinked}, bloklagan ${data.botBlocked}`,
+      "",
+      "<b>Ish</b>",
+      `Matchlar: ${data.matches} (bugun +${data.matchesToday})`,
+      `Kliplar: ${data.clips} (bugun +${data.clipsToday})`,
+      `Videolar hajmi: ${(data.storageBytes / 1024 ** 3).toFixed(2)} GB`,
+      "",
+      "<b>Navbat</b>",
+      `Demo: ${data.demosWaiting}, klip: ${data.rendersWaiting}, Telegram: ${data.deliveriesWaiting}`,
+      ...(waiting !== null && waiting >= 15
+        ? [`⚠️ Klip ${waiting} daqiqadan beri kutmoqda. Render worker ishlayaptimi?`]
+        : []),
+      "",
+      data.errorsToday > 0
+        ? `⚠️ Xatolar, 24 soatda: ${data.errorsToday}`
+        : "✅ 24 soatda xato yo‘q",
+    ].join("\n"),
+    buttons: [
+      [{ text: "Yangilash", callback_data: "adm:home" }, {
+        text: "Xatolar",
+        callback_data: "adm:errors",
+        ...(data.errorsToday > 0 ? { style: "danger" as const } : {}),
+      }],
+      [{ text: "📣 Hammaga xabar", callback_data: "adm:cast", style: "primary" }],
+      [{ text: "‹ Menyu", callback_data: "home" }],
+    ],
+  };
+}
+
+// Answers only the owner. For everyone else it returns false, so the panel
+// looks like any other unknown command.
+export async function handleAdminInput(
+  input: {
+    telegramUserId: string;
+    command: string | null;
+    data: string | null;
+    messageId: number | null;
+    show: (screen: Screen) => Promise<void>;
+    send: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<boolean>;
+    onError: (error: unknown) => void;
+  },
+  { ids, store, drafts, startBroadcast }: AdminDependencies,
+): Promise<boolean> {
+  const { telegramUserId: adminId, command, data, messageId, show, send } = input;
+  if (!ids.has(adminId)) return false;
+  const [scope, action, value] = data?.split(":") ?? [];
+
+  if (command === "admin" || (scope === "adm" && action === "home")) {
+    drafts.delete(adminId);
+    await show(overviewScreen(await store.overview()));
+    return true;
+  }
+
+  const draft = drafts.get(adminId);
+  if (messageId !== null && draft) {
+    if (command) {
+      // Any command, /cancel included, leaves the broadcast.
+      drafts.delete(adminId);
+      if (command !== "cancel") return false;
+      await show({ text: "Bekor qilindi.", buttons: [[panelButton]] });
+      return true;
+    }
+    drafts.set(adminId, { ...draft, messageId });
+    const count = (await store.audience())[draft.audience];
+    await send("copyMessage", {
+      chat_id: adminId, from_chat_id: adminId, message_id: messageId,
+    });
+    await show({
+      text: `Odamlar xabarni xuddi yuqoridagidek ko‘radi.\n\n<b>${count}</b> kishiga yuborilsinmi? (${audienceNames[draft.audience]})`,
+      buttons: [[
+        { text: "Yuborish", callback_data: `adm:send:${messageId}`, style: "success" },
+        { text: "Bekor qilish", callback_data: "adm:home", style: "danger" },
+      ]],
+    });
+    return true;
+  }
+  if (scope !== "adm") return false;
+
+  if (action === "errors") {
+    const errors = await store.errors();
+    await show({
+      text: [
+        "<b>Xatolar, oxirgi 7 kun</b>",
+        "",
+        ...(errors.length > 0
+          ? errors.map((item) =>
+              `${item.stage}: <code>${escapeTelegramHtml(item.code)}</code>\n${item.count} marta, oxirgisi ${since(item.minutesAgo)}`)
+          : ["Xato yo‘q."]),
+      ].join("\n"),
+      buttons: [[{ text: "Yangilash", callback_data: "adm:errors" }, panelButton]],
+    });
+  } else if (action === "cast") {
+    const audience = (["all", ...appLanguages] as Audience[]).find((item) => item === value);
+    if (audience) {
+      drafts.set(adminId, { audience, messageId: null });
+      await show({
+        text: `<b>${audienceNames[audience]}</b>\n\nEndi xabarni shu yerga yuboring: matn, rasm yoki video. Yuborishdan oldin sizga ko‘rsataman.\n\nBekor qilish: /cancel`,
+        buttons: [[panelButton]],
+      });
+    } else {
+      const counts = await store.audience();
+      const button = (item: Audience): Button => ({
+        text: `${audienceNames[item]} (${counts[item]})`,
+        callback_data: `adm:cast:${item}`,
+      });
+      await show({
+        text: "<b>Xabar kimga boradi?</b>\nYangiliklarni o‘chirgan va botni bloklagan odamlarga yuborilmaydi.",
+        buttons: [
+          [{ ...button("all"), style: "primary" }],
+          appLanguages.map(button),
+          [panelButton],
+        ],
+      });
+    }
+  } else if (action === "send") {
+    // Only the message shown last can be sent, and only once.
+    if (!draft?.messageId || String(draft.messageId) !== value) {
+      await show({ text: "Bu xabar eskirgan.", buttons: [[panelButton]] });
+      return true;
+    }
+    drafts.delete(adminId);
+    const started = startBroadcast({
+      adminId, messageId: draft.messageId, audience: draft.audience,
+    });
+    await show({
+      text: started
+        ? "Yuborilmoqda. Tugagach, natijasini yozaman."
+        : "Oldingi xabar hali yuborilmoqda. U tugagach qayta urinib ko‘ring.",
+      buttons: [[panelButton]],
+    });
+  }
+  return true;
+}
+
+export async function runBroadcast(
+  { adminId, messageId, audience }: Broadcast,
+  options: {
+    store: AdminStore;
+    call: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<unknown>;
+    setBlocked: (telegramUserId: string) => Promise<void>;
+    onError: (error: unknown) => void;
+    signal: AbortSignal;
+    // Telegram allows about 30 messages a second; clips need room too.
+    pauseMs?: number;
+  },
+): Promise<{ sent: number; blocked: number; failed: number; left: number }> {
+  const recipients = await options.store.recipients(audience);
+  const result = { sent: 0, blocked: 0, failed: 0, left: recipients.length };
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  for (const chatId of recipients) {
+    for (let attempt = 1; !options.signal.aborted; attempt += 1) {
+      try {
+        await options.call("copyMessage", {
+          chat_id: chatId, from_chat_id: adminId, message_id: messageId,
+        });
+        result.sent += 1;
+      } catch (error) {
+        const code = error instanceof TelegramBotApiError ? error.telegramErrorCode : null;
+        if (code === 429 && attempt < 4) {
+          const seconds = (error as TelegramBotApiError).retryAfterSeconds ?? 5;
+          await wait(Math.min(seconds, 60) * 1000);
+          continue;
+        }
+        if (code === 403) {
+          result.blocked += 1;
+          await options.setBlocked(chatId);
+        } else {
+          result.failed += 1;
+          options.onError(error);
+        }
+      }
+      result.left -= 1;
+      break;
+    }
+    if (options.signal.aborted) break;
+    await wait(options.pauseMs ?? 50);
+  }
+  await options.call("sendMessage", {
+    chat_id: adminId,
+    text: [
+      result.left > 0 ? "Xabar to‘xtab qoldi." : "Xabar yuborildi.",
+      `Yetib bordi: ${result.sent}`,
+      `Botni bloklagan: ${result.blocked}`,
+      `Xato: ${result.failed}`,
+      ...(result.left > 0 ? [`Yuborilmadi: ${result.left}`] : []),
+    ].join("\n"),
+  });
+  return result;
+}

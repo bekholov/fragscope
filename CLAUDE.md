@@ -53,7 +53,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
-- `backend/src/db/migrations/`: 001-018. 015-018 production'da hali qo'llanmagan, 018 lokal bazada ham yo'q. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-019. 015-019 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -62,7 +62,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 Frontend, ildizdan: `npm.cmd run dev | test | lint | build`
 Backend, `backend/` dan: `npm.cmd run dev | start | migrate | typecheck | test`
 Workerlar, har biri alohida jarayon: `worker` (FACEIT demo yuklash), `steam-worker` (Steam matchini topish va demosini yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (bot: buyruqlar va akkaunt bog'lash).
-`npm run telegram-setup`: botning ochiq profilini (buyruqlar menyusi, tavsif) yozadi. Faqat foydalanuvchi ruxsati bilan.
+`npm run telegram-setup`: botning ochiq profilini (ikonka, buyruqlar menyusi, tavsif) yozadi. Faqat foydalanuvchi ruxsati bilan.
 
 Backendda `build` va `lint` skripti yo'q. Ildizdagi `lint` backendni ham tekshiradi.
 Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TESTS=true`, faqat test bazasida.
@@ -75,9 +75,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 149 o'tdi, 13 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 155 o'tdi, 13 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 12/12 o'tdi |
-| Migration 001-018, bo'sh bazada | o'tdi |
+| Migration 001-019, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -115,7 +115,10 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Dizayn: moment darajasi CS2 skin noyobligi ranglari bilan (`src/statistics/momentGrade.ts`), belgisi raundlar chizig'i (`MatchTimeline.tsx`). Ranglar va shriftlar `src/index.css` da. noscope.gg dizayni ko'chirilmagan.
 - FACEIT `src/features.ts` dagi `faceitEnabled = false` bilan yashirilgan, kodi joyida. `true` qilinsa eski FACEIT sahifalari qaytadi.
 - AI sharhlovchi: `momentCaster.ts`, `POST /api/player/highlights/moments/:id/commentary`. `ANTHROPIC_API_KEY` bo'lmasa tugma ko'rinmaydi. Claude'ga faqat o'yin faktlari boradi, ism va Steam ID bormaydi. Natija saqlanadi, kunlik limit bor (foydalanuvchiga 20, jami 300). Haqiqiy API bilan hali sinalmagan.
-- Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. Haqiqiy Telegram bilan hali sinalmagan.
+- Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. 2026-12-24 da haqiqiy Telegram bilan lokal sinaldi, klip 5 soniyada keldi, ko'rinishini foydalanuvchi tasdiqladi.
+- Logo: nishon halqasi va play belgisi. `public/favicon.svg` asosiy manba, PNG va bot rasmlari shundan olingan.
+- Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
+- Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi. Tarqatish vaqtida bot jarayoni to'xtasa, qolganlarga yuborilmaydi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
 - `public/media/klip-namuna.mp4` foydalanuvchining haqiqiy klipidan olingan, repo esa ochiq.

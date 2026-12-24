@@ -7,6 +7,7 @@ import {
   getMomentCommentary,
   type CommentaryFacts,
 } from "../src/highlights/momentCaster.js";
+import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { loadDeliveryDetails } from "../src/highlights/telegramDeliveryWorker.js";
 
@@ -137,6 +138,27 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
        VALUES ($1, $2, $3, $4, $5, 'queued', TRUE, $6)`,
       [renderId, jobId, momentId, parseId, userId, month.rows[0].period_start],
     );
+    // A waiting clip shows its progress; other people cannot see or make it.
+    assert.deepEqual(await telegramBotStore.moments(userId, 5, 0), [{
+      momentId,
+      momentType: "double_kill",
+      mapName: "de_inferno",
+      roundNumber: 1,
+      killCount: 2,
+      headshotCount: 1,
+      renderStatus: "queued",
+      renderProgress: 0,
+    }]);
+    assert.deepEqual(await telegramBotStore.moments(userId, 5, 5), []);
+    assert.equal(await telegramBotStore.moment(strangerId, momentId), null);
+    assert.equal(await telegramBotStore.createClip(strangerId, momentId), "moment_not_found");
+    await pool.query("UPDATE faceit_demo_acquisitions SET expires_at = NOW() WHERE id = $1", [acquisitionId]);
+    assert.equal((await telegramBotStore.moments(userId, 5, 0)).length, 1);
+    await pool.query("UPDATE highlight_render_jobs SET status = 'failed', error_code = 'test_failure' WHERE id = $1", [renderId]);
+    assert.deepEqual(await telegramBotStore.moments(userId, 5, 0), []);
+    assert.ok((await adminStore.overview()).errorsToday >= 1);
+    assert.ok((await adminStore.errors()).some((item) =>
+      item.stage === "Klip yozish" && item.code === "test_failure"));
     await pool.query(
       `INSERT INTO highlight_videos (id, render_job_id, moment_id, user_id, source_provider,
          storage_id, file_size_bytes, sha256, duration_ms, width, height, video_codec,
@@ -145,8 +167,16 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       [videoId, renderId, momentId, userId, randomUUID(), hash],
     );
 
-    assert.equal(await telegramBotStore.language(telegramId, "uz"), "uz");
-    assert.equal(await telegramBotStore.language(telegramId, "en"), "uz");
+    const fresh = { language: "uz", languageChosen: false, newsEnabled: true };
+    assert.deepEqual(await telegramBotStore.user(telegramId, "uz"), fresh);
+    assert.deepEqual(await telegramBotStore.user(telegramId, "en"), fresh);
+    assert.ok((await adminStore.recipients("uz")).includes(telegramId));
+    assert.ok((await adminStore.audience()).uz >= 1);
+    await telegramBotStore.setBlocked(telegramId, true);
+    assert.ok(!(await adminStore.recipients("all")).includes(telegramId));
+    await telegramBotStore.user(telegramId, "uz");
+    await telegramBotStore.setNews(telegramId, false);
+    assert.ok(!(await adminStore.recipients("all")).includes(telegramId));
     const account = await telegramBotStore.account(telegramId);
     assert.deepEqual(account, {
       userId,
@@ -159,7 +189,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       matches: 1,
       moments: 1,
     });
-    assert.equal((await telegramBotStore.clips(userId, 5))[0]?.videoId, videoId);
+    assert.equal((await telegramBotStore.clips(userId, 5, 0))[0]?.videoId, videoId);
     assert.equal(await telegramBotStore.clip(strangerId, videoId), null);
     assert.equal(await telegramBotStore.queueClip(strangerId, videoId), false);
     assert.equal(await telegramBotStore.queueClip(userId, videoId), true);
@@ -173,11 +203,14 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     const details = await loadDeliveryDetails(job);
     assert.equal(
       details.caption,
-      "<b>Negev</b>\nDouble kill\nInferno, 1-raund. 2 kill, 1 headshot",
+      "<b>Negev</b>\n🔵 Double kill\nInferno, 1-raund. 2 kill, 1 headshot",
     );
     assert.equal(details.width, 1280);
     await telegramBotStore.setLanguage(telegramId, "ru");
     assert.match((await loadDeliveryDetails(job)).caption ?? "", /Дабл-килл/);
+    assert.equal((await telegramBotStore.user(telegramId, "uz")).languageChosen, true);
+    assert.equal(await telegramBotStore.unlink(userId), true);
+    assert.equal(await telegramBotStore.account(telegramId), null);
   } finally {
     await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[userId, strangerId]]);
     await pool.query("DELETE FROM matches WHERE provider_match_id = $1", [matchId]);
