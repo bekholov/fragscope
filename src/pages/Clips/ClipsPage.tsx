@@ -526,7 +526,10 @@ function ClipsPage({
               <p className="muted">{t.subscriptionRequired}</p>
             ) : null}
             <div className="demo-processing-list">
-              {faceitProcessing.filter((item) => item.status !== "completed").map((item) => {
+              {faceitProcessing.filter((item) =>
+                // Recording a clip queues an analysed match again: its card shows that.
+                item.status !== "completed" && item.parsed_at === null
+              ).map((item) => {
                 const statusLabel: Record<FaceitDemoProcessing["status"], string> = {
                   queued: t.momentWaiting,
                   processing: t.momentProcessing,
