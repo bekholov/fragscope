@@ -216,6 +216,10 @@ export type Translations = {
   momentClutch1v3: string;
   momentClutch1v4: string;
   momentClutch1v5: string;
+  momentNoscope: string;
+  momentBlindKill: string;
+  momentWallbang: string;
+  momentSmokeKill: string;
   momentsAreNotVideos: string;
   highlightScore: string;
   renderNotQueued: string;

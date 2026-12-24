@@ -1,9 +1,22 @@
 export type DemoTeam = "CT" | "TERRORIST";
 
+/** What made a kill unusual, rarest first. */
+export const killTags = ["noscope", "blind_kill", "wallbang", "smoke_kill"] as const;
+export type KillTag = (typeof killTags)[number];
+
+export type ParsedPlayerStats = {
+  kills: number;
+  deaths: number;
+  damage: number | null;
+  roundsWon: number | null;
+};
+
 export type ParsedDemoPlayer = {
   steamId: string;
   name: string | null;
   teamNumber: number | null;
+  /** Totals of the match; null when the demo does not tell. */
+  stats?: ParsedPlayerStats;
 };
 
 export type ParsedDemoRound = {
@@ -27,6 +40,7 @@ export type ParsedKillEvent = {
   victimTeam: DemoTeam | null;
   weapon: string | null;
   isHeadshot: boolean | null;
+  tags?: KillTag[];
 };
 
 export type ParsedAlivePlayer = {
@@ -66,7 +80,8 @@ export type DetectedMomentType =
   | "clutch_1v2"
   | "clutch_1v3"
   | "clutch_1v4"
-  | "clutch_1v5";
+  | "clutch_1v5"
+  | KillTag;
 
 export type DetectedMoment = {
   momentKey: string;
@@ -90,6 +105,10 @@ export type DetectedMoment = {
     unknownHeadshots: number;
     /** The kills are further apart than a real multi-kill. */
     slow?: true;
+    /** Unusual kills in the moment, rarest first. */
+    tags?: KillTag[];
+    /** The rarest tag of each unusual kill, by event index. */
+    killTags?: Record<string, KillTag>;
   };
 };
 

@@ -152,10 +152,15 @@ async function capture(request) {
       "--ffmpeg-video-container", "mp4",
       "--ffmpeg-video-codec", "libx264",
       "--ffmpeg-crf", "18",
-      "--width", "1280",
-      "--height", "720",
+      // The game panel is too small to read at 720p.
+      "--width", "1920",
+      "--height", "1080",
       "--framerate", "60",
-      "--no-show-x-ray",
+      // As the player saw it, with the whole panel. Players behind walls are
+      // outlined, so viewers see whom the shot was meant for.
+      "--true-view",
+      "--no-show-only-death-notices",
+      "--show-x-ray",
       "--no-player-voices",
       "--record-audio",
       "--close-game-after-recording",

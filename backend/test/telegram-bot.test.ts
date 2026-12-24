@@ -185,7 +185,8 @@ test("a new person picks a language first and is greeted in it", async () => {
   const chat = bot({ chosen: false, account: null });
   await chat.say("/start");
   assert.deepEqual(chat.calls.map((call) => call.method), ["sendPhoto"]);
-  assert.ok(existsSync(chat.calls[0].upload?.path ?? ""));
+  const upload = chat.calls[0].upload;
+  assert.ok(upload && "path" in upload && existsSync(upload.path));
   assert.match(chat.calls[0].payload.caption, /Tilni tanlang, выберите язык, choose a language/);
   assert.deepEqual(actions(chat.calls[0].payload), ["lang:uz", "lang:ru", "lang:en"]);
 
@@ -500,4 +501,11 @@ test("texts fit Telegram's limits in every language", () => {
       assert.ok(description.length <= 256);
     }
   }
+});
+
+test("buttons under a match report leave the report in place", async () => {
+  const chat = bot();
+  await chat.press("new:clips", "photo");
+  assert.equal(chat.last("editMessageCaption"), undefined);
+  assert.ok(chat.last("sendMessage"));
 });

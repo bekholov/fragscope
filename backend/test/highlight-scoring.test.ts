@@ -107,3 +107,12 @@ test("a slow pair of kills scores below a real double kill", () => {
   slow.evidence.slow = true;
   assert.ok(scoreMoment(slow).score < scoreMoment(moment()).score);
 });
+
+test("an unusual kill raises the score of the same moment", () => {
+  const special = moment();
+  special.evidence.tags = ["wallbang"];
+  assert.ok(scoreMoment(special).score > scoreMoment(moment()).score);
+  // Weights saved before this factor existed still work.
+  const { special: _special, ...older } = parseScoringWeights("");
+  assert.equal(parseScoringWeights(JSON.stringify(older)).special, _special);
+});

@@ -204,7 +204,10 @@ export async function handleTelegramUpdate(
   const keyboard = (buttons: Button[][]) => ({
     inline_keyboard: buttons.filter((row) => row.length > 0),
   });
-  const pressedMessage = query && typeof message.message_id === "number"
+  // Buttons under a match report open a new message, so the report stays.
+  const keepsMessage = typeof query?.data === "string" && query.data.startsWith("new:");
+  if (query && keepsMessage) query.data = String(query.data).slice("new:".length);
+  const pressedMessage = query && !keepsMessage && typeof message.message_id === "number"
     ? { id: message.message_id, isPhoto: Array.isArray(message.photo), isText: typeof message.text === "string" }
     : null;
 

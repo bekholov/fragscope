@@ -28,7 +28,7 @@ export function momentGrade(
   if (fixed) return fixed;
   if (killCount >= 5) return "covert";
   if (killCount === 4) return "classified";
-  if (killCount === 3) return "restricted";
+  if (killCount === 3 || type === "noscope" || type === "blind_kill") return "restricted";
   return "milspec";
 }
 

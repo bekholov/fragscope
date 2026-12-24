@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
+import type { Writable } from "node:stream";
 import { lstat, readFile, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
+import {
+  clipFilter, clipFps, planClip, writeOverlay, type ClipPlan, type ClipStory,
+} from "./clipDesign.js";
+import type { KillTag } from "./demoEventModel.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
@@ -358,7 +363,7 @@ export async function runProcess(
   options: {
     timeoutMs: number;
     signal: AbortSignal;
-    stdin?: string;
+    stdin?: string | ((input: Writable) => Promise<void>);
     maxOutputBytes?: number;
     errorCodePrefix?: string;
   },
@@ -429,7 +434,14 @@ export async function runProcess(
       finish(undefined, Buffer.concat(output).toString("utf8"));
     });
     child.stdin.on("error", () => undefined);
-    child.stdin.end(options.stdin ?? "");
+    if (typeof options.stdin === "function") {
+      options.stdin(child.stdin).catch((error: Error) => {
+        killProcessTree(child);
+        finish(error);
+      });
+    } else {
+      child.stdin.end(options.stdin ?? "");
+    }
   });
 }
 
@@ -502,23 +514,25 @@ async function probeVideo(
 
 // Keeps every clip small enough for Telegram. Quality is set by CRF; the bitrate
 // ceiling only matters for long clips, which would otherwise not be delivered.
-export function encodeArguments(
-  inputPath: string,
-  outputPath: string,
+function clipBitrate(
   durationMs: number,
   maxBytes = Math.min(config.TELEGRAM_MAX_VIDEO_BYTES, config.VIDEO_MAX_FILE_SIZE_BYTES),
-): string[] {
+): { audioKbps: number; videoKbps: number; full: boolean } {
   const audioKbps = 128;
   // One second for the encoder's buffer, two for a recording that runs over.
   const seconds = durationMs / 1000 + 3;
   // 2% is left for the MP4 container.
   const totalKbps = maxBytes * 8 * 0.98 / 1000 / seconds;
   const videoKbps = Math.max(300, Math.min(24_000, Math.floor(totalKbps - audioKbps)));
+  // A long clip has too few bits for a clean 1080p picture.
+  return { audioKbps, videoKbps, full: videoKbps >= 8_000 };
+}
+
+function outputArguments(
+  { audioKbps, videoKbps }: { audioKbps: number; videoKbps: number },
+  outputPath: string,
+): string[] {
   return [
-    "-nostdin", "-y",
-    "-i", inputPath,
-    "-map", "0:v:0",
-    "-map", "0:a?",
     "-c:v", "libx264",
     "-preset", "medium",
     "-crf", "20",
@@ -529,6 +543,141 @@ export function encodeArguments(
     "-movflags", "+faststart",
     outputPath,
   ];
+}
+
+export function encodeArguments(
+  inputPath: string,
+  outputPath: string,
+  durationMs: number,
+  maxBytes?: number,
+): string[] {
+  const bitrate = clipBitrate(durationMs, maxBytes);
+  return [
+    "-nostdin", "-y",
+    "-i", inputPath,
+    "-map", "0:v:0",
+    "-map", "0:a?",
+    ...(bitrate.full ? [] : ["-vf", "scale=-2:'min(720,ih)'"]),
+    ...outputArguments(bitrate, outputPath),
+  ];
+}
+
+/** Cuts the recording and draws our design over it. */
+export async function composeClip(
+  inputPath: string,
+  outputPath: string,
+  moment: ClipStory,
+  recording: { durationMs: number; audioCodec: string | null },
+  signal: AbortSignal,
+): Promise<ClipPlan> {
+  const seconds = recording.durationMs / 1000;
+  const story = {
+    ...moment,
+    kills: moment.kills.filter((kill) => kill.at >= 0 && kill.at < seconds),
+  };
+  const plan = planClip(story, seconds);
+  const bitrate = clipBitrate(plan.total * 1000);
+  const size = bitrate.full ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
+  const hasAudio = recording.audioCodec !== null;
+  await runProcess(
+    config.FFMPEG_PATH,
+    [
+      "-nostats", "-loglevel", "error", "-y",
+      "-i", inputPath,
+      "-f", "rawvideo", "-pix_fmt", "rgba",
+      "-s", `${size.width}x${size.height}`, "-r", String(clipFps),
+      "-i", "pipe:0",
+      "-filter_complex", clipFilter(plan, size, hasAudio),
+      "-map", "[video]",
+      ...(hasAudio ? ["-map", "[audio]"] : []),
+      ...outputArguments(bitrate, outputPath),
+    ],
+    {
+      timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS,
+      signal,
+      stdin: (input) => writeOverlay(input, story, plan, size),
+    },
+  );
+  return plan;
+}
+
+export async function loadClipStory(
+  momentId: string,
+  userId: string,
+  startTick: number,
+  tickRate: number,
+): Promise<ClipStory> {
+  const found = await pool.query<{
+    parse_id: string;
+    moment_type: string;
+    kill_count: number;
+    weapon: string | null;
+    round_number: number;
+    player_steam_id: string;
+    evidence: { eventIndices?: number[]; tags?: KillTag[]; killTags?: Record<string, KillTag> };
+    map_name: string | null;
+    player_name: string | null;
+    language: ClipStory["language"];
+  }>(
+    `SELECT moment.parse_id, moment.moment_type, moment.kill_count, moment.weapon,
+            moment.round_number, moment.player_steam_id, moment.evidence,
+            parsed.map_name, player.player_name,
+            COALESCE((
+              SELECT bot_user.language
+              FROM provider_accounts account
+              JOIN telegram_bot_users bot_user
+                ON bot_user.telegram_user_id = account.provider_user_id
+              WHERE account.user_id = $2 AND account.provider = 'telegram'
+              LIMIT 1
+            ), 'uz') AS language
+     FROM faceit_demo_moments moment
+     JOIN faceit_demo_parses parsed ON parsed.id = moment.parse_id
+     LEFT JOIN faceit_demo_players player
+       ON player.parse_id = moment.parse_id AND player.steam_id = moment.player_steam_id
+     WHERE moment.id = $1`,
+    [momentId, userId],
+  );
+  const moment = found.rows[0];
+  if (!moment) throw new RenderError("moment_not_found", false);
+  const events = await pool.query<{
+    event_index: number;
+    tick: string;
+    weapon: string | null;
+    is_headshot: boolean | null;
+    is_death: boolean;
+  }>(
+    `SELECT event_index, tick, weapon, is_headshot,
+            victim_steam_id IS NOT DISTINCT FROM $3 AS is_death
+     FROM faceit_demo_kill_events
+     WHERE parse_id = $1 AND round_number = $2
+       AND (event_index = ANY($4::int[]) OR victim_steam_id = $3)
+     ORDER BY tick, event_index`,
+    [
+      moment.parse_id, moment.round_number, moment.player_steam_id,
+      moment.evidence.eventIndices ?? [],
+    ],
+  );
+  const at = (tick: string) => (Number(tick) - startTick) / tickRate;
+  const kills = events.rows.filter((event) => !event.is_death);
+  const death = events.rows.find((event) => event.is_death);
+  // Moments found before each kill's own tag was kept only have the shared list.
+  const onlyTag = kills.length === 1 ? moment.evidence.tags?.[0] : undefined;
+  return {
+    playerName: moment.player_name,
+    momentType: moment.moment_type,
+    killCount: moment.kill_count,
+    weapon: moment.weapon,
+    mapName: moment.map_name,
+    roundNumber: moment.round_number,
+    kills: kills.map((kill) => ({
+      at: at(kill.tick),
+      weapon: kill.weapon,
+      headshot: kill.is_headshot === true,
+      tag: moment.evidence.killTags?.[String(kill.event_index)] ?? onlyTag ?? null,
+    })),
+    deathAt: death ? at(death.tick) : null,
+    language: moment.language,
+  };
 }
 
 async function updateRenderProgress(
@@ -868,11 +1017,31 @@ export async function processRenderJob(
     }
 
     await updateRenderProgress(job.id, options.workerId, "encoding", 55);
-    await runProcess(
-      config.FFMPEG_PATH,
-      encodeArguments(rawPath, outputPath, endMs - startMs),
-      { timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS, signal: options.signal },
-    );
+    const recording = await probeVideo(rawPath, endMs - startMs, options.signal);
+    let expectedMs = endMs - startMs;
+    let thumbnailAt = 1;
+    try {
+      const story = await loadClipStory(
+        job.moment_id, job.user_id, startTick, job.tick_rate,
+      );
+      const plan = await composeClip(rawPath, outputPath, story, recording, options.signal);
+      expectedMs = plan.total * 1000;
+      const lastKill = plan.kills.at(-1);
+      if (lastKill !== undefined) thumbnailAt = Math.min(plan.play, lastKill + 0.25);
+    } catch (error) {
+      if (options.signal.aborted) throw error;
+      // The recording took minutes: a plain clip is better than none.
+      console.error(JSON.stringify({
+        stage: "clip_design",
+        jobId: job.id,
+        code: error instanceof RenderError ? error.code : "clip_design_failed",
+      }));
+      await runProcess(
+        config.FFMPEG_PATH,
+        encodeArguments(rawPath, outputPath, expectedMs),
+        { timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS, signal: options.signal },
+      );
+    }
 
     await updateRenderProgress(job.id, options.workerId, "validating", 80);
     const finalInfo = await stat(outputPath);
@@ -881,7 +1050,7 @@ export async function processRenderJob(
     }
     const metadata = await probeVideo(
       outputPath,
-      endMs - startMs,
+      expectedMs,
       options.signal,
     );
     stored = await videoStorage.storeValidatedFile(
@@ -894,7 +1063,7 @@ export async function processRenderJob(
       config.FFMPEG_PATH,
       [
         "-nostdin", "-y",
-        "-ss", "1",
+        "-ss", thumbnailAt.toFixed(2),
         "-i", outputPath,
         "-frames:v", "1",
         "-q:v", "2",

@@ -12,12 +12,15 @@ import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { queueAutomaticClip } from "../src/highlights/processingWorker.js";
 import {
-  claimEmptyMatch,
   claimFailedClip,
   loadDeliveryDetails,
-  sendEmptyMatchNotice,
   sendFailedClipNotice,
 } from "../src/highlights/telegramDeliveryWorker.js";
+import {
+  claimMatchReport,
+  queueMatchReport,
+  sendMatchReport,
+} from "../src/highlights/matchReport.js";
 
 after(() => pool.end());
 
@@ -160,43 +163,63 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
          VALUES ($1, $3, $4, 'test', 40, '{}', '{}'), ($2, $3, $4, 'test', 99, '{}', '{}')`,
         [momentId, rival.rows[0].id, parseId, userId],
       );
-      assert.equal(await queueAutomaticClip(jobId), null);
+      assert.equal(await queueAutomaticClip(jobId), "pick");
       await pool.query(
         "INSERT INTO telegram_notification_preferences (user_id, clips_enabled) VALUES ($1, TRUE)",
         [userId],
       );
       await telegramBotStore.setAutoClips(userId, false);
-      assert.equal(await queueAutomaticClip(jobId), null);
+      assert.equal(await queueAutomaticClip(jobId), "pick");
       await telegramBotStore.setAutoClips(userId, true);
-      assert.equal(await queueAutomaticClip(jobId), momentId);
-      assert.equal(await queueAutomaticClip(jobId), null);
+      assert.equal(await queueAutomaticClip(jobId), "recording");
+      assert.equal(await queueAutomaticClip(jobId), "recording");
       const automatic = await pool.query(
-        "SELECT is_automatic, status FROM highlight_render_jobs WHERE user_id = $1",
+        "SELECT moment_id, is_automatic, status FROM highlight_render_jobs WHERE user_id = $1",
         [userId],
       );
-      assert.deepEqual(automatic.rows, [{ is_automatic: true, status: "queued" }]);
+      assert.deepEqual(automatic.rows, [{ moment_id: momentId, is_automatic: true, status: "queued" }]);
 
-      // A match without own moments is reported once, not left in silence.
-      await pool.query("DELETE FROM highlight_render_jobs WHERE user_id = $1", [userId]);
-      assert.equal(await claimEmptyMatch(), null);
-      await pool.query("UPDATE highlight_jobs SET status = 'completed' WHERE id = $1", [jobId]);
-      await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, enemyId]);
-      assert.equal(await queueAutomaticClip(jobId), null);
-      const empty = await claimEmptyMatch();
-      assert.equal(empty?.job_id, jobId);
-      assert.equal(empty?.chat_id, telegramId);
-      assert.equal(await claimEmptyMatch(), null);
-      assert.equal(await sendEmptyMatchNotice(empty!, "t", async () => { throw new Error("offline"); }), false);
-      const waiting = await claimEmptyMatch();
-      let emptyBody = "";
-      assert.equal(await sendEmptyMatchNotice(waiting!, "t", async (_url, init) => {
-        emptyBody = String(init?.body);
+      // Every match is reported once; an unreachable Telegram gets it later.
+      await pool.query(
+        `UPDATE faceit_demo_players SET kills = 2, deaths = 0, damage = 150, rounds_won = 1
+         WHERE parse_id = $1 AND steam_id = $2`,
+        [parseId, steamId],
+      );
+      await pool.query(
+        "UPDATE faceit_demo_players SET kills = 5, deaths = 1, damage = 100 WHERE parse_id = $1 AND steam_id = $2",
+        [parseId, enemyId],
+      );
+      assert.equal(await claimMatchReport(), null);
+      await queueMatchReport(jobId, "recording");
+      await queueMatchReport(jobId, "none");
+      const report = await claimMatchReport();
+      assert.equal(report?.chatId, telegramId);
+      assert.equal(report?.clipState, "recording");
+      assert.deepEqual(report?.match, {
+        mapName: "de_inferno", rounds: 1, roundsWon: 1, kills: 2, deaths: 0,
+        headshots: 2, damage: 150, place: 2, players: 2, killsByRound: [3],
+        best: { momentType: "double_kill", roundNumber: 1, killCount: 2 },
+      });
+      assert.equal(await claimMatchReport(), null);
+      assert.equal(await sendMatchReport(report!, "t", async () => { throw new Error("offline"); }), false);
+      await pool.query("UPDATE telegram_match_reports SET next_attempt_at = NOW() WHERE highlight_job_id = $1", [jobId]);
+      const again = await claimMatchReport();
+      let form: FormData | undefined;
+      assert.equal(await sendMatchReport(again!, "t", async (_url, init) => {
+        form = init?.body as FormData;
         return Response.json({ ok: true, result: {} });
       }), true);
-      assert.match(emptyBody, /Inferno/);
-      assert.equal(await claimEmptyMatch(), null);
+      assert.match(String(form?.get("caption")), /Inferno, 1:0[^]*Double kill, 1-raund[^]*yozilyapti/);
+      assert.ok((form?.get("photo") as File).size > 10_000);
+      await pool.query("UPDATE telegram_match_reports SET next_attempt_at = NOW() WHERE highlight_job_id = $1", [jobId]);
+      assert.equal(await claimMatchReport(), null);
+
+      await pool.query("DELETE FROM highlight_render_jobs WHERE user_id = $1", [userId]);
+      await pool.query("UPDATE user_monthly_usage SET reserved_highlights = 5 WHERE user_id = $1", [userId]);
+      assert.equal(await queueAutomaticClip(jobId), "limit");
+      await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, enemyId]);
+      assert.equal(await queueAutomaticClip(jobId), "none");
       await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, steamId]);
-      await pool.query("UPDATE highlight_jobs SET status = 'queued' WHERE id = $1", [jobId]);
     } finally {
       [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] = adapter;
     }

@@ -53,7 +53,11 @@ export type FaceitDemoMomentType =
   | "clutch_1v2"
   | "clutch_1v3"
   | "clutch_1v4"
-  | "clutch_1v5";
+  | "clutch_1v5"
+  | "noscope"
+  | "blind_kill"
+  | "wallbang"
+  | "smoke_kill";
 
 export type FaceitDemoMoment = {
   moment_id: string;

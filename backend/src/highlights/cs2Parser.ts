@@ -4,10 +4,13 @@ import { readDemoFileInfo, type DemoFileInfo } from "./demoFileInfo.js";
 import type {
   DemoParserOutput,
   DemoTeam,
+  KillTag,
   ParsedAlivePlayer,
+  ParsedAliveSnapshot,
   ParsedDemoPlayer,
   ParsedDemoRound,
   ParsedKillEvent,
+  ParsedPlayerStats,
 } from "./demoEventModel.js";
 
 export const cs2DemoParserName = "demoparser2";
@@ -21,6 +24,7 @@ const eventNames = [
   "round_start",
   "round_end",
   "player_death",
+  "player_hurt",
 ];
 
 export type ParserBindings = Pick<
@@ -98,6 +102,63 @@ function bool(value: unknown): boolean | null {
   if (value === 1) return true;
   if (value === 0) return false;
   return null;
+}
+
+const scopedWeapons = new Set(["awp", "ssg08", "scar20", "g3sg1"]);
+const thrownOrMelee = /grenade|molotov|inferno|flashbang|decoy|knife|bayonet|taser/;
+
+function killTagsOf(event: Row): KillTag[] {
+  const weapon = string(event.weapon)?.toLowerCase().replace(/^weapon_/, "");
+  if (!weapon || thrownOrMelee.test(weapon)) return [];
+  const tags: KillTag[] = [];
+  if (event.noscope === true && scopedWeapons.has(weapon)) tags.push("noscope");
+  if (event.attackerblind === true) tags.push("blind_kill");
+  if ((number(event.penetrated) ?? 0) > 0) tags.push("wallbang");
+  if (event.thrusmoke === true) tags.push("smoke_kill");
+  return tags;
+}
+
+/** Damage to enemies per player, never more than the health the enemy had left. */
+function damageByPlayer(
+  events: Array<{ event: Row; tick: number }>,
+): Map<string, number> | null {
+  const damage = new Map<string, number>();
+  const health = new Map<string, number>();
+  let known = false;
+  for (const { event } of events) {
+    if (event.event_name === "round_start") health.clear();
+    if (event.event_name !== "player_hurt" || event.is_warmup_period === true) continue;
+    const victim = steamId(event.user_steamid);
+    const left = number(event.health);
+    if (!victim || left === null) continue;
+    known = true;
+    const taken = Math.max(0, (health.get(victim) ?? 100) - left);
+    health.set(victim, left);
+    const attacker = steamId(event.attacker_steamid);
+    const attackerTeam = team(event.attacker_team_name);
+    const victimTeam = team(event.user_team_name);
+    if (!attacker || !attackerTeam || !victimTeam || attackerTeam === victimTeam) continue;
+    damage.set(attacker, (damage.get(attacker) ?? 0) + taken);
+  }
+  return known ? damage : null;
+}
+
+/** Rounds won by the player's side, or null when a side or a winner is unknown. */
+function roundsWonBy(
+  playerId: string,
+  rounds: ParsedDemoRound[],
+  snapshots: ParsedAliveSnapshot[],
+): number | null {
+  let won = 0;
+  for (const round of rounds) {
+    const side = snapshots
+      .filter((snapshot) => snapshot.roundNumber === round.roundNumber)
+      .flatMap((snapshot) => snapshot.players)
+      .find((player) => player.steamId === playerId && player.team)?.team;
+    if (!side || !round.winnerTeam) return null;
+    if (side === round.winnerTeam) won += 1;
+  }
+  return rounds.length > 0 ? won : null;
 }
 
 function toPlayers(playerRows: Row[]): ParsedDemoPlayer[] {
@@ -243,6 +304,7 @@ export function normalizeDemoParserData(
       });
     }
 
+    const tags = killTagsOf(event);
     return {
       eventIndex,
       roundNumber: item.round?.roundNumber ?? null,
@@ -257,6 +319,7 @@ export function normalizeDemoParserData(
       victimTeam: team(event.user_team_name),
       weapon: string(event.weapon),
       isHeadshot: bool(event.headshot),
+      ...(tags.length > 0 ? { tags } : {}),
     };
   });
 
@@ -309,12 +372,26 @@ export function normalizeDemoParserData(
       (snapshot): snapshot is NonNullable<typeof snapshot> => snapshot !== null,
     );
 
+  const damage = damageByPlayer(matchEvents);
+  const statsOf = (id: string): ParsedPlayerStats => ({
+    kills: kills.filter((kill) =>
+      kill.killerSteamId === id && kill.victimSteamId !== id &&
+      kill.killerTeam && kill.victimTeam && kill.killerTeam !== kill.victimTeam
+    ).length,
+    deaths: kills.filter((kill) => kill.victimSteamId === id).length,
+    damage: damage && (damage.get(id) ?? 0),
+    roundsWon: roundsWonBy(id, rounds, aliveSnapshots),
+  });
+
   return {
     mapName: string(header?.map_name),
     tickRate,
     matchStartTick,
     totalTicks,
-    players: [...players.values()],
+    players: [...players.values()].map((player) => ({
+      ...player,
+      stats: statsOf(player.steamId),
+    })),
     rounds,
     kills,
     aliveSnapshots,

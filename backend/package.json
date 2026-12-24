@@ -24,6 +24,7 @@
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^10.3.0",
     "@laihoe/demoparser2": "0.42.3",
+    "@resvg/resvg-js": "^2.6.2",
     "aws4fetch": "^1.0.20",
     "dotenv": "^17.2.3",
     "fastify": "^5.6.2",

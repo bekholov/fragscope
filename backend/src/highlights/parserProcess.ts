@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
-import type { DemoParserOutput } from "./demoEventModel.js";
+import { killTags, type DemoParserOutput } from "./demoEventModel.js";
 
 const teamSchema = z.enum(["CT", "TERRORIST"]).nullable();
 const outputSchema: z.ZodType<DemoParserOutput> = z.object({
@@ -13,6 +13,12 @@ const outputSchema: z.ZodType<DemoParserOutput> = z.object({
     steamId: z.string().regex(/^[0-9]{17}$/),
     name: z.string().nullable(),
     teamNumber: z.number().int().nullable(),
+    stats: z.object({
+      kills: z.number().int().nonnegative(),
+      deaths: z.number().int().nonnegative(),
+      damage: z.number().int().nonnegative().nullable(),
+      roundsWon: z.number().int().nonnegative().nullable(),
+    }).optional(),
   })),
   rounds: z.array(z.object({
     roundNumber: z.number().int().positive(),
@@ -34,6 +40,7 @@ const outputSchema: z.ZodType<DemoParserOutput> = z.object({
     victimTeam: teamSchema,
     weapon: z.string().nullable(),
     isHeadshot: z.boolean().nullable(),
+    tags: z.array(z.enum(killTags)).optional(),
   })),
   aliveSnapshots: z.array(z.object({
     roundNumber: z.number().int().positive(),

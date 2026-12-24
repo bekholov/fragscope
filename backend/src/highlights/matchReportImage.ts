@@ -1,0 +1,162 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { renderAsync } from "@resvg/resvg-js";
+import { mapTitle, momentColor, momentTitle, type AppLanguage } from "./momentText.js";
+
+export type MatchReport = {
+  mapName: string | null;
+  rounds: number;
+  /** Null when the demo does not tell every round's winner or side. */
+  roundsWon: number | null;
+  kills: number;
+  deaths: number;
+  headshots: number;
+  damage: number | null;
+  /** Position among the match's players by kills, then by damage. */
+  place: number;
+  players: number;
+  /** Enemy kills in each round, the first round first. */
+  killsByRound: number[];
+  best: { momentType: string; roundNumber: number; killCount: number } | null;
+};
+
+const words = {
+  uz: {
+    result: { win: "G‘alaba", loss: "Mag‘lubiyat", draw: "Durang" },
+    kd: "Kill / o‘lim", adr: "ADR", headshots: "Headshot", place: "Killar bo‘yicha o‘rin",
+    strip: "Har raunddagi killar", round: (n: number) => `${n}-raund`,
+  },
+  ru: {
+    result: { win: "Победа", loss: "Поражение", draw: "Ничья" },
+    kd: "Убийства / смерти", adr: "ADR", headshots: "В голову", place: "Место по убийствам",
+    strip: "Убийства по раундам", round: (n: number) => `раунд ${n}`,
+  },
+  en: {
+    result: { win: "Win", loss: "Loss", draw: "Draw" },
+    kd: "Kills / deaths", adr: "ADR", headshots: "Headshots", place: "Place by kills",
+    strip: "Kills in each round", round: (n: number) => `round ${n}`,
+  },
+};
+
+const asset = (path: string) =>
+  fileURLToPath(new URL(`../../assets/${path}`, import.meta.url));
+const fontFiles = [
+  asset("fonts/onest-500.ttf"),
+  asset("fonts/onest-700.ttf"),
+  asset("fonts/sofia-sans-extra-condensed-800.ttf"),
+];
+
+const width = 1280;
+const height = 720;
+const margin = 64;
+
+function escapeXml(value: string): string {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+}
+
+export function averageDamage(report: MatchReport): string {
+  return report.damage === null || report.rounds === 0
+    ? "—"
+    : String(Math.round(report.damage / report.rounds));
+}
+
+export function matchScore(report: MatchReport): string | null {
+  return report.roundsWon === null
+    ? null
+    : `${report.roundsWon}:${report.rounds - report.roundsWon}`;
+}
+
+export function matchReportSvg(
+  report: MatchReport,
+  language: AppLanguage,
+  logo: string,
+): string {
+  const t = words[language];
+  const body = (
+    x: number, y: number, size: number, fill: string, text: string,
+    more = "",
+  ) => `<text x="${x}" y="${y}" font-family="Onest" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
+  const display = (
+    x: number, y: number, size: number, fill: string, text: string,
+    more = "",
+  ) => `<text x="${x}" y="${y}" font-family="Sofia Sans Extra Condensed" font-weight="800" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
+
+  // Workshop maps can have long names.
+  const map = (mapTitle(report.mapName) ?? "CS2").toUpperCase().slice(0, 24);
+  const score = matchScore(report);
+  const lost = report.rounds - (report.roundsWon ?? 0);
+  const result = report.roundsWon === null
+    ? null
+    : report.roundsWon > lost ? "win" : report.roundsWon < lost ? "loss" : "draw";
+  const resultColor = result === "win" ? "#65d69a" : "#9aa4b8";
+  const right = width - margin;
+
+  const share = report.kills > 0
+    ? `${Math.round(report.headshots / report.kills * 100)}%`
+    : "—";
+  const stats = [
+    [`${report.kills} / ${report.deaths}`, t.kd],
+    [averageDamage(report), t.adr],
+    [share, t.headshots],
+    [`${report.place} / ${report.players}`, t.place],
+  ];
+  const statWidth = (width - margin * 2) / stats.length;
+
+  const count = Math.max(1, report.rounds);
+  const step = (width - margin * 2) / count;
+  const block = Math.min(step - 6, 40);
+  const base = 662;
+  const strip = Array.from({ length: count }, (_, index) => {
+    const round = index + 1;
+    const center = margin + step * index + step / 2;
+    const isBest = report.best?.roundNumber === round;
+    const fill = isBest && report.best
+      ? momentColor(report.best.momentType, report.best.killCount)
+      : "#5a6580";
+    const kills = Math.min(5, report.killsByRound[index] ?? 0);
+    return Array.from({ length: kills }, (_, kill) =>
+      `<rect x="${center - block / 2}" y="${base - 16 - kill * 18}" width="${block}" height="13" rx="3" fill="${fill}"/>`
+    ).join("") +
+      `<rect x="${center - block / 2}" y="${base}" width="${block}" height="3" rx="1.5" fill="${isBest ? fill : "#262c3b"}"/>` +
+      body(center, base + 27, 17, isBest ? "#eef1f7" : "#9aa4b8", String(round), 'text-anchor="middle"');
+  }).join("");
+
+  const best = report.best
+    ? `${momentTitle(report.best.momentType, language)}, ${t.round(report.best.roundNumber)}`
+    : null;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<rect width="${width}" height="${height}" fill="#0b0d13"/>
+<clipPath id="logo"><circle cx="${margin + 26}" cy="70" r="24"/></clipPath>
+<image x="${margin}" y="44" width="52" height="52" clip-path="url(#logo)" href="${logo}"/>
+${body(margin + 68, 80, 26, "#eef1f7", "FRAGSCOPE", 'font-weight="700"')}
+${display(margin - 4, 262, Math.min(190, Math.floor(1900 / map.length)), "#eef1f7", map)}
+${score ? display(right + 2, 262, 190, resultColor, score, 'text-anchor="end"') : ""}
+${result ? body(right, 80, 26, resultColor, t.result[result], 'text-anchor="end" font-weight="700"') : ""}
+<rect x="${margin}" y="306" width="${width - margin * 2}" height="2" fill="#262c3b"/>
+${stats.map(([value, label], index) =>
+    display(margin + statWidth * index, 400, 92, "#eef1f7", value) +
+    body(margin + statWidth * index, 436, 21, "#9aa4b8", label, 'font-weight="500"')
+  ).join("\n")}
+<rect x="${margin}" y="472" width="${width - margin * 2}" height="2" fill="#262c3b"/>
+${body(margin, 522, 21, "#9aa4b8", t.strip, 'font-weight="500"')}
+${best && report.best
+    ? body(right, 522, 21, "#eef1f7", best, 'text-anchor="end" font-weight="700"')
+    : ""}
+${strip}
+</svg>`;
+}
+
+let logoData: Promise<string> | undefined;
+
+export async function renderMatchReport(
+  report: MatchReport,
+  language: AppLanguage,
+): Promise<Buffer> {
+  logoData ??= readFile(asset("bot/avatar.jpg"), "base64")
+    .then((data) => `data:image/jpeg;base64,${data}`);
+  const image = await renderAsync(matchReportSvg(report, language, await logoData), {
+    font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Onest" },
+  });
+  return image.asPng();
+}

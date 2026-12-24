@@ -291,3 +291,25 @@ test("a player without a real moment gets their best round", () => {
   const real = detectDemoMoments(twoRounds([at(1, 0, 0), at(2, 1, 2), at(3, 0, 70, 2), at(4, 1, 80, 2)]));
   assert.deepEqual(real.map((moment) => moment.evidence.slow), [undefined]);
 });
+
+test("an unusual kill that no other moment shows becomes one", () => {
+  const at = (index: number, seconds: number, values: Partial<ParsedKillEvent> = {}) =>
+    kill(index, index, { tick: 1000 + seconds * 64, timestampMs: seconds * 1000, ...values });
+  const types = (kills: ParsedKillEvent[]) =>
+    detectDemoMoments(demo(kills)).map((moment) => [moment.momentType, moment.killCount]);
+
+  assert.deepEqual(types([at(0, 0, { tags: ["wallbang"] })]), [["wallbang", 1]]);
+  // One kill through smoke is ordinary; with another kill it is worth a clip.
+  assert.deepEqual(types([at(0, 0, { tags: ["smoke_kill"] })]), []);
+  assert.deepEqual(types([at(0, 0, { tags: ["smoke_kill"] }), at(1, 15)]), [["smoke_kill", 2]]);
+  // The rarest kill names the moment.
+  assert.deepEqual(
+    types([at(0, 0, { tags: ["smoke_kill"] }), at(1, 15, { tags: ["noscope", "wallbang"] })]),
+    [["noscope", 2]],
+  );
+  // A real double kill already shows it and only carries the tag.
+  const [double, ...rest] = detectDemoMoments(demo([at(0, 0), at(1, 2, { tags: ["wallbang"] })]));
+  assert.equal(rest.length, 0);
+  assert.equal(double.momentType, "double_kill");
+  assert.deepEqual(double.evidence.tags, ["wallbang"]);
+});

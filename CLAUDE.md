@@ -24,15 +24,19 @@ Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiya
 
 Bizda yetishmaydi:
 - Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), 2026-12-24 da haqiqiy Steam kodlari bilan lokal ishladi: Steam kodlarni qabul qildi, kiritilgan matchning demosi yuklandi va momentlari chiqdi. O'sha kuni keyingi (yangi) match ham o'zi topildi: Steam yangi kodni berdi, demo (171 MB, Ancient, 20 raund) taxminan 1 daqiqada yuklandi va tahlil qilindi. Production'da ishlamaydi.
-- Matchdan keyin eng yaxshi momentni avtomatik klip qilish yozildi (`queueAutomaticClip`), 2026-12-24 da haqiqiy matchda ishladi: klip o'zi navbatga tushdi, yozildi va Telegramga ketdi (qayta tahlildan taxminan 2 daqiqa). Moment chiqmagan o'yinchiga `eventDetection.ts` dagi `bestRound` bitta raund beradi: 30 soniya ichida kamida 2 kill, turi oddiy double/triple/quad kill, `evidence.slow` belgisi va pastroq ball bilan. U ham bo'lmasa, `highlight_jobs.error_code = 'no_own_moments'` qo'yiladi va `telegram-worker` bir marta "moment topilmadi" deb yozadi (avtomatik klip yoqilganlarga). Bu xabar faqat testda sinalgan.
-- Vertikal video formati, ADR, KAST, reyting va noscope aniqlash yo'q.
+- Matchdan keyin eng yaxshi momentni avtomatik klip qilish yozildi (`queueAutomaticClip`), 2026-12-24 da haqiqiy matchda ishladi: klip o'zi navbatga tushdi, yozildi va Telegramga ketdi (qayta tahlildan taxminan 2 daqiqa). Moment chiqmagan o'yinchiga `eventDetection.ts` dagi `bestRound` bitta raund beradi: 30 soniya ichida kamida 2 kill, turi oddiy double/triple/quad kill, `evidence.slow` belgisi va pastroq ball bilan.
+- Match hisoboti (2026-12-24, migration 021, `matchReport.ts`, `matchReportImage.ts`): tahlildan keyin bot bitta rasm yuboradi (karta, hisob, K/D, ADR, headshot, killar bo'yicha o'rin, raundlardagi killar) va ostida klip holati: yozilyapti, oylik limit tugadi, o'zingiz tanlang, moment yo'q. Klip yuborish yoqilganlarga boradi, har match bir marta, navbati `telegram_match_reports`. Rasm `@resvg/resvg-js` va `backend/assets/fonts` bilan chiziladi. Hisobot tugmalari `new:` bilan boshlanadi, shunda hisobot o'rnida qoladi.
+- Klip dizayni (2026-12-24, `clipDesign.ts`, `composeClip`): ism kartasi, kill yozuvlari va hisoblagichi, killar orasidagi va boshidagi kutishni kesish, oxirida logo. Matn Telegram botdagi tilda (bo'lmasa uz), rang moment darajasidan. Clutch kesilmaydi, klip o'yinchining o'limidan oldin tugaydi. Kill belgisi `evidence.killTags` da, eski momentda faqat umumiy `tags` bor. Dizayn chiqmasa, oddiy klip beriladi va jurnalga `clip_design` yoziladi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 11,9 soniyalik klip 187 soniyada, 25 MB. Foydalanuvchining haqiqiy klipi ham shu dizayn bilan yozildi va Telegramga yuborildi (Bot API qabul qildi).
+- Maxsus killar: noscope, ko'r holatda, devor orqali, tutun orqali (`killTagsOf` parserda, `specialMoment` aniqlashda). Boshqa momentda ko'rinmagan bo'lsa, alohida moment bo'ladi; tutun orqali yakka kill hisoblanmaydi. Haqiqiy demoda devor va tutun orqali killar topildi, noscope va ko'r holatdagisi faqat testda.
+- Match qayta tahlil qilinsa (`faceit_demo_parses` o'chirilsa), uning kliplari ham bazadan o'chadi. Eski matchga yangi ma'lumotni qo'shib yozing.
+- Vertikal video formati, KAST, reyting va klipga filtr yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
 - Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
 
 Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-demo-manager.com/docs/cli
 - `csdm video <demo> <start-tick> <end-tick> --focus-player <steamID64>`: sinaldi, 720p60 MP4 berdi. Avval `csdm analyze` kerak.
 - Adapter `cs-demo-manager.exe` ni `ELECTRON_RUN_AS_NODE=1` va `resources/app.asar/cli.js` bilan chaqiradi: `csdm.cmd` shell'siz ishga tushmaydi.
-- `--recording-system CS` bilan HLAE kerak emas. `--no-show-x-ray` qo'shish kerak. csdm video navbati pauzada bo'lsa, buyruq kutib qoladi.
+- `--recording-system CS` bilan HLAE kerak emas. csdm video navbati pauzada bo'lsa, buyruq kutib qoladi.
 - csdm videoni `--output` ichida o'zi yaratgan UUID papkaga `sequence-1-tick-...mp4` nomi bilan qo'yadi, `--output-file-name` ta'sir qilmadi.
 - `csdm dl-valve` xato bo'lsa ham 0 kodini qaytaradi, natijani JSON va fayl bo'yicha tekshiring. 251 MB demo 32 soniyada yuklandi.
 - `csdm dl-valve <share-code>`: sinaldi, demoni yuklaydi va arxivdan ochadi. Steam ochiq bo'lishi kerak. Rasmiy Valve API'si emas, serverda alohida Steam akkaunt bilan sinash kerak.
@@ -54,7 +58,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-020. 015-020 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-021. 015-021 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -77,9 +81,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 183 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 199 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
-| Migration 001-020, bo'sh bazada | o'tdi |
+| Migration 001-021, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -92,7 +96,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
    https://docs.faceit.com/getting-started/Guides/download-api
 3. **Siqilgan demo rad etiladi.** FACEIT hujjatidagi misol `.dem.gz`. `storage.ts` faqat `PBDEMS2` bilan boshlanadigan faylni qabul qiladi, arxiv ochish kodi yo'q.
 4. **Hal qilindi: migration checksum.** Production bazasi bo'sh edi, 001-014 yangi `migrate` bilan qo'llandi.
-5. **Bajarildi: capture adapter** (`backend/adapters/csdm-capture.mjs`). `CS2_CAPTURE_ADAPTER` ga shu fayl yo'li, `CS2_CAPTURE_ADAPTER_VERSION` ga masalan `csdm-3.21.1` beriladi. 15 soniyalik klip 111 soniyada tayyor bo'ldi (720p60, 18 MB). CS2 ochiq bo'lsa, `capture_game_already_running` xatosini beradi. Yozish to'xtatilsa CS2 yopiladi, lekin csdm navbati pauzasiz qolishi mumkin.
+5. **Bajarildi: capture adapter** (`backend/adapters/csdm-capture.mjs`). `CS2_CAPTURE_ADAPTER` ga shu fayl yo'li, `CS2_CAPTURE_ADAPTER_VERSION` ga masalan `csdm-3.21.1` beriladi. 15 soniyalik klip 111 soniyada tayyor bo'ldi (720p60, 18 MB). 2026-12-24 dan 1080p60 yozadi, to'liq o'yin paneli (`--no-show-only-death-notices`), `--true-view` va devor ortidagi o'yinchilar konturi (`--show-x-ray`) bilan: 23 soniyalik sinov 2,5 daqiqada yozildi. Taxminan 48 soniyadan uzun klip 720p ga tushiriladi. Panel tili CS2 o'rnatilgan kompyuter tiliga bog'liq. CS2 ochiq bo'lsa, `capture_game_already_running` xatosini beradi. Yozish to'xtatilsa CS2 yopiladi, lekin csdm navbati pauzasiz qolishi mumkin.
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.

@@ -1,7 +1,9 @@
+import { killTags } from "./demoEventModel.js";
 import type {
   DemoTeam,
   DetectedMoment,
   DetectedMomentType,
+  KillTag,
   ParsedDemo,
   ParsedKillEvent,
 } from "./demoEventModel.js";
@@ -26,6 +28,24 @@ function canonicalWeapon(weapon: string | null): "awp" | "ak47" | null {
   if (normalized === "awp" || normalized === "weaponawp") return "awp";
   if (normalized === "ak47" || normalized === "weaponak47") return "ak47";
   return null;
+}
+
+function tagsOf(kills: ParsedKillEvent[]): KillTag[] {
+  return killTags.filter((tag) => kills.some((kill) => kill.tags?.includes(tag)));
+}
+
+function tagEvidence(
+  kills: ParsedKillEvent[],
+): Pick<DetectedMoment["evidence"], "tags" | "killTags"> {
+  const tags = tagsOf(kills);
+  if (tags.length === 0) return {};
+  return {
+    tags,
+    killTags: Object.fromEntries(kills.flatMap((kill) => {
+      const tag = tagsOf([kill])[0];
+      return tag ? [[String(kill.eventIndex), tag]] : [];
+    })),
+  };
 }
 
 function makeMoment(
@@ -54,6 +74,7 @@ function makeMoment(
       roundWinner: null,
       knownHeadshots: kills.filter((kill) => kill.isHeadshot !== null).length,
       unknownHeadshots: kills.filter((kill) => kill.isHeadshot === null).length,
+      ...tagEvidence(kills),
     },
   };
 }
@@ -85,21 +106,50 @@ function compareRounds(left: ParsedKillEvent[], right: ParsedKillEvent[]): numbe
     right[0].tick - left[0].tick;
 }
 
+/** Every run of kills in one round that fits a single clip, one kill included. */
+function clipWindows(kills: ParsedKillEvent[]): ParsedKillEvent[][] {
+  if (kills.some((kill) => kill.timestampMs === null)) return [];
+  let start = 0;
+  return kills.map((kill, end) => {
+    while (kill.timestampMs! - kills[start].timestampMs! > bestRoundWindowMs) start += 1;
+    return kills.slice(start, end + 1);
+  });
+}
+
+/**
+ * The round's unusual kill that no other moment shows, with the kills around
+ * it. A lone kill through smoke is too common to count.
+ */
+function specialMoment(
+  kills: ParsedKillEvent[],
+  shown: Set<number>,
+): DetectedMoment | null {
+  const best = clipWindows(kills)
+    .filter((window) =>
+      window.some((kill) => kill.tags?.length && !shown.has(kill.eventIndex)) &&
+      (window.length > 1 || tagsOf(window)[0] !== "smoke_kill"))
+    .sort(compareRounds)[0];
+  if (!best) return null;
+  const moment = makeMoment(
+    tagsOf(best)[0],
+    best[0].roundNumber!,
+    best[0].killerSteamId!,
+    best,
+  );
+  return best.length > 1
+    ? { ...moment, evidence: { ...moment.evidence, slow: true } }
+    : moment;
+}
+
 /**
  * A player whose match held no real moment still gets their best round, if it
  * has two kills close enough to fit one clip.
  */
 function bestRound(rounds: ParsedKillEvent[][]): DetectedMoment | null {
-  const candidates: ParsedKillEvent[][] = [];
-  for (const kills of rounds) {
-    if (kills.some((kill) => kill.timestampMs === null)) continue;
-    let start = 0;
-    for (let end = 0; end < kills.length; end += 1) {
-      while (kills[end].timestampMs! - kills[start].timestampMs! > bestRoundWindowMs) start += 1;
-      if (end > start) candidates.push(kills.slice(start, end + 1));
-    }
-  }
-  const best = candidates.sort(compareRounds)[0];
+  const best = rounds
+    .flatMap(clipWindows)
+    .filter((window) => window.length > 1)
+    .sort(compareRounds)[0];
   if (!best) return null;
   const type = best.length === 2 ? "double_kill" : best.length === 3 ? "triple_kill" : "quad_kill";
   const moment = makeMoment(type, best[0].roundNumber!, best[0].killerSteamId!, best);
@@ -282,6 +332,7 @@ export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
         roundWinner: round.winnerTeam,
         knownHeadshots: playerKills.filter((kill) => kill.isHeadshot !== null).length,
         unknownHeadshots: playerKills.filter((kill) => kill.isHeadshot === null).length,
+        ...tagEvidence(playerKills),
       },
     };
     const existing = clutchByRound.get(snapshot.roundNumber);
@@ -294,8 +345,29 @@ export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
   }
   for (const moment of clutchByRound.values()) add(moment);
 
+  const shownByPlayer = new Map<string, Set<number>>();
+  for (const moment of detections.values()) {
+    const shown = shownByPlayer.get(moment.playerSteamId) ?? new Set();
+    for (const eventIndex of moment.evidence.eventIndices) shown.add(eventIndex);
+    shownByPlayer.set(moment.playerSteamId, shown);
+  }
+  for (const unsortedKills of killsByPlayerAndRound.values()) {
+    const kills = [...unsortedKills].sort(
+      (left, right) => left.tick - right.tick || left.eventIndex - right.eventIndex,
+    );
+    const moment = specialMoment(
+      kills,
+      shownByPlayer.get(kills[0].killerSteamId!) ?? new Set(),
+    );
+    if (moment) add(moment);
+  }
+
+  // One lone kill is no reason to skip a round with more of them. A clutch
+  // counts whatever its kills.
   const playersWithMoments = new Set(
-    [...detections.values()].map((moment) => moment.playerSteamId),
+    [...detections.values()]
+      .filter((moment) => moment.killCount !== 1 || moment.evidence.opponentsRemaining !== null)
+      .map((moment) => moment.playerSteamId),
   );
   const roundsByPlayer = new Map<string, ParsedKillEvent[][]>();
   for (const kills of killsByPlayerAndRound.values()) {

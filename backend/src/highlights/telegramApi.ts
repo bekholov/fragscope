@@ -9,8 +9,10 @@ type TelegramApiResponse<T> = {
   parameters?: { retry_after?: unknown };
 };
 
-// Form field name and the local file uploaded in it.
-export type TelegramUpload = { field: string; path: string; type: string };
+// Form field name and the local file, or the bytes, uploaded in it.
+export type TelegramUpload =
+  & { field: string; type: string }
+  & ({ path: string } | { data: Uint8Array; name: string });
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -57,6 +59,12 @@ export class TelegramBotApiError extends Error {
   }
 }
 
+// Trying again would not help, for example when the person blocked the bot.
+export function refusedByTelegram(error: unknown): boolean {
+  return error instanceof TelegramBotApiError &&
+    error.httpStatus >= 400 && error.httpStatus < 500 && error.httpStatus !== 429;
+}
+
 export async function telegramApiRequest<T>(
   token: string,
   method: TelegramApiMethod,
@@ -73,8 +81,11 @@ export async function telegramApiRequest<T>(
     }
     body.set(
       upload.field,
-      new Blob([new Uint8Array(await readFile(upload.path))], { type: upload.type }),
-      basename(upload.path),
+      new Blob(
+        [new Uint8Array("path" in upload ? await readFile(upload.path) : upload.data)],
+        { type: upload.type },
+      ),
+      "path" in upload ? basename(upload.path) : upload.name,
     );
   }
   let response: Response;

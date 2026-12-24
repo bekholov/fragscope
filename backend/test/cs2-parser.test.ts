@@ -68,6 +68,7 @@ function parserFixture(): ParserBindings {
         "round_start",
         "round_end",
         "player_death",
+        "player_hurt",
       ]);
       assert.deepEqual(playerProps, ["team_name"]);
       assert.deepEqual(otherProps, ["total_rounds_played", "is_warmup_period"]);
@@ -240,3 +241,32 @@ test(
     }
   },
 );
+
+test("counts totals per player and marks unusual kills", () => {
+  const ct = { attacker_steamid: steamIds[0], attacker_team_name: "CT" };
+  const victim = { user_steamid: steamIds[5], user_team_name: "TERRORIST" };
+  const hurt = (tick: number, health: number, values = {}) =>
+    ({ event_name: "player_hurt", tick, health, ...ct, ...victim, ...values });
+  const output = parseCs2DemoFile("fixture.dem", {
+    ...parserFixture(),
+    parseEvents: () => [
+      { event_name: "begin_new_match", tick: 100 },
+      { event_name: "round_start", tick: 100 },
+      hurt(110, 60),
+      // Team damage is not counted, but the enemy has less health left.
+      hurt(115, 50, { attacker_steamid: steamIds[6], attacker_team_name: "TERRORIST" }),
+      hurt(120, 0),
+      { event_name: "player_death", tick: 120, ...ct, ...victim, weapon: "awp",
+        noscope: true, penetrated: 1, thrusmoke: false, attackerblind: false },
+      { event_name: "player_death", tick: 130, ...ct, user_steamid: steamIds[1],
+        user_team_name: "CT", weapon: "hegrenade", thrusmoke: true },
+      { event_name: "round_end", tick: 200, winner: "CT" },
+    ],
+    parseTicks: () => [{ tick: 120, steamid: steamIds[0], team_name: "CT", is_alive: true }],
+  }, fileInfo);
+  const stats = (id: string) => output.players.find((player) => player.steamId === id)?.stats;
+  assert.deepEqual(stats(steamIds[0]), { kills: 1, deaths: 0, damage: 90, roundsWon: 1 });
+  assert.equal(stats(steamIds[5])?.deaths, 1);
+  assert.equal(stats(steamIds[5])?.roundsWon, null);
+  assert.deepEqual(output.kills.map((kill) => kill.tags), [["noscope", "wallbang"], undefined]);
+});

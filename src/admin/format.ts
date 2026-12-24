@@ -32,6 +32,10 @@ const momentNames: Record<string, string> = {
   awp_multi_kill: "AWP multi-kill",
   ak47_multi_kill: "AK-47 multi-kill",
   headshot_streak: "Headshot seriyasi",
+  noscope: "Noscope",
+  blind_kill: "Ko‘r holatda kill",
+  wallbang: "Devor orqali kill",
+  smoke_kill: "Tutun orqali kill",
 };
 
 export function momentName(type: string): string {

@@ -17,4 +17,8 @@ export const momentTitleKey: Record<
   clutch_1v3: "momentClutch1v3",
   clutch_1v4: "momentClutch1v4",
   clutch_1v5: "momentClutch1v5",
+  noscope: "momentNoscope",
+  blind_kill: "momentBlindKill",
+  wallbang: "momentWallbang",
+  smoke_kill: "momentSmokeKill",
 };

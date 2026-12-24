@@ -19,6 +19,13 @@ test("only long clips get a lower bitrate ceiling", () => {
   assert.ok(long > 5_000 && (long + 128) * 1000 / 8 * 63 < 49_000_000);
 });
 
+test("only long clips are scaled down", () => {
+  const scaled = (durationMs: number) =>
+    encodeArguments("in.mp4", "out.mp4", durationMs, 49_000_000).includes("-vf");
+  assert.equal(scaled(23_000), false);
+  assert.equal(scaled(62_000), true);
+});
+
 const noFfmpeg = spawnSync(config.FFMPEG_PATH, ["-version"]).status !== 0;
 
 test("ffmpeg keeps a clip that is hard to compress under the limit", {

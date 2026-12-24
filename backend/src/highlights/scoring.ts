@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DetectedMoment, DetectedMomentType } from "./demoEventModel.js";
+import type { DetectedMoment, DetectedMomentType, KillTag } from "./demoEventModel.js";
 
 export const defaultScoringWeights = {
   killCount: 20,
@@ -9,6 +9,7 @@ export const defaultScoringWeights = {
   ace: 15,
   consecutive: 10,
   evidenceCompleteness: 10,
+  special: 15,
 };
 
 const weightsSchema = z.object({
@@ -19,6 +20,7 @@ const weightsSchema = z.object({
   ace: z.number().finite().min(0).max(10_000),
   consecutive: z.number().finite().min(0).max(10_000),
   evidenceCompleteness: z.number().finite().gt(0).max(10_000),
+  special: z.number().finite().min(0).max(10_000).default(defaultScoringWeights.special),
 }).strict().refine((value) => value.killCount > 0);
 
 export type ScoringWeights = z.infer<typeof weightsSchema>;
@@ -39,6 +41,13 @@ const clutchOpponentCount: Partial<Record<DetectedMomentType, number>> = {
   clutch_1v3: 3,
   clutch_1v4: 4,
   clutch_1v5: 5,
+};
+
+const tagValue: Record<KillTag, number> = {
+  noscope: 1,
+  blind_kill: 1,
+  wallbang: 0.9,
+  smoke_kill: 0.6,
 };
 
 export function parseScoringWeights(value: string | undefined): ScoringWeights {
@@ -90,6 +99,7 @@ export function scoreMoment(
   };
 
   add("killCount", moment.killCount / 5, moment.killCount > 0);
+  const tags = moment.evidence.tags ?? [];
   const opponents = clutchOpponentCount[moment.momentType];
   add("clutchDifficulty", (opponents ?? 0) / 5, opponents !== undefined);
   add(
@@ -101,9 +111,10 @@ export function scoreMoment(
   add("ace", 1, moment.momentType === "ace");
   add(
     "consecutive",
-    moment.evidence.slow ? 0 : 1,
-    moment.evidence.eventIndices.length > 1,
+    moment.evidence.slow || moment.killCount === 1 ? 0 : 1,
+    moment.evidence.eventIndices.length > 1 || tags.length > 0,
   );
+  add("special", Math.max(0, ...tags.map((tag) => tagValue[tag])), tags.length > 0);
   add("evidenceCompleteness", evidenceCompleteness(moment));
 
   const totalWeight = Object.values(values).reduce(

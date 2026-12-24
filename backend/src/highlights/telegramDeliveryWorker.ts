@@ -3,15 +3,16 @@ import { pool } from "../db/pool.js";
 import { config } from "../config.js";
 import { R2Error } from "../storage/r2.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
-import { escapeTelegramHtml, mapTitle, type AppLanguage } from "./momentText.js";
-import { logWorkerError, telegramApiRequest, TelegramBotApiError } from "./telegramApi.js";
+import { botCopy } from "./telegramBotCopy.js";
+import { claimMatchReport, sendMatchReport } from "./matchReport.js";
+import type { AppLanguage } from "./momentText.js";
+import { logWorkerError, refusedByTelegram, telegramApiRequest } from "./telegramApi.js";
 import {
   clipCaption,
   clipFailureScreen,
   clipKeyboard,
   telegramSiteUrl,
 } from "./telegramBot.js";
-import { botCopy } from "./telegramBotCopy.js";
 import {
   sendTelegramVideo,
   TelegramDeliveryError,
@@ -235,12 +236,6 @@ export async function claimFailedClip(): Promise<FailedClip | null> {
   return result.rows[0] ?? null;
 }
 
-// Trying again would not help, for example when the person blocked the bot.
-function refusedByTelegram(error: unknown): boolean {
-  return error instanceof TelegramBotApiError &&
-    error.httpStatus >= 400 && error.httpStatus < 500 && error.httpStatus !== 429;
-}
-
 // Returns false when Telegram could not be reached and the notice should wait.
 export async function sendFailedClipNotice(
   clip: FailedClip,
@@ -263,78 +258,6 @@ export async function sendFailedClipNotice(
       `UPDATE highlight_render_jobs SET failure_notified_at = NULL
        WHERE id = $1 AND status IN ('failed', 'blocked')`,
       [clip.render_id],
-    );
-    return false;
-  }
-}
-
-type EmptyMatch = {
-  job_id: string;
-  chat_id: string;
-  language: AppLanguage;
-  map_name: string | null;
-};
-
-// Takes one match in which the person had no moment (processingWorker.ts marks
-// it), for people who expect a clip after every match.
-export async function claimEmptyMatch(): Promise<EmptyMatch | null> {
-  const result = await pool.query<EmptyMatch>(
-    `WITH candidate AS (
-       SELECT job.id, account.provider_user_id AS chat_id
-       FROM highlight_jobs job
-       JOIN telegram_notification_preferences preference
-         ON preference.user_id = job.user_id
-        AND preference.clips_enabled AND preference.auto_clips_enabled
-       JOIN provider_accounts account
-         ON account.user_id = job.user_id
-        AND account.provider = 'telegram'
-        AND account.verified_at IS NOT NULL
-       WHERE job.status IN ('completed', 'blocked')
-         AND job.error_code = 'no_own_moments'
-         AND job.updated_at > NOW() - INTERVAL '1 day'
-       ORDER BY job.updated_at
-       FOR UPDATE OF job SKIP LOCKED
-       LIMIT 1
-     )
-     UPDATE highlight_jobs job
-     SET error_code = CASE WHEN job.status = 'blocked' THEN 'no_highlights_detected' END
-     FROM candidate, faceit_demo_parses parsed
-     WHERE job.id = candidate.id AND parsed.highlight_job_id = job.id
-     RETURNING job.id AS job_id, candidate.chat_id, parsed.map_name,
-       COALESCE((SELECT bot_user.language FROM telegram_bot_users bot_user
-         WHERE bot_user.telegram_user_id = candidate.chat_id), 'uz') AS language`,
-  );
-  return result.rows[0] ?? null;
-}
-
-// Returns false when Telegram could not be reached and the notice should wait.
-export async function sendEmptyMatchNotice(
-  match: EmptyMatch,
-  token: string,
-  fetcher: typeof fetch = fetch,
-): Promise<boolean> {
-  const t = botCopy[match.language];
-  const map = mapTitle(match.map_name);
-  try {
-    await telegramApiRequest(token, "sendMessage", {
-      chat_id: match.chat_id,
-      text: t.noMoments(map && escapeTelegramHtml(map)),
-      parse_mode: "HTML",
-      reply_markup: {
-        inline_keyboard: [[
-          { text: t.buttonMoments, callback_data: "moments" },
-          { text: t.buttonMenu, callback_data: "home" },
-        ]],
-      },
-    }, fetcher, AbortSignal.timeout(15_000));
-    return true;
-  } catch (error) {
-    logWorkerError("telegram_empty_match_notice", error, token);
-    if (refusedByTelegram(error)) return true;
-    await pool.query(
-      `UPDATE highlight_jobs SET error_code = 'no_own_moments'
-       WHERE id = $1 AND status IN ('completed', 'blocked')`,
-      [match.job_id],
     );
     return false;
   }
@@ -453,8 +376,8 @@ export async function runTelegramDeliveryWorker(options: {
     if (!job) {
       const failedClip = await claimFailedClip();
       if (failedClip && await sendFailedClipNotice(failedClip, config.TELEGRAM_BOT_TOKEN)) continue;
-      const emptyMatch = await claimEmptyMatch();
-      if (emptyMatch && await sendEmptyMatchNotice(emptyMatch, config.TELEGRAM_BOT_TOKEN)) continue;
+      const report = await claimMatchReport();
+      if (report && await sendMatchReport(report, config.TELEGRAM_BOT_TOKEN)) continue;
       await new Promise((resolve) => setTimeout(resolve, options.pollMs));
       continue;
     }
