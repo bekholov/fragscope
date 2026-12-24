@@ -11,6 +11,7 @@ import {
 import { TelegramBotApiError, type TelegramUpload } from "../src/highlights/telegramApi.js";
 import {
   clipCaption,
+  clipKeyboard,
   clipFailureScreen,
   handleTelegramUpdate,
   telegramSiteUrl,
@@ -126,6 +127,7 @@ function bot(options: {
       return clips.find((item) => item.videoId === id) ?? null;
     },
     queueClip: async (...args) => { events.push(["queue", ...args]); return true; },
+    deleteClip: async (...args) => { events.push(["delete", ...args]); return true; },
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
     setAutoClips: async (...args) => { events.push(["auto", ...args]); },
   };
@@ -444,6 +446,20 @@ test("a stopped broadcast continues after the last person it reached", async () 
   assert.equal(saved!.sent, 3);
 });
 
+test("a clip is deleted only after the second tap", async () => {
+  const chat = bot();
+  await chat.press(`drop:${clip.videoId}`, "video");
+  assert.deepEqual(chat.events.filter(([name]) => name === "delete"), []);
+  assert.deepEqual(actions(chat.last("sendMessage")), [`dropyes:${clip.videoId}`, "clips"]);
+  await chat.press(`dropyes:${clip.videoId}`);
+  assert.deepEqual(chat.events.filter(([name]) => name === "delete"), [
+    ["delete", "user-1", clip.videoId],
+  ]);
+  assert.ok(`dropyes:${clip.videoId}`.length <= 64);
+  assert.ok(clipKeyboard("uz", null, clip.videoId).inline_keyboard.flat()
+    .some((button) => "callback_data" in button && button.callback_data === `drop:${clip.videoId}`));
+});
+
 test("a failed clip names the reason and offers a retry only when it can help", async () => {
   const failed = { ...moment, errorCode: "capture_recording_failed" };
   const screen = clipFailureScreen(failed, "uz");
@@ -460,7 +476,8 @@ test("a failed clip names the reason and offers a retry only when it can help", 
   }] });
   await full.press(`moment:${moment.momentId}`);
   assert.match(full.last("editMessageText")?.text ?? "", /joy to‘lgan/);
-  assert.ok(!actions(full.last("editMessageText")).includes(`make:${moment.momentId}`));
+  // Deleting a clip frees the space, so trying again can help.
+  assert.ok(actions(full.last("editMessageText")).includes(`make:${moment.momentId}`));
 });
 
 test("texts fit Telegram's limits in every language", () => {

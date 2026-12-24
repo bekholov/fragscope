@@ -69,6 +69,8 @@ export const miniApi = {
     request<{ status: string }>(`/moments/${momentId}/clip`, { method: "POST" }),
   sendClip: (clipId: string) =>
     request<{ status: "sent" | "queued" }>(`/clips/${clipId}/send`, { method: "POST" }),
+  deleteClip: (clipId: string) =>
+    request<{ status: string }>(`/clips/${clipId}/delete`, { method: "POST" }),
   save: (settings: Partial<Settings>) =>
     request<{ status: string }>("/settings", { method: "POST", body: settings }),
 };

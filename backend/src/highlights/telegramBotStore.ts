@@ -2,6 +2,7 @@ import { pool } from "../db/pool.js";
 import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import type { AppLanguage } from "./momentText.js";
 import { createUserClipJob, retryUserRenderJob } from "./renderRoutes.js";
+import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
 import { consumeTelegramLinkCode, type TelegramLinkResult } from "./telegramLinking.js";
 import { setTelegramClipNotifications } from "./telegramNotifications.js";
@@ -57,6 +58,7 @@ export type TelegramBotStore = {
   clips(userId: string, limit: number, offset: number): Promise<BotClip[]>;
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string): Promise<boolean>;
+  deleteClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
   setAutoClips(userId: string, enabled: boolean): Promise<void>;
 };
@@ -275,6 +277,8 @@ export const telegramBotStore: TelegramBotStore = {
     );
     return (result.rowCount ?? 0) > 0;
   },
+
+  deleteClip: (userId, videoId) => deleteUserHighlightVideo(userId, videoId),
 
   async setNotifications(userId, enabled) {
     await setTelegramClipNotifications(userId, enabled);

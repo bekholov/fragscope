@@ -71,11 +71,11 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test | 53/53 o'tdi |
+| Frontend test | 54/54 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 171 o'tdi, 15 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 175 o'tdi, 15 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
 | Migration 001-020, bo'sh bazada | o'tdi |
 
@@ -94,13 +94,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
-9. **Tuzatildi: bepul tarif.** Migration 016 `free` rejasini qo'shadi: oyiga 5 klip, 2 GB, bir vaqtda 1 render. U kirishda o'zi biriktiriladi (`identity.ts`), boshqa rejani almashtirmaydi. Pullik rejalar, ularni biriktirish vositasi va to'lov tizimi yo'q. Videoni o'chirish funksiyasi ham yo'q, 2 GB to'lsa yangi klip saqlanmaydi. Pullik obuna tugaganda uning `status` i `expired` qilinishi kerak, aks holda bepul reja qaytmaydi.
+9. **Tuzatildi: bepul tarif.** Migration 016 `free` rejasini qo'shadi: oyiga 5 klip, 2 GB, bir vaqtda 1 render. U kirishda o'zi biriktiriladi (`identity.ts`), boshqa rejani almashtirmaydi. Pullik rejalar, ularni biriktirish vositasi va to'lov tizimi yo'q. 2 GB to'lsa yangi klip saqlanmaydi, joyni klip o'chirib bo'shatish mumkin. Pullik obuna tugaganda uning `status` i `expired` qilinishi kerak, aks holda bepul reja qaytmaydi.
 10. Media faqat lokal diskda saqlanadi.
 11. **Hal qilindi:** frontend va backend birga chiqarildi.
 
 12. **Tuzatildi va production'da: Steam login brauzerga bog'landi.** `/start` `fragscope_steam_state` cookie'sini qo'yadi, callback uni `state` bilan solishtiradi. `STEAM_RETURN_URL` Vercel domenida qolishi shart. `SESSION_SECRET` da katta-kichik harf, raqam va belgi bo'lishi kerak.
 13. **Tuzatildi: render navbati.** Ishi bajarilmaydigan foydalanuvchi endi boshqalarni to'xtatmaydi. Demosi eskirgan ish `blocked` / `demo_expired` bo'ladi va band qilingan kvota qaytariladi.
-14. **So'rov limiti umumiy bo'lishi mumkin.** `TRUST_PROXY=false` bo'lsa, proxy ortidagi hamma foydalanuvchi bir IP bilan ko'rinadi.
+14. **Qisman tuzatildi: so'rov limiti** (`requestLimits.ts`). Kirgan odam (sessiya, Telegram imzosi yoki klip kaliti) alohida sanaladi: daqiqasiga 200. Kirmaganlar IP bo'yicha: 600, proxy ortida bu limit hali ham umumiy bo'lishi mumkin. Tekshirilmagan cookie yoki sarlavhani kalit qilmang.
 15. **Tuzatildi: Range so'rovlari.** Video fayli o'zgarmagan bo'lsa, qayta xeshlanmaydi (`videoStorage.ts`).
 16. **Tuzatildi: uzun kliplar.** Clutch clipi 62 soniyagacha chiqadi. `encodeArguments` (`renderWorker.ts`) bitrate'ga chegara qo'yadi, klip Telegram'ning 49 MB limitiga sig'adi, qisqartirilmaydi. Haqiqiy klipdan yasalgan 62 soniyalik video: 93 MB dan 46 MB ga tushdi.
 17. **Tuzatildi: worker xatolari yozilmasdi.** Demo yuklash, parser, render va Telegram workerlarining xato holatini yozadigan so'rovlari hamda render'dan keyingi ota-ish yangilanishi PostgreSQL'da `42P08` bilan yiqilardi. `SET status = $n` va `$n = '...'` birga kelsa, `$n::varchar` yozing.
@@ -129,6 +129,9 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
   - Kirish admin panel bilan bir xil: har so'rovda `Authorization: tma <initData>` (24 soat amal qiladi), cookie yo'q, CSRF cookie'sidan ozod, Origin tekshiruvi qolgan. Umumiy kod: `src/telegramRequest.ts`, `src/useLoad.ts`, `telegramUserFromHeader`.
   - `<video>` sarlavha yubora olmaydi, shuning uchun klip manzilida 3 soatlik imzolangan `?key=` bor (`clipKey.ts`). U bitta foydalanuvchining bitta klipini ochadi.
   - Botdagi "Ilovani ochish" tugmasi faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. Chatdagi menyu tugmasini `npm run telegram-setup` shu ilovaga ulaydi, u ham HTTPS manzil bilan va foydalanuvchi ruxsati bilan ishga tushiriladi.
+- Klipni o'chirish (`videoDeletion.ts`): saytda, mini app'da va botda, tasdiq bilan. Fayl va joy bo'shaydi, moment qayta klip qilinishi mumkin, oylik limit qaytmaydi. Klip manzilidagi `?key=` faqat GET/HEAD uchun, o'chirishga ruxsat bermaydi. Sayt va mini app lokal brauzerda sinaldi, botdagi tugma faqat testda.
+- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Akkauntni butunlay o'chirish funksiyasi yo'q, murojaat manzili `src/features.ts` dagi `contactUrl` (hozircha `null`, bo'lim ko'rinmaydi).
+- Umumiy kompyuter eslatmasi (`SharedComputerNote.tsx`): kirgandan keyin chiqadi, javob akkaunt bo'yicha brauzerda saqlanadi, Telegram ichida chiqmaydi.
 - Klip yozilayotganda match ishi (`highlight_jobs`) qayta navbatga tushadi, shuning uchun match tayyorligini `status` emas, `parsed_at` bo'yicha aniqlang.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.

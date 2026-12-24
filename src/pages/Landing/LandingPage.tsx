@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Pause, Play, Send } from "lucide-react";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../../features";
-import { languagePaths } from "../../i18n/language";
+import { languagePaths, privacyPaths } from "../../i18n/language";
 import type { Language } from "../../types/language";
+import { privacyCopy } from "../Privacy/privacyCopy";
 import { landingCopy } from "./landingCopy";
 import "./Landing.css";
 
@@ -280,6 +281,7 @@ function LandingPage({ language }: { language: Language }) {
       <footer className="landing-footer">
         <span>© 2026 FRAGSCOPE</span>
         <p>{copy.footerNote}</p>
+        <a href={privacyPaths[language]}>{privacyCopy[language].title}</a>
         <a href={telegramBotUrl} target="_blank" rel="noreferrer">{copy.botOpen}</a>
       </footer>
     </div>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, createHmac, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -139,6 +139,30 @@ test("the mini app shows and changes only the signed person's own data", async (
     assert.equal(changed.account.delivery, true);
     assert.equal(changed.account.autoClips, false);
     assert.equal((await post(`/api/app/clips/${first.videoId}/send`)).statusCode, 202);
+
+    // A clip address opens the clip but must never delete it.
+    const csrf = { cookie: "fragscope_csrf=x", "x-fragscope-csrf": "x" };
+    assert.equal((await app.inject({
+      method: "DELETE", url: clips[0].video, headers: csrf,
+    })).statusCode, 401);
+
+    await pool.query(
+      "INSERT INTO user_video_storage_usage (user_id, stored_video_bytes) VALUES ($1, $2)",
+      [first.userId, content.length + 5],
+    );
+    assert.equal((await post(`/api/app/clips/${second.videoId}/delete`)).statusCode, 404);
+    assert.equal((await post(`/api/app/clips/${first.videoId}/delete`)).statusCode, 200);
+    assert.equal((await post(`/api/app/clips/${first.videoId}/delete`)).statusCode, 404);
+    assert.deepEqual(await readdir(join(directory, first.userId)), []);
+    assert.equal((await readdir(join(directory, second.userId))).length, 1);
+    const usage = await pool.query(
+      "SELECT stored_video_bytes::int AS bytes FROM user_video_storage_usage WHERE user_id = $1",
+      [first.userId],
+    );
+    assert.equal(usage.rows[0].bytes, 5);
+    const left = (await app.inject({ url: "/api/app/matches", headers })).json().matches[0].moments[0];
+    assert.equal(left.clip, null);
+    assert.equal(left.canCreate, true);
   } finally {
     for (const person of people) {
       await pool.query("DELETE FROM users WHERE id = $1", [person.userId]);

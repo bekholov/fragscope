@@ -531,6 +531,19 @@ export async function retryHighlightRender(
   }
 }
 
+export async function deleteHighlightVideo(videoId: string): Promise<void> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/player/highlights/videos/${encodeURIComponent(videoId)}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: csrfHeaders(),
+    },
+  );
+  // A clip already deleted elsewhere is gone just the same.
+  if (!response.ok && response.status !== 404) throw new Error("VIDEO_DELETE_FAILED");
+}
+
 export async function getTelegramNotificationSettings(): Promise<TelegramNotificationSettings> {
   const response = await fetch(
     `${apiBaseUrl}/api/player/telegram/notifications`,

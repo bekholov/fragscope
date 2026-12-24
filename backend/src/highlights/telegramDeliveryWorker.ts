@@ -143,8 +143,9 @@ export async function loadDeliveryDetails(
     language: AppLanguage;
     ai_title: string | null;
     is_automatic: boolean;
+    video_id: string;
   }>(
-    `SELECT video.duration_ms, video.width, video.height,
+    `SELECT video.id AS video_id, video.duration_ms, video.width, video.height,
             moment.moment_type, moment.round_number, moment.kill_count,
             moment.headshot_count, parsed.map_name,
             COALESCE(bot_user.language, 'uz') AS language,
@@ -176,7 +177,7 @@ export async function loadDeliveryDetails(
     caption: row.is_automatic
       ? `${botCopy[row.language].autoCaption}\n${caption}`
       : caption,
-    replyMarkup: clipKeyboard(row.language, telegramSiteUrl(config)),
+    replyMarkup: clipKeyboard(row.language, telegramSiteUrl(config), row.video_id),
     durationMs: row.duration_ms,
     width: row.width,
     height: row.height,

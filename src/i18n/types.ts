@@ -255,6 +255,17 @@ export type Translations = {
   highlightLibraryError: string;
   highlightLibraryEmpty: string;
   downloadVideo: string;
+  deleteVideo: string;
+  deleteVideoAsk: string;
+  deleteVideoYes: string;
+  deleteVideoNo: string;
+  deleteVideoWorking: string;
+  deleteVideoError: string;
+  sharedComputerTitle: string;
+  sharedComputerText: string;
+  sharedComputerMine: string;
+  sharedComputerSteam: string;
+  privacyPolicy: string;
   videoDuration: string;
   retryVideo: string;
   retryingVideo: string;

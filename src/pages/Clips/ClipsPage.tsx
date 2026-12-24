@@ -1,4 +1,5 @@
 import ClipsEmptyState from "../../components/clips/ClipsEmptyState";
+import DeleteVideo from "../../components/clips/DeleteVideo";
 import ClipsToolbar from "../../components/clips/ClipsToolbar";
 import MapArtwork from "../../components/maps/MapArtwork";
 import type { ClipFilter } from "../../types/clips";
@@ -9,6 +10,7 @@ import {
   getFaceitMatchDetail,
   getSubscriptionOverview,
   createHighlightClip,
+  deleteHighlightVideo,
   retryHighlightRender,
   requestDemoAcquisition,
   type DashboardStatistics,
@@ -316,6 +318,14 @@ function ClipsPage({
     } finally {
       setRetryingRenderId(null);
     }
+  };
+
+  const deleteVideo = async (videoId: string) => {
+    await deleteHighlightVideo(videoId);
+    setVideos((current) => current.filter((item) => item.video_id !== videoId));
+    // The moment is free again and the storage has shrunk.
+    void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
+    if (momentAccountId) void refreshFaceitMoments(momentAccountId).catch(() => undefined);
   };
 
   const openMatch = async (match: PlayerMatch) => {
@@ -815,6 +825,7 @@ function ClipsPage({
                         >
                           {t.downloadVideo}
                         </a>
+                        <DeleteVideo t={t} onDelete={() => deleteVideo(video.video_id)} />
                       </div>
                     </article>
                   ))}

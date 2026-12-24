@@ -13,6 +13,8 @@ import {
 import { unlinkProvider } from "../../auth/api";
 import { useEffect, useState } from "react";
 import { faceitEnabled } from "../../features";
+import { privacyPaths } from "../../i18n/language";
+import type { Language } from "../../types/language";
 import FaceitSoon from "../../components/layout/FaceitSoon";
 import SteamProviderAccount from "../../components/auth/SteamProviderAccount";
 import SteamMatchHistoryCredentials from "../../components/auth/SteamMatchHistoryCredentials";
@@ -420,6 +422,7 @@ function ProfilePage({
               <button type="button" onClick={onLogout}>{t.logout}</button>
             ) : null}
           </div>
+          <a className="profile-privacy" href={privacyPaths[t.languageCode.toUpperCase() as Language]}>{t.privacyPolicy}</a>
       </section>
     </div>
   );

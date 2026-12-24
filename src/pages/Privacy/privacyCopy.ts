@@ -1,0 +1,175 @@
+import type { Language } from "../../types/language";
+
+type PrivacyCopy = {
+  title: string;
+  updated: string;
+  intro: string;
+  home: string;
+  sections: Array<{ title: string; items: string[] }>;
+  contactTitle: string;
+  contactText: string;
+  contactLink: string;
+};
+
+// Every line describes what the code does today. Change both together.
+export const privacyCopy: Record<Language, PrivacyCopy> = {
+  UZ: {
+    title: "Maxfiylik siyosati",
+    updated: "Yangilangan sana: 24-dekabr, 2026",
+    intro: "FRAGSCOPE siz haqingizda nimani saqlaydi, kimga beradi va buni qanday o‘chirasiz.",
+    home: "Bosh sahifa",
+    sections: [
+      {
+        title: "Nimani saqlaymiz",
+        items: [
+          "Steam: SteamID, ism, avatar va profilingiz ochiq bo‘lsa, CS2 statistikangiz.",
+          "Telegram’ni ulasangiz yoki botni ochsangiz: Telegram ID va tanlagan til. Akkaunt ulansa, ism va rasm ham.",
+          "Match kodlari: Steam authentication code va oxirgi match kodi. Ular bazada shifrlangan holda turadi.",
+          "Matchlar: o‘yin yozuvi (demo) va undan olingan raundlar, kill va momentlar. Demoda matchdagi boshqa o‘yinchilarning ismi va SteamID’si ham bo‘ladi.",
+          "Siz yaratgan yoki avtomatik yozilgan kliplar.",
+          "Kirish ma’lumoti: brauzer nomi va IP manzilning xeshi. IP manzilning o‘zi bazaga yozilmaydi, lekin server jurnallarida ko‘rinishi mumkin.",
+        ],
+      },
+      {
+        title: "Nimani so‘ramaymiz",
+        items: [
+          "Steam parolingiz va Steam Guard kodini hech qachon so‘ramaymiz. Kirish Steam’ning o‘z sahifasida bo‘ladi.",
+          "Saytda reklama va kuzatuvchi skriptlar yo‘q. Ma’lumotingizni sotmaymiz.",
+        ],
+      },
+      {
+        title: "Kimlar bilan ishlaymiz",
+        items: [
+          "Steam: kirish, statistika va matchlarni topish uchun.",
+          "Telegram: bot orqali klip va xabar yuborish uchun.",
+          "Vercel va Render: sayt, server va baza shu xizmatlarda ishlaydi.",
+          "Anthropic (Claude): faqat AI sharh tugmasini bossangiz, o‘sha momentning o‘yin faktlari yuboriladi. Ismingiz va SteamID’ingiz yuborilmaydi.",
+        ],
+      },
+      {
+        title: "Cookie",
+        items: [
+          "Faqat kirish uchun kerakli cookie’lar bor: sessiya va uni himoya qiluvchi kod. Ular 7 kun turadi.",
+          "Brauzeringizda tanlagan til va «bu mening kompyuterim» degan javobingiz saqlanadi.",
+        ],
+      },
+      {
+        title: "Qancha saqlanadi va qanday o‘chiriladi",
+        items: [
+          "Demo fayllar yuklanganidan 30 kun o‘tgach o‘chiriladi. Undan olingan momentlar ro‘yxati qoladi.",
+          "Klipni saytdagi Kliplar sahifasida, ilovada yoki botda o‘chirasiz. Fayl serverdan ham o‘chadi, Telegram chatiga kelgan video esa chatda qoladi.",
+          "Match kodlarini va Telegram ulanishini saytdagi Profil sahifasida o‘chirasiz.",
+        ],
+      },
+    ],
+    contactTitle: "Akkauntni butunlay o‘chirish va savollar",
+    contactText: "Akkauntingiz va hamma ma’lumotingizni o‘chirishni so‘rab yozing.",
+    contactLink: "Bizga yozish",
+  },
+  RU: {
+    title: "Политика конфиденциальности",
+    updated: "Обновлено 24 декабря 2026 года",
+    intro: "Что FRAGSCOPE хранит о вас, кому передаёт и как это удалить.",
+    home: "Главная",
+    sections: [
+      {
+        title: "Что мы храним",
+        items: [
+          "Steam: SteamID, имя, аватар и, если профиль открыт, статистику CS2.",
+          "Если вы подключили Telegram или открыли бота: Telegram ID и выбранный язык. При подключённом аккаунте также имя и фото.",
+          "Коды матчей: Steam authentication code и код последнего матча. В базе они лежат в зашифрованном виде.",
+          "Матчи: запись игры (демо) и полученные из неё раунды, убийства и моменты. В демо есть имена и SteamID других игроков матча.",
+          "Клипы, которые вы создали или которые записались автоматически.",
+          "Данные входа: название браузера и хеш IP-адреса. Сам IP-адрес в базу не записывается, но может быть виден в журналах сервера.",
+        ],
+      },
+      {
+        title: "Чего мы не просим",
+        items: [
+          "Мы никогда не спрашиваем пароль Steam и код Steam Guard. Вход проходит на странице самого Steam.",
+          "На сайте нет рекламы и следящих скриптов. Мы не продаём ваши данные.",
+        ],
+      },
+      {
+        title: "С кем мы работаем",
+        items: [
+          "Steam: вход, статистика и поиск матчей.",
+          "Telegram: отправка клипов и сообщений через бота.",
+          "Vercel и Render: на них работают сайт, сервер и база.",
+          "Anthropic (Claude): только если вы нажали кнопку AI-комментария, туда уходят игровые факты этого момента. Имя и SteamID не передаются.",
+        ],
+      },
+      {
+        title: "Cookie",
+        items: [
+          "Есть только cookie, нужные для входа: сессия и защищающий её код. Они живут 7 дней.",
+          "В браузере сохраняются выбранный язык и ваш ответ «это мой компьютер».",
+        ],
+      },
+      {
+        title: "Сколько хранится и как удалить",
+        items: [
+          "Файлы демо удаляются через 30 дней после загрузки. Список моментов из них остаётся.",
+          "Клип можно удалить на странице «Клипы», в приложении или в боте. Файл удаляется и с сервера, а видео, уже присланное в чат Telegram, остаётся в чате.",
+          "Коды матчей и подключение Telegram удаляются на странице профиля на сайте.",
+        ],
+      },
+    ],
+    contactTitle: "Удаление аккаунта и вопросы",
+    contactText: "Напишите нам, чтобы удалить аккаунт и все ваши данные.",
+    contactLink: "Написать нам",
+  },
+  EN: {
+    title: "Privacy policy",
+    updated: "Updated 24 December 2026",
+    intro: "What FRAGSCOPE stores about you, who receives it and how to delete it.",
+    home: "Home",
+    sections: [
+      {
+        title: "What we store",
+        items: [
+          "Steam: your SteamID, name, avatar and, if your profile is public, your CS2 statistics.",
+          "If you connect Telegram or open the bot: your Telegram ID and chosen language. With a connected account, also your name and photo.",
+          "Match codes: your Steam authentication code and latest match code. They are encrypted in our database.",
+          "Matches: the game recording (demo) and the rounds, kills and moments taken from it. A demo also holds the names and SteamIDs of the other players in the match.",
+          "Clips you created or that were recorded automatically.",
+          "Sign-in details: your browser's name and a hash of your IP address. The IP address itself is not written to the database, but it can appear in server logs.",
+        ],
+      },
+      {
+        title: "What we never ask for",
+        items: [
+          "We never ask for your Steam password or Steam Guard code. You sign in on Steam's own page.",
+          "The site has no ads and no tracking scripts. We do not sell your data.",
+        ],
+      },
+      {
+        title: "Who we work with",
+        items: [
+          "Steam: sign-in, statistics and finding your matches.",
+          "Telegram: sending clips and messages through the bot.",
+          "Vercel and Render: they run the site, the server and the database.",
+          "Anthropic (Claude): only when you press the AI caster button, the game facts of that moment are sent. Your name and SteamID are not.",
+        ],
+      },
+      {
+        title: "Cookies",
+        items: [
+          "There are only the cookies sign-in needs: the session and the code that protects it. They last 7 days.",
+          "Your browser keeps your chosen language and your \"this is my computer\" answer.",
+        ],
+      },
+      {
+        title: "How long it stays and how to delete it",
+        items: [
+          "Demo files are deleted 30 days after they are downloaded. The list of moments found in them stays.",
+          "You can delete a clip on the Clips page, in the app or in the bot. The file is removed from the server too; a video already sent to your Telegram chat stays in the chat.",
+          "You can remove your match codes and the Telegram connection on the site's Profile page.",
+        ],
+      },
+    ],
+    contactTitle: "Deleting your account and questions",
+    contactText: "Write to us to have your account and all your data deleted.",
+    contactLink: "Contact us",
+  },
+};

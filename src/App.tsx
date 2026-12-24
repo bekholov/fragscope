@@ -23,11 +23,13 @@ import LeaguePage from "./pages/League/LeaguePage";
 import LeagueSoonPage from "./pages/League/LeagueSoonPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
 import LandingPage from "./pages/Landing/LandingPage";
+import PrivacyPage from "./pages/Privacy/PrivacyPage";
 import type { ClipFilter } from "./types/clips";
 import type { Language } from "./types/language";
 import type { NavigationId, NavigationItem } from "./types/navigation";
 import {
   initialLandingLanguage,
+  isPrivacyPath,
   languageFromPath,
   loadLanguage,
   saveLanguage,
@@ -124,6 +126,7 @@ function DashboardApp() {
       t={t}
       onNavigate={navigate}
       onLanguageChange={changeLanguage}
+      onLogout={() => void auth.logout()}
     >
       {!faceitEnabled && active === "home" ? (
         <SteamHomePage
@@ -227,6 +230,9 @@ function App() {
   }, []);
 
   if (view === "landing") {
+    if (isPrivacyPath(window.location.pathname)) {
+      return <PrivacyPage language={initialLandingLanguage()} />;
+    }
     return <LandingPage language={initialLandingLanguage()} />;
   }
   return <DashboardApp />;

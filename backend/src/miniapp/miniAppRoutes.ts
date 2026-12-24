@@ -218,7 +218,7 @@ export function registerMiniAppRoutes(
             supports_streaming: true,
             caption: clipCaption(clip, language, null),
             parse_mode: "HTML",
-            reply_markup: clipKeyboard(language, options.siteUrl),
+            reply_markup: clipKeyboard(language, options.siteUrl, clip.videoId),
           });
           return { status: "sent" };
         } catch {
@@ -235,6 +235,20 @@ export function registerMiniAppRoutes(
       }
       await store.queueClip(linked.userId, clip.videoId);
       return reply.code(202).send({ status: "queued" });
+    });
+
+    mini.post("/clips/:id/delete", async (request, reply) => {
+      const params = idSchema.safeParse(request.params);
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      if (!params.success || !await store.deleteClip(linked.userId, params.data.id)) {
+        return reply.code(404).send({
+          error: "Clip not found",
+          code: "clip_not_found",
+          message: botCopy[person(request).language].clipMissing,
+        });
+      }
+      return { status: "deleted" };
     });
 
     mini.post("/settings", async (request, reply) => {

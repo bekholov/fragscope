@@ -4,6 +4,7 @@ import type { NavigationId, NavigationItem } from "../../types/navigation";
 import type { Translations } from "../../i18n/types";
 import type { AuthSessionResponse } from "../../auth/api";
 import MobileNavigation from "./MobileNavigation";
+import SharedComputerNote from "./SharedComputerNote";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -16,6 +17,7 @@ type AppShellProps = {
   t: Translations;
   onNavigate: (id: NavigationId) => void;
   onLanguageChange: (language: Language) => void;
+  onLogout: () => void;
   children: ReactNode;
 };
 
@@ -28,6 +30,7 @@ function AppShell({
   t,
   onNavigate,
   onLanguageChange,
+  onLogout,
   children,
 }: AppShellProps) {
   return (
@@ -55,7 +58,17 @@ function AppShell({
           active={active}
           onNavigate={onNavigate}
         />
-        <section className="content">{children}</section>
+        <section className="content">
+          {session.authenticated ? (
+            <SharedComputerNote
+              key={session.user.id}
+              userId={session.user.id}
+              t={t}
+              onLogout={onLogout}
+            />
+          ) : null}
+          {children}
+        </section>
       </main>
     </div>
   );

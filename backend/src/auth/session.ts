@@ -62,7 +62,19 @@ export async function createSession(
   return { sessionId: result.rows[0].id as string, expiresAt };
 }
 
-export async function getSession(request: FastifyRequest) {
+const requestSessions = new WeakMap<FastifyRequest, Promise<SessionUser | null>>();
+
+// The request limit and the route both ask who this is; one lookup serves both.
+export function getSession(request: FastifyRequest): Promise<SessionUser | null> {
+  let session = requestSessions.get(request);
+  if (!session) {
+    session = findSession(request);
+    requestSessions.set(request, session);
+  }
+  return session;
+}
+
+async function findSession(request: FastifyRequest): Promise<SessionUser | null> {
   const token = request.cookies[config.SESSION_COOKIE_NAME];
   if (!token) return null;
 

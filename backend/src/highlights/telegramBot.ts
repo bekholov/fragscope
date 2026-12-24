@@ -86,7 +86,6 @@ const pageSize = 5;
 export const finalFailures = new Set([
   "demo_expired",
   "clip_boundaries_unavailable",
-  "video_storage_limit_reached",
   "subscription_required",
   "rendering_disabled",
 ]);
@@ -602,7 +601,7 @@ export async function handleTelegramUpdate(
         supports_streaming: true,
         caption: clipCaption(clip, language, null),
         parse_mode: "HTML",
-        reply_markup: clipKeyboard(language, siteUrl),
+        reply_markup: clipKeyboard(language, siteUrl, id),
       })).ok) {
         notice = t.clipSent;
       } else if (!account.notificationsEnabled) {
@@ -611,6 +610,26 @@ export async function handleTelegramUpdate(
       } else {
         notice = await store.queueClip(account.userId, id) ? t.clipQueued : t.clipInQueue;
       }
+    } else if (action === "drop" && id) {
+      await needsAccount(async (account) => {
+        const clip = await store.clip(account.userId, id);
+        if (!clip) {
+          notice = t.clipMissing;
+          return;
+        }
+        await show({
+          text: `${t.deleteAsk}\n\n${clipCaption(clip, language, null)}`,
+          buttons: [[
+            { text: t.buttonDeleteYes, callback_data: `dropyes:${id}`, style: "danger" },
+            { text: t.buttonUnlinkNo, callback_data: "clips" },
+          ]],
+        });
+      });
+    } else if (action === "dropyes" && id) {
+      await needsAccount(async (account) => {
+        notice = await store.deleteClip(account.userId, id) ? t.clipDeleted : t.clipMissing;
+        await open("clips");
+      });
     } else if (action === "sample") {
       const known = fileIds.get("sample");
       const sent = await send("sendVideo", {
@@ -689,7 +708,11 @@ export function clipFailureScreen(
   };
 }
 
-export function clipKeyboard(language: AppLanguage, siteUrl: string | null) {
+export function clipKeyboard(
+  language: AppLanguage,
+  siteUrl: string | null,
+  videoId: string,
+) {
   const t = botCopy[language];
   return {
     inline_keyboard: [
@@ -698,6 +721,7 @@ export function clipKeyboard(language: AppLanguage, siteUrl: string | null) {
         { text: t.buttonClips, callback_data: "clips" },
       ],
       ...(siteUrl ? [[{ text: t.buttonSite, url: `${siteUrl}/#dashboard` }]] : []),
+      [{ text: t.buttonDelete, callback_data: `drop:${videoId}` }],
     ],
   };
 }

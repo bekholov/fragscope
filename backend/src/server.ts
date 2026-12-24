@@ -18,6 +18,7 @@ import { readClipKey } from "./miniapp/clipKey.js";
 import { registerMiniAppRoutes } from "./miniapp/miniAppRoutes.js";
 import { telegramApiRequest } from "./highlights/telegramApi.js";
 import { telegramSiteUrl } from "./highlights/telegramBot.js";
+import { requestLimit, requestLimitKey } from "./requestLimits.js";
 import { registerHealthRoutes } from "./health.js";
 import { registerSecurityHeaders } from "./securityHeaders.js";
 import {
@@ -96,7 +97,8 @@ await app.register(cors, {
   methods: ["GET", "POST", "DELETE", "OPTIONS"],
 });
 await app.register(rateLimit, {
-  max: 100,
+  max: requestLimit,
+  keyGenerator: (request) => requestLimitKey(request),
   timeWindow: "1 minute",
 });
 
@@ -820,11 +822,14 @@ registerSubscriptionRoutes(app, {
 
 registerHighlightVideoRoutes(app, {
   getUserId: async (request) =>
-    // The mini app has no session; its clip addresses carry a signed key.
-    readClipKey(
-      (request.query as { key?: unknown }).key,
-      (request.params as { videoId?: unknown }).videoId,
-    ) ?? (await getSession(request))?.userId ?? null,
+    // The mini app has no session; its clip addresses carry a signed key,
+    // which only opens a clip and never changes anything.
+    (request.method === "GET" || request.method === "HEAD"
+      ? readClipKey(
+          (request.query as { key?: unknown }).key,
+          (request.params as { videoId?: unknown }).videoId,
+        )
+      : null) ?? (await getSession(request))?.userId ?? null,
 });
 
 registerHighlightRenderRoutes(app, {

@@ -1,7 +1,9 @@
 import { renderToString } from "react-dom/server";
-import { languagePaths } from "../../i18n/language";
+import { languagePaths, privacyPaths } from "../../i18n/language";
 import { siteUrl, telegramBotUrl } from "../../features";
 import type { Language } from "../../types/language";
+import PrivacyPage from "../Privacy/PrivacyPage";
+import { privacyCopy } from "../Privacy/privacyCopy";
 import LandingPage from "./LandingPage";
 import { landingCopy } from "./landingCopy";
 
@@ -21,6 +23,8 @@ function escapeHtml(value: string): string {
 }
 
 export type PrerenderedPage = {
+  // Pages of one group are translations of each other.
+  group: "landing" | "privacy";
   file: string;
   url: string;
   lang: string;
@@ -28,6 +32,20 @@ export type PrerenderedPage = {
   head: string;
   body: string;
 };
+
+// The privacy page is plain text, so it needs no picture or structured data.
+function renderPrivacyHead(language: Language): string {
+  const copy = privacyCopy[language];
+  return [
+    `<title>${escapeHtml(`${copy.title} | FRAGSCOPE`)}</title>`,
+    `<meta name="description" content="${escapeHtml(copy.intro)}" />`,
+    `<link rel="canonical" href="${siteUrl}${privacyPaths[language]}" />`,
+    ...languages.map((item) =>
+      `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${privacyPaths[item]}" />`
+    ),
+    `<link rel="alternate" hreflang="x-default" href="${siteUrl}${privacyPaths.UZ}" />`,
+  ].join("\n    ");
+}
 
 export function renderHead(language: Language): string {
   const copy = landingCopy[language];
@@ -90,8 +108,9 @@ export function renderHead(language: Language): string {
   ].join("\n    ");
 }
 
-export function renderLandingPages(): PrerenderedPage[] {
-  return languages.map((language) => ({
+export function renderPages(): PrerenderedPage[] {
+  const landing = languages.map((language) => ({
+    group: "landing" as const,
     file: language === "UZ" ? "index.html" : `${language.toLowerCase()}/index.html`,
     url: `${siteUrl}${languagePaths[language]}`,
     lang: language.toLowerCase(),
@@ -99,4 +118,14 @@ export function renderLandingPages(): PrerenderedPage[] {
     head: renderHead(language),
     body: renderToString(<LandingPage language={language} />),
   }));
+  const privacy = languages.map((language) => ({
+    group: "privacy" as const,
+    file: `${privacyPaths[language].slice(1)}/index.html`,
+    url: `${siteUrl}${privacyPaths[language]}`,
+    lang: language.toLowerCase(),
+    language,
+    head: renderPrivacyHead(language),
+    body: renderToString(<PrivacyPage language={language} />),
+  }));
+  return [...landing, ...privacy];
 }

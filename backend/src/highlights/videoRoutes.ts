@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { config } from "../config.js";
+import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
 import { LocalPrivateVideoStorage } from "./videoStorage.js";
 
@@ -40,6 +41,7 @@ export function registerHighlightVideoRoutes(
     getUserId: (request: FastifyRequest) => Promise<string | null>;
     listVideos?: typeof listUserHighlightVideos;
     findVideo?: typeof findUserHighlightVideo;
+    deleteVideo?: typeof deleteUserHighlightVideo;
     storage?: Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">;
   },
 ): void {
@@ -52,6 +54,16 @@ export function registerHighlightVideoRoutes(
     if (!userId) return reply.code(401).send({ error: "Authentication required" });
     const videos = await (options.listVideos ?? listUserHighlightVideos)(userId);
     return reply.send({ videos });
+  });
+
+  app.delete("/api/player/highlights/videos/:videoId", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return reply.code(401).send({ error: "Authentication required" });
+    const params = z.object({ videoId: z.string().uuid() }).safeParse(request.params);
+    const deleted = params.success &&
+      await (options.deleteVideo ?? deleteUserHighlightVideo)(userId, params.data.videoId);
+    if (!deleted) return reply.code(404).send({ error: "Video not found" });
+    return reply.send({ status: "deleted" });
   });
 
   app.get("/api/player/highlights/videos/:videoId/thumbnail", async (request, reply) => {

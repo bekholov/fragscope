@@ -1,4 +1,4 @@
-// Writes the landing page of every language as plain HTML after "vite build",
+// Writes the landing and privacy pages of every language as plain HTML after "vite build",
 // so search engines and link previews can read it without running JavaScript.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -18,10 +18,10 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
 });
 try {
-  const { renderLandingPages } = await server.ssrLoadModule(
+  const { renderPages } = await server.ssrLoadModule(
     "/src/pages/Landing/prerender.tsx",
   );
-  const pages = renderLandingPages();
+  const pages = renderPages();
   for (const page of pages) {
     const html = template
       .replace(/<html lang="[^"]*"/, () => `<html lang="${page.lang}"`)
@@ -33,13 +33,13 @@ try {
     await writeFile(file, html);
   }
 
-  const alternates = pages.map((page) =>
+  const alternates = (group) => pages.filter((page) => page.group === group).map((page) =>
     `    <xhtml:link rel="alternate" hreflang="${page.lang}" href="${page.url}"/>`
   ).join("\n");
   await writeFile(resolve(dist, "sitemap.xml"), [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-    ...pages.map((page) => `  <url>\n    <loc>${page.url}</loc>\n${alternates}\n  </url>`),
+    ...pages.map((page) => `  <url>\n    <loc>${page.url}</loc>\n${alternates(page.group)}\n  </url>`),
     "</urlset>",
     "",
   ].join("\n"));

@@ -3,3 +3,6 @@ export const faceitEnabled: boolean = false;
 
 export const siteUrl = "https://fragscope.vercel.app";
 export const telegramBotUrl = "https://t.me/FRAGSCOPE_bot";
+// Where people write about their data. Until it is set, the privacy page
+// names no contact.
+export const contactUrl: string | null = null;

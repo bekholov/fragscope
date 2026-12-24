@@ -8,6 +8,16 @@ export const languagePaths: Record<Language, string> = {
   EN: "/en",
 };
 
+export const privacyPaths: Record<Language, string> = {
+  UZ: "/privacy",
+  RU: "/ru/privacy",
+  EN: "/en/privacy",
+};
+
+export function isPrivacyPath(pathname: string): boolean {
+  return Object.values(privacyPaths).includes(pathname.replace(/\/$/, ""));
+}
+
 export function languageFromPath(pathname: string): Language | null {
   const segment = pathname.split("/")[1];
   if (segment === "ru") return "RU";

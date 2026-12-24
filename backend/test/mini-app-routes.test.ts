@@ -71,6 +71,10 @@ function mini(options: {
       }
       : null,
     queueClip: async (...args: unknown[]) => { events.push(["queue", ...args]); return true; },
+    deleteClip: async (userId: string, id: string) => {
+      events.push(["delete", userId, id]);
+      return id === clipId;
+    },
     setLanguage: log("language"),
     setNews: log("news"),
     setNotifications: log("delivery"),
@@ -104,7 +108,7 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
   const routes = [
     ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
     ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
-    ["POST", "/api/app/settings"],
+    ["POST", `/api/app/clips/${clipId}/delete`], ["POST", "/api/app/settings"],
   ] as const;
   for (const [method, url] of routes) {
     for (const authorization of [
@@ -205,6 +209,18 @@ test("a clip goes to the person's own chat, by upload when Telegram lost it", as
   assert.equal(off.body.code, "delivery_off");
   assert.deepEqual(off.events, []);
   assert.equal((await send({}, randomUUID())).status, 404);
+});
+
+test("a person deletes a clip of their own", async () => {
+  const { app, events } = mini();
+  const remove = async (id: string) => (await app.inject({
+    method: "POST", url: `/api/app/clips/${id}/delete`, headers,
+  })).statusCode;
+  assert.equal(await remove(clipId), 200);
+  assert.deepEqual(events.at(-1), ["delete", "user-1", clipId]);
+  assert.equal(await remove(momentId), 404);
+  assert.equal(await remove("1"), 404);
+  await app.close();
 });
 
 test("settings change only what was sent", async () => {

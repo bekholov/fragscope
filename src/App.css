@@ -3883,3 +3883,90 @@ a.sidebar-bottom {
 .profile-account-section .soon {
   margin: 20px 0;
 }
+
+.clip-info .video-delete,
+.video-delete-ask button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ff9a94;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.video-delete-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.video-delete-ask p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.video-delete-ask button {
+  padding: 0 14px;
+  border-radius: 6px;
+  background: #262c3b;
+  color: var(--text);
+}
+
+.video-delete-ask .is-danger {
+  background: #b8322f;
+  color: #fff;
+}
+
+.video-delete-ask button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.shared-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 28px;
+  margin-bottom: 30px;
+  padding: 16px 20px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--grade-rare) 10%, var(--panel));
+}
+
+.shared-note h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.shared-note p {
+  max-width: 60ch;
+  margin: 4px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.shared-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.shared-note a,
+.profile-privacy {
+  color: var(--blue-text);
+  font-size: 15px;
+}
+
+.profile-privacy {
+  display: inline-block;
+  margin-top: 16px;
+}

@@ -43,7 +43,8 @@ body {
 }
 
 #app .main,
-#app .quiet {
+#app .quiet,
+#app .danger {
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -60,6 +61,20 @@ body {
 #app .quiet {
   color: var(--text);
   background: var(--panel-raised);
+}
+
+#app .danger {
+  background: #b8322f;
+}
+
+#app .remove {
+  color: #ff9a94;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 #app button:disabled {

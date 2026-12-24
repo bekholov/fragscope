@@ -174,10 +174,11 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
   );
 }
 
-function ClipPage({ clip, t }: { clip: Clip; t: Copy }) {
+function ClipPage({ clip, t, onDeleted }: { clip: Clip; t: Copy; onDeleted: () => void }) {
   const [state, setState] = useState<"idle" | "sending" | "sent" | "queued">("idle");
   const [error, setError] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
+  const [removal, setRemoval] = useState<"idle" | "asking" | "working">("idle");
   const send = async () => {
     setState("sending");
     setError(null);
@@ -187,6 +188,19 @@ function ClipPage({ clip, t }: { clip: Clip; t: Copy }) {
     } catch (reason) {
       setError(errorText(reason, t));
       setState("idle");
+      feel("error");
+    }
+  };
+  const remove = async () => {
+    setRemoval("working");
+    setError(null);
+    try {
+      await miniApi.deleteClip(clip.id);
+      feel("success");
+      onDeleted();
+    } catch (reason) {
+      setError(errorText(reason, t));
+      setRemoval("asking");
       feel("error");
     }
   };
@@ -220,6 +234,33 @@ function ClipPage({ clip, t }: { clip: Clip; t: Copy }) {
           </button>
         )}
       {error && <p className="problem" role="alert">{error}</p>}
+      {removal === "idle" ? (
+        <button type="button" className="remove" onClick={() => setRemoval("asking")}>
+          {t.remove}
+        </button>
+      ) : (
+        <div className="note">
+          <p>{t.removeAsk}</p>
+          <div className="choices">
+            <button
+              type="button"
+              className="danger"
+              disabled={removal === "working"}
+              onClick={() => void remove()}
+            >
+              {removal === "working" ? t.removing : t.removeYes}
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              disabled={removal === "working"}
+              onClick={() => setRemoval("idle")}
+            >
+              {t.keep}
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -442,7 +483,15 @@ function Home({ me, account, t, reloadMe }: {
           {!telegramBack && (
             <button type="button" className="more" onClick={() => setClipId(null)}>{t.back}</button>
           )}
-          <ClipPage key={clipId} clip={opened} t={t} />
+          <ClipPage
+            key={clipId}
+            clip={opened}
+            t={t}
+            onDeleted={() => {
+              setClipId(null);
+              refresh();
+            }}
+          />
         </>
       ) : tab === "settings" ? (
         <SettingsPage
