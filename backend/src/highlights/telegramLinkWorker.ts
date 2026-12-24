@@ -18,6 +18,7 @@ import {
   telegramSiteUrl,
   type TelegramUpdate,
 } from "./telegramBot.js";
+import { updateProgressMessages } from "./telegramProgress.js";
 import { telegramBotStore } from "./telegramBotStore.js";
 
 export { logWorkerError, telegramApiRequest, TelegramBotApiError };
@@ -40,6 +41,18 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
     signal.addEventListener("abort", finish, { once: true });
     if (signal.aborted) finish();
   });
+}
+
+const progressPollMs = 4000;
+
+// Runs one thing at a time, in the order asked for.
+export function oneAtATime(): <T>(run: () => Promise<T>) => Promise<T> {
+  let last: Promise<unknown> = Promise.resolve();
+  return (run) => {
+    const next = last.then(run);
+    last = next.catch(() => {});
+    return next;
+  };
 }
 
 export async function runTelegramLinkWorker(settings: {
@@ -70,6 +83,8 @@ export async function runTelegramLinkWorker(settings: {
 
   // Runs beside the update loop, so the bot keeps answering meanwhile.
   let broadcasting: Promise<void> | null = null;
+  let progressUpdates: Promise<void> | null = null;
+  const finished = new AbortController();
   try {
     const state = await pool.query<{ update_offset: string | number }>(
       "SELECT update_offset FROM telegram_bot_state WHERE id = 1",
@@ -118,6 +133,19 @@ export async function runTelegramLinkWorker(settings: {
       },
     };
     launchBroadcast(() => adminStore.unfinishedBroadcast());
+    const inTurn = oneAtATime();
+    const keepProgressCurrent = async () => {
+      const signal = AbortSignal.any([options.signal, finished.signal]);
+      while (!signal.aborted) {
+        try {
+          await updateProgressMessages({ call, onError: onSendError, inTurn });
+        } catch (error) {
+          logWorkerError("telegram_link_worker_progress", error, options.token);
+        }
+        await delay(progressPollMs, signal);
+      }
+    };
+    progressUpdates = keepProgressCurrent();
 
     while (!options.signal.aborted) {
       if (Date.now() >= nextAttemptCleanupAt) {
@@ -162,14 +190,14 @@ export async function runTelegramLinkWorker(settings: {
       for (const update of updates) {
         if (options.signal.aborted) break;
         try {
-          await handleTelegramUpdate(update, {
+          await inTurn(() => handleTelegramUpdate(update, {
             store: telegramBotStore,
             siteUrl,
             call,
             onSendError,
             admin,
             fileIds,
-          });
+          }));
         } catch (error) {
           logWorkerError("telegram_link_worker_process_update", error, options.token);
           await delay(Math.max(options.pollMs, 10_000), options.signal);
@@ -195,7 +223,9 @@ export async function runTelegramLinkWorker(settings: {
       }
     }
   } finally {
+    finished.abort();
     await broadcasting;
+    await progressUpdates;
     let unlocked = false;
     try {
       if (!lockLost.signal.aborted) {

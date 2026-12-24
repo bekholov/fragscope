@@ -1,4 +1,5 @@
 import { clipLimitText } from "../../clipLimit";
+import { ClipSteps } from "../../ClipSteps";
 import ClipsEmptyState from "../../components/clips/ClipsEmptyState";
 import DeleteVideo from "../../components/clips/DeleteVideo";
 import ClipsToolbar from "../../components/clips/ClipsToolbar";
@@ -575,18 +576,8 @@ function ClipsPage({
                   moment={moment}
                   aiCaster={aiCaster}
                 >
-                  {moment.render_status === "queued" ||
-                  moment.render_status === "processing" ? (
-                    <div className="clip-progress" role="status">
-                      <progress aria-label={t.creatingClip} />
-                      <span>
-                        {moment.render_status === "queued"
-                          ? t.clipProgressQueued
-                          : moment.render_stage === "capture"
-                            ? t.clipProgressCapture
-                            : t.clipProgressFinishing}
-                      </span>
-                    </div>
+                  {moment.clip_progress ? (
+                    <ClipSteps progress={moment.clip_progress} language={t.languageCode} />
                   ) : null}
                   {moment.render_status === "completed" ? (
                     <p className="clip-ready">{t.clipReady}</p>

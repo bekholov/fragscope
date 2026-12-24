@@ -33,7 +33,7 @@ function moment(change: Record<string, unknown>) {
   return {
     moment_id: randomUUID(), provider_match_id: "M1", match_date: null, map_name: "de_mirage",
     moment_type: "ace", weapon: "ak47", kill_count: 5, headshot_count: 2, round_number: 3,
-    score: 50, render_status: null, render_error_code: null, render_progress: null,
+    score: 50, render_status: null, render_error_code: null, clip_progress: null,
     demo_available: true, ...change,
   };
 }
@@ -155,7 +155,8 @@ test("matches show which moments can become clips", async () => {
     ],
     moments: [
       moment({ score: 10 }),
-      moment({ score: 90, render_status: "processing", render_progress: 40 }),
+      moment({ score: 90, render_status: "processing",
+        clip_progress: { step: "record", ahead: 0, minutesLeft: 3 } }),
       moment({ score: 80, render_status: "failed", render_error_code: "csdm_failed" }),
       moment({ score: 70, render_status: "blocked", render_error_code: "demo_expired" }),
       moment({ score: 60, demo_available: false }),
@@ -164,6 +165,7 @@ test("matches show which moments can become clips", async () => {
   });
   const { matches } = (await app.inject({ url: "/api/app/matches", headers })).json();
   assert.deepEqual(matches.map((match: { state: string }) => match.state), ["ready", "waiting", "failed"]);
+  assert.deepEqual(matches[0].moments[0].progress, { step: "record", ahead: 0, minutesLeft: 3 });
   assert.deepEqual(
     matches[0].moments.map((item: { clip: string | null; canCreate: boolean; problem: string | null }) =>
       [item.clip, item.canCreate, item.problem !== null]),

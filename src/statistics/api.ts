@@ -59,6 +59,13 @@ export type FaceitDemoMomentType =
   | "wallbang"
   | "smoke_kill";
 
+export type ClipProgress = {
+  step: "queue" | "record" | "design" | "finish";
+  ahead: number;
+  // Null once the clip takes longer than recent ones did.
+  minutesLeft: number | null;
+};
+
 export type FaceitDemoMoment = {
   moment_id: string;
   source_provider: "faceit" | "steam";
@@ -77,7 +84,7 @@ export type FaceitDemoMoment = {
   score: number | null;
   score_factors: Record<string, { value: number; weight: number; points: number }> | null;
   render_status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
-  render_stage: string | null;
+  clip_progress?: ClipProgress | null;
   render_job_id: string | null;
   render_error_code: string | null;
 };

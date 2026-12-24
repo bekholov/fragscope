@@ -1,5 +1,6 @@
 import { pool } from "../db/pool.js";
 import { unlinkProviderAccount } from "../auth/providerAccounts.js";
+import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 import type { AppLanguage } from "./momentText.js";
 import { createUserClipJob, retryUserRenderJob } from "./renderRoutes.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
@@ -43,7 +44,7 @@ export type ClipFacts = Omit<BotClip, "videoId" | "fileId" | "hasVertical" | "ve
 export type BotMoment = ClipFacts & {
   momentId: string;
   renderStatus: string | null;
-  renderProgress: number | null;
+  progress: ClipProgress | null;
   renderError: string | null;
 };
 
@@ -57,6 +58,16 @@ export type TelegramBotStore = {
   unlink(userId: string): Promise<boolean>;
   moments(userId: string, limit: number, offset: number): Promise<BotMoment[]>;
   moment(userId: string, momentId: string): Promise<BotMoment | null>;
+  // Remembers a message that shows a clip being made, so it can be updated.
+  watchProgress(message: {
+    telegramUserId: string;
+    messageId: number;
+    isPhoto: boolean;
+    userId: string;
+    momentId: string;
+    shownText: string;
+  }): Promise<void>;
+  stopProgress(telegramUserId: string, messageId: number): Promise<void>;
   // Returns null when the clip was queued, otherwise the reason it was not.
   createClip(userId: string, momentId: string): Promise<string | null>;
   clips(userId: string, limit: number, offset: number): Promise<BotClip[]>;
@@ -103,7 +114,7 @@ const openMoments = `
 const momentColumns = `moment.id AS "momentId", moment.moment_type AS "momentType",
   parsed.map_name AS "mapName", moment.round_number AS "roundNumber",
   moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
-  render.status AS "renderStatus", render.progress AS "renderProgress",
+  render.status AS "renderStatus", NULL AS progress,
   render.error_code AS "renderError"`;
 
 export const telegramBotStore: TelegramBotStore = {
@@ -225,7 +236,32 @@ export const telegramBotStore: TelegramBotStore = {
       `SELECT ${momentColumns} ${openMoments} AND moment.id = $2`,
       [userId, momentId],
     );
-    return result.rows[0] ?? null;
+    const moment = result.rows[0];
+    if (!moment) return null;
+    const progress = await listClipProgress(userId, momentId);
+    return { ...moment, progress: progress.get(momentId) ?? null };
+  },
+
+  async watchProgress(message) {
+    await pool.query(
+      `INSERT INTO telegram_progress_messages
+         (telegram_user_id, message_id, is_photo, user_id, moment_id, shown_text)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (telegram_user_id, message_id) DO UPDATE
+       SET is_photo = EXCLUDED.is_photo, user_id = EXCLUDED.user_id,
+           moment_id = EXCLUDED.moment_id, shown_text = EXCLUDED.shown_text,
+           created_at = NOW()`,
+      [message.telegramUserId, message.messageId, message.isPhoto,
+        message.userId, message.momentId, message.shownText],
+    );
+  },
+
+  async stopProgress(telegramUserId, messageId) {
+    await pool.query(
+      `DELETE FROM telegram_progress_messages
+       WHERE telegram_user_id = $1 AND message_id = $2`,
+      [telegramUserId, messageId],
+    );
   },
 
   async createClip(userId, momentId) {

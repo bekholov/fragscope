@@ -165,6 +165,33 @@ test("PostgreSQL render claims enforce ownership, concurrency and lease recovery
   }
 });
 
+test("PostgreSQL render queue serves whoever has waited longest", async (context) => {
+  if (process.env.RUN_DATABASE_TESTS !== "true") {
+    context.skip("Set RUN_DATABASE_TESTS=true to run PostgreSQL integration coverage");
+    return;
+  }
+
+  const fixtures: Fixture[] = [];
+  try {
+    const older = await createQueuedRender(fixtures);
+    const newer = await createQueuedRender(fixtures);
+    await pool.query(
+      "UPDATE highlight_render_jobs SET next_run_at = NOW() - INTERVAL '10 minutes' WHERE id = $1",
+      [older.renderJobId],
+    );
+    // A fresher subscription must not jump the queue.
+    await pool.query(
+      `UPDATE user_subscriptions SET period_start = period_start - INTERVAL '5 days'
+       WHERE user_id = $1`,
+      [older.userId],
+    );
+    assert.equal((await claimNextRenderJob("render-worker-one", 60))?.id, older.renderJobId);
+    assert.equal((await claimNextRenderJob("render-worker-one", 60))?.id, newer.renderJobId);
+  } finally {
+    await removeFixtures(fixtures);
+  }
+});
+
 test("PostgreSQL render queue skips users whose jobs cannot run", async (context) => {
   if (process.env.RUN_DATABASE_TESTS !== "true") {
     context.skip("Set RUN_DATABASE_TESTS=true to run PostgreSQL integration coverage");

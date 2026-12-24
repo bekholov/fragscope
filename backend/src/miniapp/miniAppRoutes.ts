@@ -143,7 +143,7 @@ export function registerMiniAppRoutes(
                   headshots: moment.headshot_count,
                   weapon: moment.weapon,
                   clip: moment.render_status,
-                  progress: moment.render_progress,
+                  progress: moment.clip_progress,
                   problem: failed ? failureReason(moment.render_error_code, language) : null,
                   canCreate: open && moment.demo_available,
                 };

@@ -31,6 +31,7 @@ Bizda yetishmaydi:
 - Match qayta tahlil qilinsa (`faceit_demo_parses` o'chirilsa), uning kliplari ham bazadan o'chadi. Eski matchga yangi ma'lumotni qo'shib yozing.
 - Vertikal nusxa (2026-12-24, migration 022, `verticalOverlaySvg`, `composeClip(..., true)`): har yangi klip bilan birga 9:16 video ham yasaladi, o'sha yozuvning o'zidan, CS2 qayta ochilmaydi va oylik limitga kirmaydi. Bazada `vertical_*` ustunlari. Chiqmasa yoki joy yetmasa, oddiy klip baribir beriladi (jurnalda `vertical_clip`). Telegramga oddiy klip boradi, ostida "TikTok uchun" tugmasi (`tall:<id>`, `send_vertical`), saytda va mini app'da ham tanlash bor (`?format=vertical`). Eski kliplarda yo'q, chunki xom yozuv saqlanmaydi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 9,6 soniyalik klip, oddiysi 25 MB, vertikali 17 MB, jami 152 soniya. Sayt va mini app brauzerda sinaldi, 2026-12-24 da vertikal nusxa haqiqiy Telegramga ham yuborildi (Bot API qabul qildi).
 - Klip effektlari (2026-12-24, `zoomFilter`, `piecesOf`): boshida kadr yarim soniyada joyiga tushadi (alohida intro yo'q), har killda yengil zarba (headshotda kuchliroq), oxirgi kill ikki barobar sekin (`slow`, klip 0,6 soniya uzayadi). Oddiy va vertikal klipda bir xil, clutchda ham bor. Sekin qismda yaqinlashish ataylab kichik: o'yin paneli kesilmasin.
+- Klip holati bosqichlar bilan (2026-12-24, migration 023, `clipProgress.ts`, `telegramProgress.ts`, `src/ClipSteps.tsx`): foiz o'rniga navbat, yozib olish, dizayn, yuborish va qolgan vaqt botda, saytda va mini app'da. Vaqt oxirgi 20 klipning `started_at` dan `completed_at` gacha davomidan olinadi (75%-lik qiymat, hali o'lchov bo'lmasa 4 daqiqa), oshib ketsa raqam o'rniga "odatdagidan uzoqroq" chiqadi. Bot xabari `telegram_progress_messages` da saqlanadi va bot jarayoni uni o'zi tahrirlaydi (4 soniyada bir tekshiradi), tugma bosilsa kuzatish to'xtaydi. Render navbati endi eng uzoq kutgan odamdan boshlanadi (avval obunasi yangirog'i oldin olinardi). Saytda va mini app'da brauzerda sinaldi. Haqiqiy Telegramda foydalanuvchi sinab, ishlaganini tasdiqladi: klip 261 soniyada yozildi va yuborildi, xabar kuzatuvi o'zi yopildi. Xato bo'lgan klip xabari haqiqiy Telegramda kuzatilmagan.
 - Kelishilgan, hali qilinmagan (2026-12-24): logo (burchakdagi belgi va oxiridagi karta) pullik obunada olib tashlanadi, bepulda qoladi; raqib nigohi (oxirgi kill o'ldirilgan o'yinchi ko'zi bilan) faqat namuna, qo'shish pullik obuna ishga tushganda qayta muhokama qilinadi. Raqib yozuvi uchun `playerSteamId` ga `victim_steam_id` berilsa yetadi, 5,5 soniyalik yozuv 86 soniyada chiqdi, uning niki yashirilishi kerak.
 - KAST, reyting va klipga filtr yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
@@ -61,7 +62,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-022. 015-022 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-023. 015-023 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -84,9 +85,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 203 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
-| Migration 001-022, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 209 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 16/16 o'tdi |
+| Migration 001-023, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.

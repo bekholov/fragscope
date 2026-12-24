@@ -1,4 +1,5 @@
 import { pool } from "../db/pool.js";
+import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 
 export type HighlightProcessingStatus =
   | "queued"
@@ -26,10 +27,10 @@ export type FaceitDemoMoment = {
   score: number | null;
   score_factors: Record<string, { value: number; weight: number; points: number }> | null;
   render_status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
-  render_stage: string | null;
   render_job_id: string | null;
   render_error_code: string | null;
-  render_progress: number | null;
+  // Set while the clip is waiting or being made.
+  clip_progress: ClipProgress | null;
   // Without the demo on disk a new clip cannot be recorded.
   demo_available: boolean;
 };
@@ -62,9 +63,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
             score.score, score.factors AS score_factors,
             render_job.id AS render_job_id,
             render_job.status AS render_status,
-            render_job.stage AS render_stage,
             render_job.error_code AS render_error_code,
-            render_job.progress AS render_progress,
             EXISTS (
               SELECT 1 FROM faceit_demo_acquisitions demo
               WHERE demo.id = parsed.acquisition_id
@@ -164,16 +163,24 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       render_status: row.render_status && typeof row.render_status === "string"
         ? row.render_status as FaceitDemoMoment["render_status"]
         : null,
-      render_stage: typeof row.render_stage === "string" ? row.render_stage : null,
       render_job_id: typeof row.render_job_id === "string"
         ? row.render_job_id
         : null,
       render_error_code: typeof row.render_error_code === "string"
         ? row.render_error_code
         : null,
-      render_progress: typeof row.render_progress === "number" ? row.render_progress : null,
+      clip_progress: null,
       demo_available: row.demo_available === true,
     });
+  }
+
+  const working = moments.filter((moment) =>
+    moment.render_status === "queued" || moment.render_status === "processing");
+  if (working.length > 0) {
+    const progress = await listClipProgress(userId);
+    for (const moment of working) {
+      moment.clip_progress = progress.get(moment.moment_id) ?? null;
+    }
   }
 
   return { processing: [...processing.values()], moments };

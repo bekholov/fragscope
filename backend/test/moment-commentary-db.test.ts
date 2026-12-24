@@ -247,7 +247,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       killCount: 2,
       headshotCount: 1,
       renderStatus: "queued",
-      renderProgress: 0,
+      progress: null,
       renderError: null,
     }]);
     assert.deepEqual(await telegramBotStore.moments(userId, 5, 5), []);

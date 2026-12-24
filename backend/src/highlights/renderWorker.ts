@@ -251,6 +251,12 @@ export async function claimNextRenderJob(
        JOIN subscription_plans plan
          ON plan.id = subscription.plan_id
         AND plan.is_active = TRUE
+       JOIN LATERAL (
+         SELECT render.next_run_at, render.created_at ${claimableRenderJobs}
+           AND render.user_id = subscription.user_id
+         ORDER BY render.next_run_at, render.created_at
+         LIMIT 1
+       ) waiting ON TRUE
        WHERE subscription.status IN ('active', 'trialing')
          AND subscription.period_start <= NOW()
          AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
@@ -261,11 +267,9 @@ export async function claimNextRenderJob(
              AND active_render.status = 'processing'
              AND active_render.lease_expires_at > NOW()
          )
-         AND EXISTS (
-           SELECT 1 ${claimableRenderJobs}
-             AND render.user_id = subscription.user_id
-         )
-       ORDER BY subscription.period_start DESC, subscription.created_at DESC
+       -- Whoever has waited longest goes first, as the queue shown to people says.
+       ORDER BY waiting.next_run_at, waiting.created_at,
+         subscription.period_start DESC, subscription.created_at DESC
        FOR UPDATE OF subscription, plan SKIP LOCKED
        LIMIT 1`,
     );
@@ -293,7 +297,7 @@ export async function claimNextRenderJob(
       `UPDATE highlight_render_jobs render
        SET status = 'processing', stage = 'capture', progress = 5,
            attempts = render.attempts + 1,
-           locked_at = NOW(),
+           locked_at = NOW(), started_at = NOW(),
            lease_expires_at = NOW() + ($2::int * INTERVAL '1 second'),
            locked_by = $3, error_code = NULL, updated_at = NOW()
      FROM faceit_demo_parses parsed,

@@ -1,5 +1,5 @@
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
-import type { FaceitDemoMomentType } from "../statistics/api";
+import type { ClipProgress, FaceitDemoMomentType } from "../statistics/api";
 
 export type AppLanguage = "uz" | "ru" | "en";
 
@@ -29,7 +29,7 @@ export type Moment = {
   headshots: number;
   weapon: string | null;
   clip: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
-  progress: number | null;
+  progress: ClipProgress | null;
   problem: string | null;
   canCreate: boolean;
 };

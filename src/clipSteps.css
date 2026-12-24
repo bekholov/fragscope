@@ -1,0 +1,72 @@
+.clip-steps {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+.clip-steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A gap, not a margin: the mini app resets margins with a stronger rule. */
+.clip-steps ol + p {
+  padding-top: 8px;
+}
+
+.clip-steps li {
+  position: relative;
+  display: block;
+  padding: 0 0 0 26px;
+  border: 0;
+  color: var(--dim);
+}
+
+.clip-steps li::before {
+  position: absolute;
+  top: 0.3em;
+  left: 3px;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  content: "";
+}
+
+.clip-steps li.done::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.clip-steps li.now {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.clip-steps li.now::before {
+  border-color: var(--blue-text);
+  animation: clip-step 1.6s ease-in-out infinite;
+}
+
+.clip-steps p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.clip-steps p[role="status"] {
+  color: var(--text);
+}
+
+@keyframes clip-step {
+  50% { background: var(--blue-text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-steps li.now::before { animation: none; background: var(--blue-text); }
+}

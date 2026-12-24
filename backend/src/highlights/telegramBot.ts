@@ -1,6 +1,7 @@
 import { unlimitedClips } from "./subscriptions.js";
 import { fileURLToPath } from "node:url";
 import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
+import type { ClipProgress, ClipStep } from "./clipProgress.js";
 import type { TelegramApiMethod, TelegramUpload } from "./telegramApi.js";
 import {
   botCopy,
@@ -145,7 +146,7 @@ function uploadedFileId(result: unknown): string | null {
   return typeof id === "string" ? id : null;
 }
 
-function isUnchanged(error: unknown): boolean {
+export function isUnchanged(error: unknown): boolean {
   const description = (error as { description?: unknown } | null)?.description;
   return typeof description === "string" && description.includes("message is not modified");
 }
@@ -213,8 +214,13 @@ export async function handleTelegramUpdate(
     ? { id: message.message_id, isPhoto: Array.isArray(message.photo), isText: typeof message.text === "string" }
     : null;
 
+  // The message is about to say something else, so it stops being updated.
+  if (pressedMessage) await store.stopProgress(telegramUserId, pressedMessage.id);
+
   // A pressed button changes its own message instead of adding another one.
-  const show = async (screen: Screen) => {
+  const show = async (
+    screen: Screen,
+  ): Promise<{ messageId: number; isPhoto: boolean } | null> => {
     const payload = {
       chat_id: telegramUserId,
       parse_mode: "HTML",
@@ -229,9 +235,11 @@ export async function handleTelegramUpdate(
           [pressedMessage.isPhoto ? "caption" : "text"]: screen.text,
         },
       );
-      if (edited.ok) return;
+      if (edited.ok) return { messageId: pressedMessage.id, isPhoto: pressedMessage.isPhoto };
     }
-    await send("sendMessage", { ...payload, text: screen.text });
+    const sent = await send("sendMessage", { ...payload, text: screen.text });
+    const messageId = (sent.result as { message_id?: unknown } | undefined)?.message_id;
+    return typeof messageId === "number" ? { messageId, isPhoto: false } : null;
   };
 
   // Shows a screen under a picture; without the picture, as plain text.
@@ -375,28 +383,39 @@ export async function handleTelegramUpdate(
   ];
 
   const momentScreen = (moment: BotMoment, account: BotAccount): Screen => {
-    const waiting = moment.renderStatus === "queued" || moment.renderStatus === "processing";
+    if (moment.progress) {
+      return clipProgressScreen(moment, moment.progress, language, account.notificationsEnabled);
+    }
     const failed = moment.renderStatus === "failed" || moment.renderStatus === "blocked";
-    const state = moment.renderStatus === "queued"
-      ? t.renderQueued
-      : waiting
-        ? t.renderWorking(moment.renderProgress ?? 0)
-        : failed
-          ? `⚠️ ${failureReason(moment.renderError, language)}`
-          : t.momentLimit(clipsUsed(account));
+    const state = failed
+      ? `⚠️ ${failureReason(moment.renderError, language)}`
+      : t.momentLimit(clipsUsed(account));
     return {
       text: `${clipCaption(moment, language, null)}\n\n${state}`,
       buttons: [
-        failed && finalFailures.has(moment.renderError ?? "") ? [] : [waiting
-          ? { text: t.buttonRefresh, callback_data: `moment:${moment.momentId}` }
-          : {
-              text: failed ? t.buttonRetry : t.buttonCreate,
-              callback_data: `make:${moment.momentId}`,
-              style: "success",
-            }],
+        failed && finalFailures.has(moment.renderError ?? "") ? [] : [{
+          text: failed ? t.buttonRetry : t.buttonCreate,
+          callback_data: `make:${moment.momentId}`,
+          style: "success",
+        }],
         [{ text: t.buttonBack, callback_data: "moments" }, menuButton()],
       ],
     };
+  };
+
+  // While its clip is being made, the message keeps itself up to date.
+  const showMoment = async (moment: BotMoment, account: BotAccount) => {
+    const screen = momentScreen(moment, account);
+    const shown = await show(screen);
+    if (shown && moment.progress) {
+      await store.watchProgress({
+        ...shown,
+        telegramUserId,
+        userId: account.userId,
+        momentId: moment.momentId,
+        shownText: screen.text,
+      });
+    }
   };
 
   const showHome = async () => {
@@ -494,7 +513,7 @@ export async function handleTelegramUpdate(
     command: command?.name ?? null,
     data: typeof query?.data === "string" ? query.data : null,
     messageId: !query && typeof message.message_id === "number" ? message.message_id : null,
-    show,
+    show: async (screen) => { await show(screen); },
     send: async (method, payload) => (await send(method, payload)).ok,
     onError: onSendError,
   }, deps.admin);
@@ -573,7 +592,7 @@ export async function handleTelegramUpdate(
     } else if (action === "moment" && id) {
       await needsAccount(async (account) => {
         const moment = await store.moment(account.userId, id);
-        if (moment) await show(momentScreen(moment, account));
+        if (moment) await showMoment(moment, account);
         else {
           // Its clip may have finished since the button was drawn.
           notice = t.momentMissing;
@@ -592,7 +611,7 @@ export async function handleTelegramUpdate(
         }
         alert = code !== null || !account.notificationsEnabled;
         const moment = await store.moment(account.userId, id);
-        if (moment) await show(momentScreen(moment, account));
+        if (moment) await showMoment(moment, account);
       });
     } else if ((action === "clip" || action === "tall") && id) {
       const vertical = action === "tall";
@@ -687,6 +706,55 @@ export function clipCaption(
 export function failureReason(code: string | null, language: AppLanguage): string {
   const reasons: Record<string, string> = botCopy[language].failReasons;
   return reasons[code ?? ""] ?? reasons.other;
+}
+
+const clipSteps: ClipStep[] = ["queue", "record", "design", "finish"];
+const stepIcons: Record<ClipStep, string> = { queue: "⏳", record: "🎥", design: "🎨", finish: "📤" };
+
+const progressButtons = (language: AppLanguage): Button[][] => [[
+  { text: botCopy[language].buttonBack, callback_data: "moments" },
+  { text: botCopy[language].buttonMenu, callback_data: "home" },
+]];
+
+/** A clip on its way: what is done, what happens now and about how long is left. */
+export function clipProgressScreen(
+  clip: ClipFacts,
+  progress: ClipProgress,
+  language: AppLanguage,
+  sendsClips: boolean,
+): Screen {
+  const t = botCopy[language].progress;
+  const current = clipSteps.indexOf(progress.step);
+  const names = { ...t.steps, finish: sendsClips ? t.send : t.save };
+  const steps = clipSteps.map((step, index) => {
+    const [later, now, done] = names[step];
+    if (index < current) return `✅ ${done}`;
+    return index === current ? `${stepIcons[step]} <b>${now}</b>` : `▫️ ${later}`;
+  });
+  return {
+    text: [
+      clipCaption(clip, language, null),
+      "",
+      ...steps,
+      "",
+      ...(progress.step === "queue" && progress.ahead > 0 ? [t.ahead(progress.ahead)] : []),
+      progress.minutesLeft === null ? t.late : t.left(progress.minutesLeft),
+      sendsClips ? t.waitSend : t.waitSave,
+    ].join("\n"),
+    buttons: progressButtons(language),
+  };
+}
+
+/** What a progress message turns into once the clip is made. */
+export function clipReadyScreen(clip: ClipFacts, language: AppLanguage, sent: boolean): Screen {
+  const t = botCopy[language];
+  return {
+    text: `${clipCaption(clip, language, null)}\n\n✅ ${sent ? t.progress.readySent : t.progress.readySaved}`,
+    buttons: [[
+      { text: t.buttonMoments, callback_data: "moments" },
+      { text: t.buttonClips, callback_data: "clips" },
+    ], [{ text: t.buttonMenu, callback_data: "home" }]],
+  };
 }
 
 // Sent when a clip the person asked for could not be made.

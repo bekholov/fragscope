@@ -47,6 +47,7 @@ const migrationNames = [
   "020_bot_notices_and_auto_clips.sql",
   "021_match_reports.sql",
   "022_vertical_clips.sql",
+  "023_clip_progress.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

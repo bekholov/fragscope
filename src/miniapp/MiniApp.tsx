@@ -1,4 +1,5 @@
 import { clipLimitText } from "../clipLimit";
+import { ClipSteps } from "../ClipSteps";
 import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import MatchTimeline from "../components/moments/MatchTimeline";
@@ -60,10 +61,11 @@ function Empty({ title, text, children }: { title: string; text: string; childre
   );
 }
 
-function MomentRow({ moment, clip, t, onChange, onWatch }: {
+function MomentRow({ moment, clip, t, language, onChange, onWatch }: {
   moment: Moment;
   clip: Clip | undefined;
   t: Copy;
+  language: AppLanguage;
   onChange: () => void;
   onWatch: (id: string) => void;
 }) {
@@ -97,11 +99,9 @@ function MomentRow({ moment, clip, t, onChange, onWatch }: {
         <p>{t.kills(moment.kills, moment.headshots)}</p>
         {problem && <p className="problem" role={error ? "alert" : undefined}>{problem}</p>}
       </div>
-      {working ? (
-        <span className="working" role="status">
-          {moment.clip === "queued" ? t.queued : t.recording(moment.progress ?? 0)}
-        </span>
-      ) : clip ? (
+      {moment.progress ? (
+        <ClipSteps progress={moment.progress} language={language} />
+      ) : working ? null : clip ? (
         <button type="button" className="quiet" onClick={() => onWatch(clip.id)}>{t.watch}</button>
       ) : moment.canCreate ? (
         <button type="button" className="main" disabled={sending} onClick={() => void create()}>
@@ -159,6 +159,7 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
                 moment={moment}
                 clip={clips.find((item) => item.momentId === moment.id)}
                 t={t}
+                language={language}
                 onChange={onChange}
                 onWatch={onWatch}
               />

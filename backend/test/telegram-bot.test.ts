@@ -43,7 +43,7 @@ const moment: BotMoment = {
   killCount: 4,
   headshotCount: 1,
   renderStatus: null,
-  renderProgress: null,
+  progress: null,
   renderError: null,
 };
 const account: BotAccount = {
@@ -101,6 +101,7 @@ function bot(options: {
 } = {}) {
   const calls: Array<{ method: string; payload: Payload; upload?: TelegramUpload }> = [];
   const events: unknown[][] = [];
+  const watching: unknown[][] = [];
   const broadcasts: Broadcast[] = [];
   let language: "uz" | "ru" | "en" | null = null;
   let chosen = options.chosen ?? true;
@@ -119,6 +120,8 @@ function bot(options: {
     account: async () => current,
     moments: async (_userId, limit, offset) => moments.slice(offset, offset + limit),
     moment: async (_userId, id) => moments.find((item) => item.momentId === id) ?? null,
+    watchProgress: async (message) => { watching.push(["watch", message]); },
+    stopProgress: async (...args) => { watching.push(["stop", ...args]); },
     createClip: async (...args) => {
       events.push(["create", ...args]);
       return options.createResult ?? null;
@@ -159,6 +162,7 @@ function bot(options: {
   return {
     calls,
     events,
+    watching,
     broadcasts,
     update,
     last: (method: string) => calls.filter((call) => call.method === method).at(-1)?.payload,
@@ -281,10 +285,35 @@ test("a clip can be made from the bot, page by page", async () => {
   assert.match(full.last("answerCallbackQuery")?.text ?? "", /limiti tugadi/);
   assert.equal(full.last("answerCallbackQuery")?.show_alert, true);
 
-  const working = bot({ moments: [{ ...moment, renderStatus: "processing", renderProgress: 40 }] });
-  await working.press(`moment:${moment.momentId}`);
-  assert.match(working.last("editMessageText")?.text ?? "", /40%/);
-  assert.ok(!actions(working.last("editMessageText")).includes(`make:${moment.momentId}`));
+});
+
+test("a clip being made shows its steps and the message is kept up to date", async () => {
+  const progress = { step: "record" as const, ahead: 0, minutesLeft: 3 };
+  const working = bot({ moments: [{ ...moment, renderStatus: "processing", progress }] });
+  await working.press(`moment:${moment.momentId}`, "photo");
+  const text = working.last("editMessageCaption")?.caption ?? "";
+  assert.match(text, /✅ Navbat keldi\n🎥 <b>O‘yindan yozib olinmoqda<\/b>\n▫️ Dizayn qo‘shiladi\n▫️ Sizga yuboriladi/);
+  assert.match(text, /Yana taxminan 3 daqiqa\.\nKutib o‘tirmang/);
+  assert.doesNotMatch(text, /%/);
+  assert.deepEqual(actions(working.last("editMessageCaption")), ["moments", "home"]);
+  assert.deepEqual(working.watching, [
+    ["stop", "42", 7],
+    ["watch", {
+      telegramUserId: "42", messageId: 7, isPhoto: true,
+      userId: "user-1", momentId: moment.momentId, shownText: text,
+    }],
+  ]);
+  // Leaving the screen ends the updates and starts none.
+  await working.press("home", "photo");
+  assert.deepEqual(working.watching.slice(2), [["stop", "42", 7]]);
+
+  // From a match report the steps open in a message of their own.
+  await working.press(`new:moment:${moment.momentId}`, "photo");
+  assert.deepEqual(
+    { ...(working.watching.at(-1)?.[1] as object), shownText: "" },
+    { telegramUserId: "42", messageId: 1, isPhoto: false,
+      userId: "user-1", momentId: moment.momentId, shownText: "" },
+  );
 });
 
 test("a clip is sent again by file id and queued when that fails", async () => {
