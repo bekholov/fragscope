@@ -677,7 +677,9 @@ function ClipsPage({
           <>
             <div className="library-tabs" role="tablist" aria-label={t.highlightLibraryTitle}>
               {([
-                ["all", t.libraryTabAll, faceitMoments.length + videos.length],
+                ["all", t.libraryTabAll, faceitMoments.filter((moment) =>
+                  moment.render_status !== "completed"
+                ).length + videos.length],
                 ["uncreated", t.libraryTabUncreated, faceitMoments.filter((moment) => !moment.render_job_id).length],
                 ["progress", t.libraryTabInProgress, faceitMoments.filter((moment) =>
                   ["queued", "processing"].includes(moment.render_status ?? "")
