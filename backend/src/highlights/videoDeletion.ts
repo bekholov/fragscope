@@ -1,8 +1,7 @@
-import { config } from "../config.js";
 import { pool } from "../db/pool.js";
-import { LocalPrivateVideoStorage } from "./videoStorage.js";
+import { createVideoStorage, type VideoStorage } from "./r2VideoStorage.js";
 
-type VideoFiles = Pick<LocalPrivateVideoStorage, "delete" | "deleteThumbnail">;
+type VideoFiles = Pick<VideoStorage, "delete" | "deleteThumbnail">;
 
 /**
  * Deletes a clip and gives its space back. Its moment can become a clip again,
@@ -11,7 +10,7 @@ type VideoFiles = Pick<LocalPrivateVideoStorage, "delete" | "deleteThumbnail">;
 export async function deleteUserHighlightVideo(
   userId: string,
   videoId: string,
-  storage: VideoFiles = new LocalPrivateVideoStorage(config.VIDEO_STORAGE_DIR || undefined),
+  storage: VideoFiles = createVideoStorage(),
 ): Promise<boolean> {
   const client = await pool.connect();
   let files: { storage_id: string; thumbnail_storage_id: string | null };

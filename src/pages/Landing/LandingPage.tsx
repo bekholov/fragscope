@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Pause, Play, Send } from "lucide-react";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../../features";
-import { languagePaths, privacyPaths } from "../../i18n/language";
+import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
 import { privacyCopy } from "../Privacy/privacyCopy";
 import { landingCopy } from "./landingCopy";
@@ -79,6 +79,8 @@ function LandingPage({ language }: { language: Language }) {
             <a
               key={item}
               href={languagePaths[item]}
+              // "/" alone is not a choice, so the click is what gets remembered.
+              onClick={() => saveLanguage(item)}
               hrefLang={item.toLowerCase()}
               lang={item.toLowerCase()}
               aria-current={item === language ? "page" : undefined}

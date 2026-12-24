@@ -53,6 +53,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
+- `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
 - `backend/src/db/migrations/`: 001-020. 015-020 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
@@ -62,6 +63,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 Frontend, ildizdan: `npm.cmd run dev | test | lint | build`
 Backend, `backend/` dan: `npm.cmd run dev | start | migrate | typecheck | test`
 Workerlar, har biri alohida jarayon: `worker` (FACEIT demo yuklash), `steam-worker` (Steam matchini topish va demosini yuklash), `parser-worker`, `render-worker`, `telegram-worker` (video yuborish), `telegram-link-worker` (bot: buyruqlar va akkaunt bog'lash).
+`npm run backup`: bazaning nusxasini hozir R2'ga yozadi, `npm run backup -- --download` oxirgisini yuklab oladi. Tiklash: bo'sh bazaga `pg_restore --no-owner --no-acl -d <baza> <fayl>`.
 `npm run telegram-setup`: botning ochiq profilini (ikonka, buyruqlar menyusi, tavsif) yozadi. Faqat foydalanuvchi ruxsati bilan.
 
 Backendda `build` va `lint` skripti yo'q. Ildizdagi `lint` backendni ham tekshiradi.
@@ -75,7 +77,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 175 o'tdi, 15 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan) | 181 o'tdi, 16 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
 | Migration 001-020, bo'sh bazada | o'tdi |
 
@@ -95,7 +97,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
 9. **Tuzatildi: bepul tarif.** Migration 016 `free` rejasini qo'shadi: oyiga 5 klip, 2 GB, bir vaqtda 1 render. U kirishda o'zi biriktiriladi (`identity.ts`), boshqa rejani almashtirmaydi. Pullik rejalar, ularni biriktirish vositasi va to'lov tizimi yo'q. 2 GB to'lsa yangi klip saqlanmaydi, joyni klip o'chirib bo'shatish mumkin. Pullik obuna tugaganda uning `status` i `expired` qilinishi kerak, aks holda bepul reja qaytmaydi.
-10. Media faqat lokal diskda saqlanadi.
+10. **Kod tayyor: kliplar R2'da** (`r2VideoStorage.ts`). `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` to'rttasi berilsa yoqiladi, aks holda lokal disk. API ham, render worker ham bir xil qiymat olishi kerak. Brauzer klipni 3 soatlik imzolangan havola orqali to'g'ridan-to'g'ri R2'dan oladi (CSP `media-src` shunga ochilgan). Lokal diskdagi eski kliplar R2'ga ko'chirilmaydi. Haqiqiy R2 bilan hali sinalmagan, jumladan yuklab olishdagi `response-content-disposition`.
 11. **Hal qilindi:** frontend va backend birga chiqarildi.
 
 12. **Tuzatildi va production'da: Steam login brauzerga bog'landi.** `/start` `fragscope_steam_state` cookie'sini qo'yadi, callback uni `state` bilan solishtiradi. `STEAM_RETURN_URL` Vercel domenida qolishi shart. `SESSION_SECRET` da katta-kichik harf, raqam va belgi bo'lishi kerak.
@@ -132,6 +134,8 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Klipni o'chirish (`videoDeletion.ts`): saytda, mini app'da va botda, tasdiq bilan. Fayl va joy bo'shaydi, moment qayta klip qilinishi mumkin, oylik limit qaytmaydi. Klip manzilidagi `?key=` faqat GET/HEAD uchun, o'chirishga ruxsat bermaydi. Sayt va mini app lokal brauzerda sinaldi, botdagi tugma faqat testda.
 - Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Akkauntni butunlay o'chirish funksiyasi yo'q, murojaat manzili `src/features.ts` dagi `contactUrl` (hozircha `null`, bo'lim ko'rinmaydi).
 - Umumiy kompyuter eslatmasi (`SharedComputerNote.tsx`): kirgandan keyin chiqadi, javob akkaunt bo'yicha brauzerda saqlanadi, Telegram ichida chiqmaydi.
+- `RUN_TELEGRAM_BOT=true`: bot va klip yuborish API ichida ishlaydi. Shunda `telegram-link-worker` va `telegram-worker` ni shu bot tokeni bilan boshqa joyda (shu kompyuterda ham) ishga tushirmang. Ikki nusxadan bittasi ishlashini bazadagi advisory lock ta'minlaydi, baza uzilsa o'zi qayta ulanadi (lokal sinaldi).
+- `RUN_DATABASE_BACKUP=true`: kuniga bir marta `pg_dump` nusxasi R2'dagi `backups/` ga yoziladi, oxirgi 14 tasi qoladi, xato bo'lsa adminga Telegram xabari boradi. Haqiqiy dump bo'sh bazaga tiklab sinaldi. Render'dagi `pg_dump` versiyasi bazanikidan past bo'lsa ishlamaydi, birinchi ishga tushirishda jurnalni tekshiring.
 - Klip yozilayotganda match ishi (`highlight_jobs`) qayta navbatga tushadi, shuning uchun match tayyorligini `status` emas, `parsed_at` bo'yicha aniqlang.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.

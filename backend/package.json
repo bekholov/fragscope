@@ -15,7 +15,8 @@
     "telegram-setup": "tsx src/highlights/telegramSetup.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --import tsx --test test/**/*.test.ts",
-    "migrate": "tsx src/db/migrate.ts"
+    "migrate": "tsx src/db/migrate.ts",
+    "backup": "tsx src/background/backupNow.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -23,6 +24,7 @@
     "@fastify/cors": "^11.2.0",
     "@fastify/rate-limit": "^10.3.0",
     "@laihoe/demoparser2": "0.42.3",
+    "aws4fetch": "^1.0.20",
     "dotenv": "^17.2.3",
     "fastify": "^5.6.2",
     "pg": "^8.16.3",

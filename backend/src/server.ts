@@ -13,6 +13,7 @@ import {
   serializeErrorForLog,
   serializeRequestForLog,
 } from "./logging.js";
+import { startBackgroundTasks } from "./background/tasks.js";
 import { registerAdminRoutes } from "./admin/adminRoutes.js";
 import { readClipKey } from "./miniapp/clipKey.js";
 import { registerMiniAppRoutes } from "./miniapp/miniAppRoutes.js";
@@ -877,8 +878,11 @@ app.post("/api/player/sync", async (request, reply) => {
 const isMainModule = process.argv[1] !== undefined &&
   pathToFileURL(resolve(process.argv[1])).href === import.meta.url;
 
+const backgroundTasks = new AbortController();
+let backgroundTasksDone: Promise<void> = Promise.resolve();
 if (isMainModule) {
   await app.listen({ host: config.HOST, port: config.PORT });
+  backgroundTasksDone = startBackgroundTasks(backgroundTasks.signal, app.log);
 }
 
 const scheduledSyncRuns = new Set<Promise<void>>();
@@ -926,9 +930,11 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   shutdownPromise = (async () => {
     if (synchronizationInterval) clearInterval(synchronizationInterval);
     app.log.info({ signal }, "server shutdown started");
+    backgroundTasks.abort();
     try {
       await Promise.all([
         app.close(),
+        backgroundTasksDone,
         ...scheduledSyncRuns,
       ]);
     } finally {

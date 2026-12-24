@@ -1,5 +1,5 @@
 import { contactUrl } from "../../features";
-import { languagePaths, privacyPaths } from "../../i18n/language";
+import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
 import { privacyCopy } from "./privacyCopy";
 import "../Landing/Landing.css";
@@ -21,6 +21,8 @@ function PrivacyPage({ language }: { language: Language }) {
             <a
               key={item}
               href={privacyPaths[item]}
+              // "/" alone is not a choice, so the click is what gets remembered.
+              onClick={() => saveLanguage(item)}
               hrefLang={item.toLowerCase()}
               lang={item.toLowerCase()}
               aria-current={item === language ? "page" : undefined}

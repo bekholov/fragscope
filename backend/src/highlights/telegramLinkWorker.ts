@@ -42,18 +42,28 @@ function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-export async function runTelegramLinkWorker(options: {
+export async function runTelegramLinkWorker(settings: {
   token: string;
   pollMs: number;
   signal: AbortSignal;
   fetcher?: typeof fetch;
 }): Promise<void> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = settings.fetcher ?? fetch;
   const lockClient = await pool.connect();
+  // The lock lives in this connection. Without it another bot may start, so
+  // this one has to stop.
+  const lockLost = new AbortController();
+  const onLockLost = () => lockLost.abort();
+  lockClient.on("error", onLockLost);
+  const options = {
+    ...settings,
+    signal: AbortSignal.any([settings.signal, lockLost.signal]),
+  };
   const lock = await lockClient.query<{ acquired: boolean }>(
     "SELECT pg_try_advisory_lock(68123, 1) AS acquired",
   );
   if (!lock.rows[0]?.acquired) {
+    lockClient.off("error", onLockLost);
     lockClient.release();
     throw new Error("telegram_link_worker_already_running");
   }
@@ -186,16 +196,25 @@ export async function runTelegramLinkWorker(options: {
     }
   } finally {
     await broadcasting;
-    await lockClient.query("SELECT pg_advisory_unlock(68123, 1)");
-    lockClient.release();
+    let unlocked = false;
+    try {
+      if (!lockLost.signal.aborted) {
+        await lockClient.query("SELECT pg_advisory_unlock(68123, 1)");
+        unlocked = true;
+      }
+    } finally {
+      lockClient.off("error", onLockLost);
+      // Closing the connection gives the lock back as well.
+      lockClient.release(!unlocked);
+    }
   }
+  if (lockLost.signal.aborted) throw new Error("telegram_link_worker_connection_lost");
 }
 
-const controller = new AbortController();
-process.once("SIGINT", () => controller.abort());
-process.once("SIGTERM", () => controller.abort());
-
 if (process.argv[1]?.endsWith("telegramLinkWorker.ts") || process.argv[1]?.endsWith("telegramLinkWorker.js")) {
+  const controller = new AbortController();
+  process.once("SIGINT", () => controller.abort());
+  process.once("SIGTERM", () => controller.abort());
   if (!config.TELEGRAM_BOT_TOKEN) {
     console.error(JSON.stringify({
       stage: "telegram_link_worker_startup",

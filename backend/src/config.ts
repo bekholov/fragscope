@@ -140,6 +140,23 @@ const configSchema = z.object({
   FFPROBE_PATH: z.string().default("ffprobe"),
   VIDEO_STORAGE_DIR: z.string().optional(),
   VIDEO_TEMP_DIR: z.string().optional(),
+  // The bucket's S3 address as Cloudflare shows it, without the bucket name.
+  R2_ENDPOINT: z.preprocess(
+    emptyAsUndefined,
+    z.string()
+      .regex(/^https:\/\/[0-9a-f]{32}(\.[a-z]+)?\.r2\.cloudflarestorage\.com$/)
+      .optional(),
+  ),
+  R2_BUCKET: z.preprocess(
+    emptyAsUndefined,
+    z.string().regex(/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/).optional(),
+  ),
+  R2_ACCESS_KEY_ID: z.preprocess(emptyAsUndefined, z.string().optional()),
+  R2_SECRET_ACCESS_KEY: z.preprocess(emptyAsUndefined, z.string().optional()),
+  // Jobs that can share the API's process instead of running on their own.
+  RUN_TELEGRAM_BOT: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  RUN_DATABASE_BACKUP: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
+  PG_DUMP_PATH: z.string().default("pg_dump"),
   VIDEO_MAX_FILE_SIZE_BYTES: z.coerce.number().int().min(1024).default(524288000),
   VIDEO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(4).default(1),
   VIDEO_WORKER_POLL_MS: z.coerce.number().int().min(250).max(30000).default(2000),
@@ -177,6 +194,25 @@ const configSchema = z.object({
       code: "custom",
       path: ["STEAM_RETURN_URL"],
       message: "must use the Steam realm origin",
+    });
+  }
+
+  const r2Fields = ["R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"] as const;
+  const hasR2 = r2Fields.some((field) => value[field]);
+  for (const field of r2Fields) {
+    if ((hasR2 || value.RUN_DATABASE_BACKUP) && !value[field]) {
+      context.addIssue({
+        code: "custom",
+        path: [field],
+        message: "is required together with the other R2 settings",
+      });
+    }
+  }
+  if (value.RUN_TELEGRAM_BOT && !value.TELEGRAM_BOT_TOKEN) {
+    context.addIssue({
+      code: "custom",
+      path: ["TELEGRAM_BOT_TOKEN"],
+      message: "is required to run the bot",
     });
   }
 

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
-import { LocalPrivateVideoStorage } from "./videoStorage.js";
+import { R2Error } from "../storage/r2.js";
+import { createVideoStorage } from "./r2VideoStorage.js";
 import type { AppLanguage } from "./momentText.js";
 import { logWorkerError, telegramApiRequest, TelegramBotApiError } from "./telegramApi.js";
 import {
@@ -28,9 +29,7 @@ type TelegramDeliveryJob = {
   max_attempts: number;
 };
 
-const storage = new LocalPrivateVideoStorage(
-  config.VIDEO_STORAGE_DIR || undefined,
-);
+const storage = createVideoStorage();
 
 export async function claimNextTelegramDelivery(
   workerId: string,
@@ -317,34 +316,47 @@ async function processTelegramDelivery(
   retryBaseSeconds: number,
 ): Promise<void> {
   try {
-    const path = await storage.resolveVerifiedFile(
+    const token = config.TELEGRAM_BOT_TOKEN;
+    if (!token) {
+      throw new TelegramDeliveryError("telegram_bot_not_configured", false);
+    }
+    const details = await loadDeliveryDetails(job);
+    const fileId = await storage.withVerifiedFile(
       job.user_id,
       job.storage_id,
       Number(job.file_size_bytes),
       job.sha256,
-    );
-    if (!config.TELEGRAM_BOT_TOKEN) {
-      throw new TelegramDeliveryError("telegram_bot_not_configured", false);
-    }
-    const fileId = await sendTelegramVideo(
-      config.TELEGRAM_BOT_TOKEN,
-      job.chat_id,
-      path,
-      config.TELEGRAM_MAX_VIDEO_BYTES,
-      fetch,
-      await loadDeliveryDetails(job),
+      (path) => sendTelegramVideo(
+        token,
+        job.chat_id,
+        path,
+        config.TELEGRAM_MAX_VIDEO_BYTES,
+        fetch,
+        details,
+      ),
     );
     await completeTelegramDelivery(job, workerId, fileId);
   } catch (error) {
     const deliveryError = error instanceof TelegramDeliveryError
       ? error
-      : new TelegramDeliveryError("telegram_video_integrity_failed", false);
+      : error instanceof R2Error && error.status !== 404
+        ? new TelegramDeliveryError("video_storage_unavailable", true)
+        : new TelegramDeliveryError("telegram_video_integrity_failed", false);
     await failTelegramDelivery(job, workerId, deliveryError, retryBaseSeconds);
     console.error(JSON.stringify({
       stage: "telegram_delivery",
       code: deliveryError.code,
     }));
   }
+}
+
+export function telegramDeliveryOptions() {
+  return {
+    pollMs: config.VIDEO_WORKER_POLL_MS,
+    // Longer than the upload timeout, or another worker sends the clip twice.
+    leaseSeconds: Math.max(120, config.DEMO_JOB_LEASE_SECONDS),
+    retryBaseSeconds: config.DEMO_RETRY_BASE_SECONDS,
+  };
 }
 
 export async function runTelegramDeliveryWorker(options: {

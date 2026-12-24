@@ -43,6 +43,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: kirish, statistika va matchlarni topish uchun.",
           "Telegram: bot orqali klip va xabar yuborish uchun.",
           "Vercel va Render: sayt, server va baza shu xizmatlarda ishlaydi.",
+          "Cloudflare: klip fayllari va bazaning zaxira nusxasi yopiq omborda turadi.",
           "Anthropic (Claude): faqat AI sharh tugmasini bossangiz, o‘sha momentning o‘yin faktlari yuboriladi. Ismingiz va SteamID’ingiz yuborilmaydi.",
         ],
       },
@@ -58,6 +59,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         items: [
           "Demo fayllar yuklanganidan 30 kun o‘tgach o‘chiriladi. Undan olingan momentlar ro‘yxati qoladi.",
           "Klipni saytdagi Kliplar sahifasida, ilovada yoki botda o‘chirasiz. Fayl serverdan ham o‘chadi, Telegram chatiga kelgan video esa chatda qoladi.",
+          "Bazaning zaxira nusxalari taxminan 14 kun turadi. O‘chirilgan yozuvlar shu muddatdan keyin ulardan ham yo‘qoladi.",
           "Match kodlarini va Telegram ulanishini saytdagi Profil sahifasida o‘chirasiz.",
         ],
       },
@@ -96,6 +98,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: вход, статистика и поиск матчей.",
           "Telegram: отправка клипов и сообщений через бота.",
           "Vercel и Render: на них работают сайт, сервер и база.",
+          "Cloudflare: файлы клипов и резервная копия базы лежат в закрытом хранилище.",
           "Anthropic (Claude): только если вы нажали кнопку AI-комментария, туда уходят игровые факты этого момента. Имя и SteamID не передаются.",
         ],
       },
@@ -111,6 +114,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         items: [
           "Файлы демо удаляются через 30 дней после загрузки. Список моментов из них остаётся.",
           "Клип можно удалить на странице «Клипы», в приложении или в боте. Файл удаляется и с сервера, а видео, уже присланное в чат Telegram, остаётся в чате.",
+          "Резервные копии базы хранятся около 14 дней. После этого удалённые записи исчезают и из них.",
           "Коды матчей и подключение Telegram удаляются на странице профиля на сайте.",
         ],
       },
@@ -149,6 +153,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: sign-in, statistics and finding your matches.",
           "Telegram: sending clips and messages through the bot.",
           "Vercel and Render: they run the site, the server and the database.",
+          "Cloudflare: clip files and the backup copy of the database are kept in private storage.",
           "Anthropic (Claude): only when you press the AI caster button, the game facts of that moment are sent. Your name and SteamID are not.",
         ],
       },
@@ -164,6 +169,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         items: [
           "Demo files are deleted 30 days after they are downloaded. The list of moments found in them stays.",
           "You can delete a clip on the Clips page, in the app or in the bot. The file is removed from the server too; a video already sent to your Telegram chat stays in the chat.",
+          "Backup copies of the database are kept for about 14 days. After that, deleted records are gone from them too.",
           "You can remove your match codes and the Telegram connection on the site's Profile page.",
         ],
       },

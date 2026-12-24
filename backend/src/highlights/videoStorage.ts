@@ -30,7 +30,7 @@ function isWithin(parent: string, candidate: string): boolean {
       !isAbsolute(path));
 }
 
-function assertIdentifiers(userId: string, storageId: string): void {
+export function assertVideoIdentifiers(userId: string, storageId: string): void {
   if (!uuidPattern.test(userId) || !uuidPattern.test(storageId)) {
     throw new Error("invalid_video_storage_identifier");
   }
@@ -75,7 +75,7 @@ export class LocalPrivateVideoStorage {
     maxBytes: number,
   ): Promise<StoredVideo> {
     const storageId = randomUUID();
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
       throw new Error("invalid_video_size_limit");
     }
@@ -130,7 +130,7 @@ export class LocalPrivateVideoStorage {
     maxBytes: number,
   ): Promise<StoredVideo> {
     const storageId = randomUUID();
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
       throw new Error("invalid_thumbnail_size_limit");
     }
@@ -181,7 +181,7 @@ export class LocalPrivateVideoStorage {
     expectedSize: number,
     expectedSha256: string,
   ): Promise<string> {
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     if (
       !Number.isSafeInteger(expectedSize) ||
       expectedSize <= 0 ||
@@ -212,7 +212,7 @@ export class LocalPrivateVideoStorage {
     expectedSize: number,
     expectedSha256: string,
   ): Promise<string> {
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     if (
       !Number.isSafeInteger(expectedSize) ||
       expectedSize <= 0 ||
@@ -244,13 +244,23 @@ export class LocalPrivateVideoStorage {
     return path;
   }
 
+  async withVerifiedFile<T>(
+    userId: string,
+    storageId: string,
+    expectedSize: number,
+    expectedSha256: string,
+    task: (path: string) => Promise<T>,
+  ): Promise<T> {
+    return task(await this.resolveVerifiedFile(userId, storageId, expectedSize, expectedSha256));
+  }
+
   async delete(userId: string, storageId: string): Promise<void> {
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     await rm(resolve(this.root, userId, `${storageId}.mp4`), { force: true });
   }
 
   async deleteThumbnail(userId: string, storageId: string): Promise<void> {
-    assertIdentifiers(userId, storageId);
+    assertVideoIdentifiers(userId, storageId);
     await rm(resolve(this.root, userId, `${storageId}.jpg`), { force: true });
   }
 

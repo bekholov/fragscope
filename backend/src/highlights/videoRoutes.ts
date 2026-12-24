@@ -1,10 +1,10 @@
 import { createReadStream } from "node:fs";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { config } from "../config.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
-import { LocalPrivateVideoStorage } from "./videoStorage.js";
+import { createVideoStorage, type R2VideoStorage } from "./r2VideoStorage.js";
+import type { LocalPrivateVideoStorage } from "./videoStorage.js";
 
 export function parseByteRange(
   header: string | undefined,
@@ -42,12 +42,12 @@ export function registerHighlightVideoRoutes(
     listVideos?: typeof listUserHighlightVideos;
     findVideo?: typeof findUserHighlightVideo;
     deleteVideo?: typeof deleteUserHighlightVideo;
-    storage?: Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">;
+    storage?:
+      | Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">
+      | Pick<R2VideoStorage, "videoLink" | "thumbnailLink">;
   },
 ): void {
-  const storage = options.storage ?? new LocalPrivateVideoStorage(
-    config.VIDEO_STORAGE_DIR || undefined,
-  );
+  const storage = options.storage ?? createVideoStorage();
 
   app.get("/api/player/highlights/library", async (request, reply) => {
     const userId = await options.getUserId(request);
@@ -83,6 +83,11 @@ export function registerHighlightVideoRoutes(
     ) {
       return reply.code(404).send({ error: "Thumbnail not found" });
     }
+    if ("thumbnailLink" in storage) {
+      return reply
+        .header("Cache-Control", "private, no-store")
+        .redirect(await storage.thumbnailLink(userId, video.thumbnailStorageId));
+    }
     let path: string;
     try {
       path = await storage.resolveVerifiedThumbnail(
@@ -113,6 +118,17 @@ export function registerHighlightVideoRoutes(
     );
     if (!video) return reply.code(404).send({ error: "Video not found" });
 
+    const download = (request.query as Record<string, unknown> | undefined)?.download === "1";
+    const disposition =
+      `${download ? "attachment" : "inline"}; filename="fragscope-${video.videoId}.mp4"`;
+    // The browser takes the clip straight from the bucket, so watching costs
+    // this server no traffic.
+    if ("videoLink" in storage) {
+      return reply
+        .header("Cache-Control", "private, no-store")
+        .redirect(await storage.videoLink(userId, video.storageId, disposition));
+    }
+
     let path: string;
     try {
       path = await storage.resolveVerifiedFile(
@@ -141,14 +157,7 @@ export function registerHighlightVideoRoutes(
       .header("Content-Type", "video/mp4")
       .header("Content-Length", String(end - start + 1))
       .header("Cache-Control", "private, no-store")
-      .header(
-        "Content-Disposition",
-        request.query &&
-            typeof request.query === "object" &&
-            (request.query as Record<string, unknown>).download === "1"
-          ? `attachment; filename="fragscope-${video.videoId}.mp4"`
-          : `inline; filename="fragscope-${video.videoId}.mp4"`,
-      );
+      .header("Content-Disposition", disposition);
     if (range) {
       reply
         .code(206)

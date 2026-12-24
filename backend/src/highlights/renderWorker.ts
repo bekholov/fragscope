@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
 import { DemoAcquisitionError } from "./errors.js";
+import { createVideoStorage } from "./r2VideoStorage.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
 import {
   getDefaultVideoTempRoot,
@@ -46,9 +47,9 @@ export class RenderError extends Error {
 const demoStorage = new LocalPrivateDemoStorage(
   config.DEMO_STORAGE_DIR || undefined,
 );
-const videoStorage = new LocalPrivateVideoStorage(
-  config.VIDEO_STORAGE_DIR || undefined,
-);
+const videoStorage = createVideoStorage();
+// Recording always happens on this computer's disk.
+const workspace = new LocalPrivateVideoStorage();
 
 function numberOrNull(value: string | number | null): number | null {
   if (value === null) return null;
@@ -834,7 +835,7 @@ export async function processRenderJob(
       Number(job.demo_file_size_bytes),
       job.demo_sha256,
     );
-    tempDirectory = await videoStorage.createPrivateTempDirectory(
+    tempDirectory = await workspace.createPrivateTempDirectory(
       config.VIDEO_TEMP_DIR || getDefaultVideoTempRoot(),
     );
     const rawPath = resolve(tempDirectory, "capture.mp4");
