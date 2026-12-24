@@ -101,3 +101,9 @@ test("rejects malformed, unknown, and all-zero scoring weights", () => {
     /invalid_highlight_scoring_weights/,
   );
 });
+
+test("a slow pair of kills scores below a real double kill", () => {
+  const slow = moment();
+  slow.evidence.slow = true;
+  assert.ok(scoreMoment(slow).score < scoreMoment(moment()).score);
+});

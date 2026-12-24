@@ -8,6 +8,7 @@ import type {
 
 const multiKillWindowMs = 5_000;
 const headshotStreakSize = 3;
+const bestRoundWindowMs = 30_000;
 
 function isEnemyKill(kill: ParsedKillEvent): boolean {
   return Boolean(
@@ -70,6 +71,39 @@ function teamAliveCounts(
     }
   }
   return counts;
+}
+
+// Most kills first, then the quicker ones, then more headshots, then the later round.
+function compareRounds(left: ParsedKillEvent[], right: ParsedKillEvent[]): number {
+  const span = (kills: ParsedKillEvent[]) =>
+    kills[kills.length - 1].timestampMs! - kills[0].timestampMs!;
+  const headshots = (kills: ParsedKillEvent[]) =>
+    kills.filter((kill) => kill.isHeadshot === true).length;
+  return right.length - left.length ||
+    span(left) - span(right) ||
+    headshots(right) - headshots(left) ||
+    right[0].tick - left[0].tick;
+}
+
+/**
+ * A player whose match held no real moment still gets their best round, if it
+ * has two kills close enough to fit one clip.
+ */
+function bestRound(rounds: ParsedKillEvent[][]): DetectedMoment | null {
+  const candidates: ParsedKillEvent[][] = [];
+  for (const kills of rounds) {
+    if (kills.some((kill) => kill.timestampMs === null)) continue;
+    let start = 0;
+    for (let end = 0; end < kills.length; end += 1) {
+      while (kills[end].timestampMs! - kills[start].timestampMs! > bestRoundWindowMs) start += 1;
+      if (end > start) candidates.push(kills.slice(start, end + 1));
+    }
+  }
+  const best = candidates.sort(compareRounds)[0];
+  if (!best) return null;
+  const type = best.length === 2 ? "double_kill" : best.length === 3 ? "triple_kill" : "quad_kill";
+  const moment = makeMoment(type, best[0].roundNumber!, best[0].killerSteamId!, best);
+  return { ...moment, evidence: { ...moment.evidence, slow: true } };
 }
 
 export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
@@ -259,6 +293,24 @@ export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
     }
   }
   for (const moment of clutchByRound.values()) add(moment);
+
+  const playersWithMoments = new Set(
+    [...detections.values()].map((moment) => moment.playerSteamId),
+  );
+  const roundsByPlayer = new Map<string, ParsedKillEvent[][]>();
+  for (const kills of killsByPlayerAndRound.values()) {
+    const player = kills[0].killerSteamId!;
+    if (playersWithMoments.has(player)) continue;
+    const rounds = roundsByPlayer.get(player) ?? [];
+    rounds.push([...kills].sort(
+      (left, right) => left.tick - right.tick || left.eventIndex - right.eventIndex,
+    ));
+    roundsByPlayer.set(player, rounds);
+  }
+  for (const rounds of roundsByPlayer.values()) {
+    const moment = bestRound(rounds);
+    if (moment) add(moment);
+  }
 
   return [...detections.values()].sort(
     (left, right) =>

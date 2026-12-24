@@ -101,7 +101,7 @@ export function scoreMoment(
   add("ace", 1, moment.momentType === "ace");
   add(
     "consecutive",
-    1,
+    moment.evidence.slow ? 0 : 1,
     moment.evidence.eventIndices.length > 1,
   );
   add("evidenceCompleteness", evidenceCompleteness(moment));

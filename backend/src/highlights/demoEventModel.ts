@@ -88,6 +88,8 @@ export type DetectedMoment = {
     roundWinner: DemoTeam | null;
     knownHeadshots: number;
     unknownHeadshots: number;
+    /** The kills are further apart than a real multi-kill. */
+    slow?: true;
   };
 };
 

@@ -551,7 +551,7 @@ function ClipsPage({
               })}
             </div>
             {faceitMoments.length === 0 && faceitProcessing.length > 0 &&
-            faceitProcessing.every((item) => item.status === "completed") ? (
+            faceitProcessing.every((item) => item.parsed_at !== null) ? (
               <p className="muted">{t.detectedMomentsEmpty}</p>
             ) : null}
             <div className="moment-grid">

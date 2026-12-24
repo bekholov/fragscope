@@ -72,6 +72,8 @@ const uz = {
   autoOn: "Yoqildi. Har matchdan keyin eng zo‘r momentni o‘zim klip qilaman. U oylik limitga kiradi.",
   autoOff: "O‘chirildi. Endi klipni faqat siz so‘raganda yozaman.",
   autoCaption: "Oxirgi matchingizdagi eng zo‘r moment.",
+  noMoments: (map: string | null): string =>
+    `🔍 <b>Oxirgi matchingizni ko‘rib chiqdim${map ? ` (${map})` : ""}</b>\nBu safar klip uchun moment topilmadi: bir raundda 30 soniya ichida kamida 2 ta kill kerak. Keyingi matchingizni kutaman.`,
   news: (on: boolean): string => on ? "📰 Yangiliklar: yoqilgan" : "📰 Yangiliklar: o‘chirilgan",
   deliveryOn: "Yoqildi. Tayyor kliplar shu yerga keladi.",
   deliveryOff: "O‘chirildi. Kliplaringiz saqlanib qoladi.",
@@ -171,6 +173,8 @@ const ru: BotCopy = {
   autoOn: "Включено. После каждого матча сам сделаю клип из лучшего момента. Он входит в месячный лимит.",
   autoOff: "Выключено. Теперь записываю клипы только по вашей просьбе.",
   autoCaption: "Лучший момент вашего последнего матча.",
+  noMoments: (map) =>
+    `🔍 <b>Я разобрал ваш последний матч${map ? ` (${map})` : ""}</b>\nВ этот раз момента для клипа не нашлось: нужно хотя бы 2 убийства за 30 секунд в одном раунде. Жду следующий матч.`,
   news: (on) => on ? "📰 Новости: включены" : "📰 Новости: выключены",
   deliveryOn: "Включено. Готовые клипы будут приходить сюда.",
   deliveryOff: "Выключено. Клипы никуда не пропадут.",
@@ -268,6 +272,8 @@ const en: BotCopy = {
   autoOn: "On. After each match I'll turn the best moment into a clip. It counts towards your monthly limit.",
   autoOff: "Off. I'll only record clips you ask for.",
   autoCaption: "The best moment of your latest match.",
+  noMoments: (map) =>
+    `🔍 <b>I went through your latest match${map ? ` (${map})` : ""}</b>\nNo moment for a clip this time: it takes at least 2 kills within 30 seconds of one round. Waiting for your next match.`,
   news: (on) => on ? "📰 News: on" : "📰 News: off",
   deliveryOn: "On. Finished clips will arrive here.",
   deliveryOff: "Off. Your clips are kept.",

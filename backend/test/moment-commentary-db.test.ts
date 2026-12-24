@@ -12,8 +12,10 @@ import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { queueAutomaticClip } from "../src/highlights/processingWorker.js";
 import {
+  claimEmptyMatch,
   claimFailedClip,
   loadDeliveryDetails,
+  sendEmptyMatchNotice,
   sendFailedClipNotice,
 } from "../src/highlights/telegramDeliveryWorker.js";
 
@@ -173,6 +175,28 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
         [userId],
       );
       assert.deepEqual(automatic.rows, [{ is_automatic: true, status: "queued" }]);
+
+      // A match without own moments is reported once, not left in silence.
+      await pool.query("DELETE FROM highlight_render_jobs WHERE user_id = $1", [userId]);
+      assert.equal(await claimEmptyMatch(), null);
+      await pool.query("UPDATE highlight_jobs SET status = 'completed' WHERE id = $1", [jobId]);
+      await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, enemyId]);
+      assert.equal(await queueAutomaticClip(jobId), null);
+      const empty = await claimEmptyMatch();
+      assert.equal(empty?.job_id, jobId);
+      assert.equal(empty?.chat_id, telegramId);
+      assert.equal(await claimEmptyMatch(), null);
+      assert.equal(await sendEmptyMatchNotice(empty!, "t", async () => { throw new Error("offline"); }), false);
+      const waiting = await claimEmptyMatch();
+      let emptyBody = "";
+      assert.equal(await sendEmptyMatchNotice(waiting!, "t", async (_url, init) => {
+        emptyBody = String(init?.body);
+        return Response.json({ ok: true, result: {} });
+      }), true);
+      assert.match(emptyBody, /Inferno/);
+      assert.equal(await claimEmptyMatch(), null);
+      await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, steamId]);
+      await pool.query("UPDATE highlight_jobs SET status = 'queued' WHERE id = $1", [jobId]);
     } finally {
       [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] = adapter;
     }

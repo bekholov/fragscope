@@ -432,6 +432,27 @@ async function persistParsedDemo(
   }
 }
 
+// The person waits for a clip, so the bot tells them when a match has none.
+async function requestNoMomentsNotice(highlightJobId: string): Promise<void> {
+  await pool.query(
+    `UPDATE highlight_jobs job
+     SET error_code = 'no_own_moments', updated_at = NOW()
+     FROM faceit_demo_parses parsed, provider_accounts steam
+     WHERE job.id = $1
+       AND job.status IN ('completed', 'blocked')
+       AND parsed.highlight_job_id = job.id
+       AND steam.user_id = job.user_id
+       AND steam.provider = 'steam'
+       AND (steam.linkage_status = 'verified' OR steam.verified_at IS NOT NULL)
+       AND NOT EXISTS (
+         SELECT 1 FROM faceit_demo_moments moment
+         WHERE moment.parse_id = parsed.id
+           AND moment.player_steam_id = steam.provider_user_id
+       )`,
+    [highlightJobId],
+  );
+}
+
 // Queues the player's best moment of a freshly parsed match for people whose
 // bot sends clips by itself. It uses the monthly quota like any other clip.
 export async function queueAutomaticClip(highlightJobId: string): Promise<string | null> {
@@ -460,7 +481,10 @@ export async function queueAutomaticClip(highlightJobId: string): Promise<string
     [highlightJobId],
   );
   const moment = best.rows[0];
-  if (!moment) return null;
+  if (!moment) {
+    await requestNoMomentsNotice(highlightJobId);
+    return null;
+  }
   const result = await createUserClipJob(moment.user_id, moment.moment_id, true);
   return result.ok ? moment.moment_id : null;
 }

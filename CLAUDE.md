@@ -23,8 +23,8 @@ Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) �
 Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiyada avtomatik Steam ulanishi shart.
 
 Bizda yetishmaydi:
-- Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), 2026-12-24 da haqiqiy Steam kodlari bilan lokal ishladi: Steam kodlarni qabul qildi, kiritilgan matchning demosi yuklandi va momentlari chiqdi. Keyingi (yangi) match kodi qaytgan holat hali kuzatilmagan. Production'da ishlamaydi.
-- Matchdan keyin eng yaxshi momentni avtomatik klip qilish yozildi (`queueAutomaticClip`), haqiqiy matchda hali sinalmagan.
+- Yangi matchni topish va demosini yuklash yozildi (`npm run steam-worker`), 2026-12-24 da haqiqiy Steam kodlari bilan lokal ishladi: Steam kodlarni qabul qildi, kiritilgan matchning demosi yuklandi va momentlari chiqdi. O'sha kuni keyingi (yangi) match ham o'zi topildi: Steam yangi kodni berdi, demo (171 MB, Ancient, 20 raund) taxminan 1 daqiqada yuklandi va tahlil qilindi. Production'da ishlamaydi.
+- Matchdan keyin eng yaxshi momentni avtomatik klip qilish yozildi (`queueAutomaticClip`), 2026-12-24 da haqiqiy matchda ishladi: klip o'zi navbatga tushdi, yozildi va Telegramga ketdi (qayta tahlildan taxminan 2 daqiqa). Moment chiqmagan o'yinchiga `eventDetection.ts` dagi `bestRound` bitta raund beradi: 30 soniya ichida kamida 2 kill, turi oddiy double/triple/quad kill, `evidence.slow` belgisi va pastroq ball bilan. U ham bo'lmasa, `highlight_jobs.error_code = 'no_own_moments'` qo'yiladi va `telegram-worker` bir marta "moment topilmadi" deb yozadi (avtomatik klip yoqilganlarga). Bu xabar faqat testda sinalgan.
 - Vertikal video formati, ADR, KAST, reyting va noscope aniqlash yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
 - Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
@@ -77,7 +77,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan) | 181 o'tdi, 16 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 183 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
 | Migration 001-020, bo'sh bazada | o'tdi |
 
@@ -121,7 +121,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Logo: nishon halqasi va play belgisi. `public/favicon.svg` asosiy manba, PNG va bot rasmlari shundan olingan.
 - Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
 - Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi.
-- Bot, 2026-12-24 dagi to'ldirish (migration 020; testlar o'tdi. Yangi kod bilan botdan so'ralgan haqiqiy klip 112 soniyada yozildi va 6 soniyada Telegramga keldi. Xato xabari, avtomatik klip, uzun klip va tarqatishni davom ettirish haqiqiy Telegramda hali kuzatilmagan):
+- Bot, 2026-12-24 dagi to'ldirish (migration 020; testlar o'tdi. Yangi kod bilan botdan so'ralgan haqiqiy klip 112 soniyada yozildi va 6 soniyada Telegramga keldi. Xato xabari, uzun klip va tarqatishni davom ettirish haqiqiy Telegramda hali kuzatilmagan):
   - Foydalanuvchi so'ragan klip chiqmasa, `telegram-worker` sababi va "Qayta urinish" tugmasi bilan bir marta xabar beradi. Avtomatik klip chiqmasa, xabar bermaydi.
   - Avtomatik klip: demo tahlil qilingach eng yuqori balli moment navbatga qo'yiladi. Telegram ulangan va klip yuborish yoqilgan bo'lsa ishlaydi, oylik limitga kiradi, /settings da o'chiriladi.
   - Klip yozadigan kompyuterda CS2 ochiq bo'lsa, klip urinishni sarflamay 2 daqiqadan keyin qayta uriniladi.
@@ -171,7 +171,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 2. (Bajarildi) Haqiqiy demo bilan qo'lda sinov: tick rate, birinchi raund, clutch va clip chegarasi tuzatildi, `csdm video` bilan MP4 olindi.
 3. (Bajarildi) Migration 015: demo, moment va video qismi Steam uchun ham ochiq. Demo hozircha `npm run import-steam-demo -- <fayl.dem> <SteamID64>` bilan qo'lda qo'shiladi (`steamDemoImport.ts`). Jadval nomlari `faceit_demo_*` bo'lib qoldi, manbani `matches.provider` va `source_provider` ajratadi.
 4. (Bajarildi) Capture adapter va worker orqali birinchi haqiqiy MP4. Telegram'ga yuborish ham ishladi.
-5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` haqiqiy kalit bilan "yangi match yo'q" javobini berdi. Yangi kod qaytgan javob va 412 ma'nosi hali tasdiqlanmagan.
+5. (Kod yozildi) Avtomatik Steam oqimi: `steamMatchSync.ts` → `steamDemoDownload.ts` → parser. Haqiqiy match kodi bo'yicha demo yuklash va parsing sinaldi. `GetNextMatchSharingCode` haqiqiy kalit bilan "yangi match yo'q" javobini berdi. Yangi kod qaytgan javob ham kuzatildi. 412 ma'nosi hali tasdiqlanmagan.
 6. Frontend va backendni birga production'ga chiqarish, yopiq beta.
 7. To'lov, pullik tariflar, liga.
 

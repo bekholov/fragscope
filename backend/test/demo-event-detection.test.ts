@@ -263,3 +263,31 @@ test("does not invent timed multi-kills when reliable tick-rate timestamps are m
     false,
   );
 });
+
+test("a player without a real moment gets their best round", () => {
+  const at = (eventIndex: number, victim: number, seconds: number, roundNumber = 1) =>
+    kill(eventIndex, victim, { tick: 1000 + seconds * 64, timestampMs: seconds * 1000, roundNumber });
+  const twoRounds = (kills: ParsedKillEvent[]) => ({
+    ...demo(kills),
+    rounds: [
+      { roundNumber: 1, startTick: 100, endTick: 5_000, winnerTeam: "CT" as const },
+      { roundNumber: 2, startTick: 5_001, endTick: 10_000, winnerTeam: "CT" as const },
+    ],
+  });
+  // The quicker pair wins, and it is marked as slow.
+  const quicker = detectDemoMoments(twoRounds([at(1, 0, 0), at(2, 1, 20), at(3, 0, 70, 2), at(4, 1, 77, 2)]));
+  assert.equal(quicker.length, 1);
+  assert.equal(quicker[0].momentType, "double_kill");
+  assert.equal(quicker[0].roundNumber, 2);
+  assert.equal(quicker[0].evidence.slow, true);
+  // Three kills beat two quicker ones.
+  const three = detectDemoMoments(twoRounds([
+    at(1, 0, 0), at(2, 1, 12), at(3, 2, 24), at(4, 0, 70, 2), at(5, 1, 77, 2),
+  ]));
+  assert.deepEqual(three.map((moment) => [moment.momentType, moment.killCount]), [["triple_kill", 3]]);
+  // Too far apart for one clip.
+  assert.deepEqual(detectDemoMoments(demo([at(1, 0, 0), at(2, 1, 31)])), []);
+  // A real moment leaves no room for the substitute.
+  const real = detectDemoMoments(twoRounds([at(1, 0, 0), at(2, 1, 2), at(3, 0, 70, 2), at(4, 1, 80, 2)]));
+  assert.deepEqual(real.map((moment) => moment.evidence.slow), [undefined]);
+});
