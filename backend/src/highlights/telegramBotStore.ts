@@ -34,9 +34,13 @@ export type BotClip = {
   killCount: number;
   headshotCount: number;
   fileId: string | null;
+  hasVertical: boolean;
+  verticalFileId: string | null;
 };
 
-export type BotMoment = Omit<BotClip, "videoId" | "fileId"> & {
+export type ClipFacts = Omit<BotClip, "videoId" | "fileId" | "hasVertical" | "verticalFileId">;
+
+export type BotMoment = ClipFacts & {
   momentId: string;
   renderStatus: string | null;
   renderProgress: number | null;
@@ -57,7 +61,7 @@ export type TelegramBotStore = {
   createClip(userId: string, momentId: string): Promise<string | null>;
   clips(userId: string, limit: number, offset: number): Promise<BotClip[]>;
   clip(userId: string, videoId: string): Promise<BotClip | null>;
-  queueClip(userId: string, videoId: string): Promise<boolean>;
+  queueClip(userId: string, videoId: string, vertical: boolean): Promise<boolean>;
   deleteClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
   setAutoClips(userId: string, enabled: boolean): Promise<void>;
@@ -66,7 +70,9 @@ export type TelegramBotStore = {
 const clipColumns = `video.id AS "videoId", moment.moment_type AS "momentType",
   parsed.map_name AS "mapName", moment.round_number AS "roundNumber",
   moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
-  delivery.telegram_file_id AS "fileId"`;
+  delivery.telegram_file_id AS "fileId",
+  video.vertical_storage_id IS NOT NULL AS "hasVertical",
+  delivery.telegram_vertical_file_id AS "verticalFileId"`;
 
 // The player's own moments that have no finished clip yet. Without a demo on
 // disk a new clip cannot be recorded, so expired ones are left out.
@@ -264,16 +270,18 @@ export const telegramBotStore: TelegramBotStore = {
     return result.rows[0] ?? null;
   },
 
-  async queueClip(userId, videoId) {
+  async queueClip(userId, videoId, vertical) {
     const result = await pool.query(
-      `INSERT INTO telegram_video_deliveries (user_id, video_id)
-       SELECT video.user_id, video.id FROM highlight_videos video
+      `INSERT INTO telegram_video_deliveries (user_id, video_id, send_vertical)
+       SELECT video.user_id, video.id, $3::boolean FROM highlight_videos video
        WHERE video.user_id = $1 AND video.id = $2
+         AND (NOT $3::boolean OR video.vertical_storage_id IS NOT NULL)
        ON CONFLICT (user_id, video_id) DO UPDATE
        SET status = 'queued', attempts = 0, next_run_at = NOW(),
+           send_vertical = EXCLUDED.send_vertical,
            error_code = NULL, updated_at = NOW()
        WHERE telegram_video_deliveries.status NOT IN ('queued', 'processing')`,
-      [userId, videoId],
+      [userId, videoId, vertical],
     );
     return (result.rowCount ?? 0) > 0;
   },

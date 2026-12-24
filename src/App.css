@@ -3367,6 +3367,18 @@ select:focus-visible {
   color: #94a6ff;
 }
 
+.video-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 5px 0 0;
+  font-size: 14px;
+}
+
+.video-downloads .video-download-link {
+  margin-top: 0;
+}
+
 .clips-empty {
   border-color: var(--border-strong);
   background: var(--surface-card);

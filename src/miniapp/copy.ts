@@ -1,9 +1,10 @@
+import { clipLimitText } from "../clipLimit";
 import type { AppLanguage } from "./api";
 
 const uz = {
   matches: "Matchlar", clips: "Kliplar", settings: "Sozlamalar", sections: "Bo‘limlar",
   usage: (used: number, limit: number | null) =>
-    limit === null ? `Shu oyda ${used} ta klip` : `Shu oyda ${used} / ${limit} klip`,
+    limit === null ? `Shu oyda ${used} ta klip` : `Shu oyda ${used} / ${clipLimitText(limit)} klip`,
   unknownMap: "Noma’lum xarita", newMatch: "Yangi match",
   rounds: (n: number) => `${n} raund`,
   round: (n: number) => `${n}-raund`,
@@ -28,7 +29,7 @@ const uz = {
   steamTitle: "Steam ulanmagan",
   steamText: "Momentlaringizni topish uchun saytda Steam akkauntingizni ulang.",
   openSite: "Saytni ochish",
-  send: "Chatga yuborish", sending: "Yuborilmoqda",
+  send: "Chatga yuborish", sendVertical: "TikTok uchun yuborish", sending: "Yuborilmoqda",
   sent: "Klip bot chatiga yuborildi.", sendQueued: "Klip tez orada bot chatiga keladi.",
   videoError: "Video ochilmadi. Orqaga qaytib, klipni qayta oching.",
   remove: "Klipni o‘chirish", removing: "O‘chirilmoqda", keep: "Qolsin", removeYes: "Ha, o‘chirish",
@@ -70,7 +71,7 @@ const ruPlural = (n: number, one: string, few: string, many: string) => {
 const ru: Copy = {
   matches: "Матчи", clips: "Клипы", settings: "Настройки", sections: "Разделы",
   usage: (used, limit) =>
-    limit === null ? `Клипов за месяц: ${used}` : `Клипы за месяц: ${used} из ${limit}`,
+    limit === null ? `Клипов за месяц: ${used}` : `Клипы за месяц: ${used} из ${clipLimitText(limit)}`,
   unknownMap: "Неизвестная карта", newMatch: "Новый матч",
   rounds: (n) => ruPlural(n, "раунд", "раунда", "раундов"),
   round: (n) => `раунд ${n}`,
@@ -95,7 +96,7 @@ const ru: Copy = {
   steamTitle: "Steam не подключён",
   steamText: "Подключите аккаунт Steam на сайте, чтобы мы нашли ваши моменты.",
   openSite: "Открыть сайт",
-  send: "Отправить в чат", sending: "Отправляется",
+  send: "Отправить в чат", sendVertical: "Отправить для TikTok", sending: "Отправляется",
   sent: "Клип отправлен в чат с ботом.", sendQueued: "Клип скоро придёт в чат с ботом.",
   videoError: "Видео не открылось. Вернитесь назад и откройте клип снова.",
   remove: "Удалить клип", removing: "Удаляется", keep: "Оставить", removeYes: "Да, удалить",
@@ -132,7 +133,7 @@ const enPlural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const en: Copy = {
   matches: "Matches", clips: "Clips", settings: "Settings", sections: "Sections",
   usage: (used, limit) =>
-    limit === null ? `${enPlural(used, "clip")} this month` : `${used} of ${limit} clips this month`,
+    limit === null ? `${enPlural(used, "clip")} this month` : `${used} of ${clipLimitText(limit)} clips this month`,
   unknownMap: "Unknown map", newMatch: "New match",
   rounds: (n) => enPlural(n, "round"),
   round: (n) => `round ${n}`,
@@ -157,7 +158,7 @@ const en: Copy = {
   steamTitle: "Steam is not connected",
   steamText: "Connect your Steam account on the site so we can find your moments.",
   openSite: "Open the site",
-  send: "Send to chat", sending: "Sending",
+  send: "Send to chat", sendVertical: "Send for TikTok", sending: "Sending",
   sent: "The clip is in your chat with the bot.", sendQueued: "The clip will arrive in your chat with the bot soon.",
   videoError: "The video did not open. Go back and open the clip again.",
   remove: "Delete clip", removing: "Deleting", keep: "Keep it", removeYes: "Yes, delete",

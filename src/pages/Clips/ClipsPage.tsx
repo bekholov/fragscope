@@ -1,3 +1,4 @@
+import { clipLimitText } from "../../clipLimit";
 import ClipsEmptyState from "../../components/clips/ClipsEmptyState";
 import DeleteVideo from "../../components/clips/DeleteVideo";
 import ClipsToolbar from "../../components/clips/ClipsToolbar";
@@ -33,6 +34,10 @@ import { formatMatchScore } from "../Matches/matchUtils";
 
 function formatGigabytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+}
+
+function megabytes(bytes: number): number {
+  return Math.max(1, Math.round(bytes / 1_000_000));
 }
 
 function formatVideoDuration(durationMs: number): string {
@@ -824,12 +829,23 @@ function ClipsPage({
                         </small>
                         <small>{t.highlightScore}: {video.score ?? "—"}</small>
                         <small>{t.videoDuration}: {formatVideoDuration(video.duration_ms)}</small>
-                        <a
-                          className="video-download-link"
-                          href={`${video.stream_url}?download=1`}
-                        >
-                          {t.downloadVideo}
-                        </a>
+                        <p className="video-downloads">
+                          <span>{t.downloadVideo}:</span>
+                          <a
+                            className="video-download-link"
+                            href={`${video.stream_url}?download=1`}
+                          >
+                            {t.downloadWide}, {megabytes(video.file_size_bytes)} {t.megabytes}
+                          </a>
+                          {video.vertical_file_size_bytes ? (
+                            <a
+                              className="video-download-link"
+                              href={`${video.stream_url}?download=1&format=vertical`}
+                            >
+                              {t.downloadVertical}, {megabytes(video.vertical_file_size_bytes)} {t.megabytes}
+                            </a>
+                          ) : null}
+                        </p>
                         <DeleteVideo t={t} onDelete={() => deleteVideo(video.video_id)} />
                       </div>
                     </article>
@@ -869,7 +885,9 @@ function ClipsPage({
                 {subscription.usage.reserved_highlights +
                   subscription.usage.completed_highlights}
                 {" / "}
-                {subscription.usage.monthly_highlight_limit ?? "—"}
+                {subscription.usage.monthly_highlight_limit === null
+                  ? "—"
+                  : clipLimitText(subscription.usage.monthly_highlight_limit)}
               </span>
               <span>
                 {t.storageUsed}:{" "}

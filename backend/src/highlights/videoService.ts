@@ -5,7 +5,7 @@ export async function listUserHighlightVideos(userId: string) {
     `SELECT video.id AS video_id, video.moment_id, video.source_provider,
             video.file_size_bytes, video.duration_ms, video.width, video.height,
             video.thumbnail_storage_id, video.thumbnail_file_size_bytes,
-            video.thumbnail_sha256,
+            video.thumbnail_sha256, video.vertical_file_size_bytes,
             video.video_codec, video.audio_codec, video.created_at,
             highlight.provider_match_id, parsed.map_name,
             moment.moment_type, moment.weapon, moment.kill_count,
@@ -57,6 +57,9 @@ export async function listUserHighlightVideos(userId: string) {
     moment_id: String(row.moment_id),
     source_provider: row.source_provider as "faceit" | "steam",
     file_size_bytes: Number(row.file_size_bytes),
+    vertical_file_size_bytes: row.vertical_file_size_bytes === null
+      ? null
+      : Number(row.vertical_file_size_bytes),
     duration_ms: Number(row.duration_ms),
     width: Number(row.width),
     height: Number(row.height),
@@ -91,11 +94,13 @@ export async function findUserHighlightVideo(
   thumbnailStorageId: string | null;
   thumbnailFileSizeBytes: number | null;
   thumbnailSha256: string | null;
+  vertical: { storageId: string; fileSizeBytes: number; sha256: string } | null;
 } | null> {
   const result = await pool.query(
     `SELECT video.id, video.storage_id, video.file_size_bytes, video.sha256,
             video.thumbnail_storage_id, video.thumbnail_file_size_bytes,
-            video.thumbnail_sha256
+            video.thumbnail_sha256, video.vertical_storage_id,
+            video.vertical_file_size_bytes, video.vertical_sha256
      FROM highlight_videos video
      JOIN highlight_render_jobs render_job
        ON render_job.id = video.render_job_id
@@ -120,5 +125,10 @@ export async function findUserHighlightVideo(
     thumbnailSha256: typeof row.thumbnail_sha256 === "string"
       ? row.thumbnail_sha256
       : null,
+    vertical: row.vertical_storage_id === null ? null : {
+      storageId: String(row.vertical_storage_id),
+      fileSizeBytes: Number(row.vertical_file_size_bytes),
+      sha256: String(row.vertical_sha256),
+    },
   };
 }

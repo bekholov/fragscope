@@ -68,6 +68,7 @@ function mini(options: {
       ? {
         videoId: clipId, momentType: "ace", mapName: "de_mirage", roundNumber: 3,
         killCount: 5, headshotCount: 2, fileId: options.fileId ?? null,
+        hasVertical: true, verticalFileId: null,
       }
       : null,
     queueClip: async (...args: unknown[]) => { events.push(["queue", ...args]); return true; },
@@ -97,7 +98,7 @@ function mini(options: {
       { video_id: clipId, moment_id: momentId, moment_type: "ace", map_name: "de_mirage",
         round_number: 3, kill_count: 5, headshot_count: 2, weapon: "ak47", duration_ms: 14_900,
         created_at: "2026-12-24T10:00:00.000Z", stream_url: `/videos/${clipId}`,
-        thumbnail_url: null },
+        thumbnail_url: null, vertical_file_size_bytes: 700 },
     ]) as unknown as typeof listUserHighlightVideos,
   });
   return { app, events };
@@ -204,7 +205,7 @@ test("a clip goes to the person's own chat, by upload when Telegram lost it", as
   assert.deepEqual(known.events, [["telegram", "sendVideo", "42", "file-1"]]);
   const lost = await send({ fileId: "file-1", telegramFails: true });
   assert.equal(lost.status, 202);
-  assert.deepEqual(lost.events.at(-1), ["queue", "user-1", clipId]);
+  assert.deepEqual(lost.events.at(-1), ["queue", "user-1", clipId, false]);
   const off = await send({ account: { notificationsEnabled: false } });
   assert.equal(off.body.code, "delivery_off");
   assert.deepEqual(off.events, []);

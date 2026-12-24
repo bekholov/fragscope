@@ -1,3 +1,4 @@
+import { unlimitedClips } from "./subscriptions.js";
 import { fileURLToPath } from "node:url";
 import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
 import type { TelegramApiMethod, TelegramUpload } from "./telegramApi.js";
@@ -9,6 +10,7 @@ import {
 import type {
   BotAccount,
   BotClip,
+  ClipFacts,
   BotMoment,
   TelegramBotStore,
 } from "./telegramBotStore.js";
@@ -270,7 +272,7 @@ export async function handleTelegramUpdate(
   const menuButton = (): Button => ({ text: t.buttonMenu, callback_data: "home" });
   const clipsUsed = (account: BotAccount) => account.clipLimit === null
     ? String(account.clipsUsed)
-    : `${account.clipsUsed} / ${account.clipLimit}`;
+    : `${account.clipsUsed} / ${account.clipLimit >= unlimitedClips ? "∞" : account.clipLimit}`;
 
   const homeScreen = (account: BotAccount | null): Screen => {
     const name = escapeTelegramHtml(
@@ -361,7 +363,7 @@ export async function handleTelegramUpdate(
     ],
   });
 
-  const label = (item: Omit<BotClip, "videoId" | "fileId">) => [
+  const label = (item: ClipFacts) => [
     `${momentBadge(item.momentType, item.killCount)} ${momentTitle(item.momentType, language)}`,
     mapTitle(item.mapName),
     t.round(item.roundNumber),
@@ -592,26 +594,28 @@ export async function handleTelegramUpdate(
         const moment = await store.moment(account.userId, id);
         if (moment) await show(momentScreen(moment, account));
       });
-    } else if (action === "clip" && id) {
+    } else if ((action === "clip" || action === "tall") && id) {
+      const vertical = action === "tall";
       const account = await store.account(telegramUserId);
       // The clip is looked up by this account, so a forged id finds nothing.
       const clip = account ? await store.clip(account.userId, id) : null;
-      if (!account || !clip) {
+      const fileId = vertical ? clip?.verticalFileId : clip?.fileId;
+      if (!account || !clip || (vertical && !clip.hasVertical)) {
         notice = t.clipMissing;
-      } else if (clip.fileId && (await send("sendVideo", {
+      } else if (fileId && (await send("sendVideo", {
         chat_id: telegramUserId,
-        video: clip.fileId,
+        video: fileId,
         supports_streaming: true,
         caption: clipCaption(clip, language, null),
         parse_mode: "HTML",
-        reply_markup: clipKeyboard(language, siteUrl, id),
+        reply_markup: clipKeyboard(language, siteUrl, id, otherCopy(clip, vertical)),
       })).ok) {
         notice = t.clipSent;
       } else if (!account.notificationsEnabled) {
         notice = t.clipNeedsDelivery;
         alert = true;
       } else {
-        notice = await store.queueClip(account.userId, id) ? t.clipQueued : t.clipInQueue;
+        notice = await store.queueClip(account.userId, id, vertical) ? t.clipQueued : t.clipInQueue;
       }
     } else if (action === "drop" && id) {
       await needsAccount(async (account) => {
@@ -664,7 +668,7 @@ export async function handleTelegramUpdate(
 }
 
 export function clipCaption(
-  clip: Omit<BotClip, "videoId" | "fileId">,
+  clip: ClipFacts,
   language: AppLanguage,
   aiTitle: string | null,
 ): string {
@@ -687,7 +691,7 @@ export function failureReason(code: string | null, language: AppLanguage): strin
 
 // Sent when a clip the person asked for could not be made.
 export function clipFailureScreen(
-  clip: Omit<BotClip, "videoId" | "fileId"> & { momentId: string; errorCode: string | null },
+  clip: ClipFacts & { momentId: string; errorCode: string | null },
   language: AppLanguage,
 ): Screen {
   const t = botCopy[language];
@@ -711,14 +715,29 @@ export function clipFailureScreen(
   };
 }
 
+/** The copy of a clip that can be offered under the one being sent. */
+export function otherCopy(
+  clip: Pick<BotClip, "hasVertical">,
+  sendingVertical: boolean,
+): "wide" | "vertical" | null {
+  if (sendingVertical) return "wide";
+  return clip.hasVertical ? "vertical" : null;
+}
+
 export function clipKeyboard(
   language: AppLanguage,
   siteUrl: string | null,
   videoId: string,
+  other: "wide" | "vertical" | null,
 ) {
   const t = botCopy[language];
   return {
     inline_keyboard: [
+      ...(other === "vertical"
+        ? [[{ text: t.buttonVertical, callback_data: `tall:${videoId}` }]]
+        : other === "wide"
+          ? [[{ text: t.buttonWide, callback_data: `clip:${videoId}` }]]
+          : []),
       [
         { text: t.buttonMoments, callback_data: "moments" },
         { text: t.buttonClips, callback_data: "clips" },

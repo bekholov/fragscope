@@ -14,6 +14,9 @@ test("private highlight video routes enforce authentication and owner-scoped acc
   const content = Buffer.from("mp4-content");
   await writeFile(filePath, content);
   const videoId = randomUUID();
+  const verticalStorageId = randomUUID();
+  const verticalPath = resolve(directory, "vertical.mp4");
+  await writeFile(verticalPath, "tall");
   let lookupUser: string | null = null;
   registerHighlightVideoRoutes(app, {
     getUserId: async (request) =>
@@ -30,10 +33,16 @@ test("private highlight video routes enforce authentication and owner-scoped acc
         thumbnailStorageId: null,
         thumbnailFileSizeBytes: null,
         thumbnailSha256: null,
+        vertical: {
+          storageId: verticalStorageId,
+          fileSizeBytes: 4,
+          sha256: "b".repeat(64),
+        },
       };
     },
     storage: {
-      resolveVerifiedFile: async () => filePath,
+      resolveVerifiedFile: async (_user, storageId) =>
+        storageId === verticalStorageId ? verticalPath : filePath,
       resolveVerifiedThumbnail: async () => filePath,
     },
   });
@@ -66,6 +75,16 @@ test("private highlight video routes enforce authentication and owner-scoped acc
     assert.equal(range.headers["content-range"], `bytes 0-2/${content.length}`);
     assert.equal(range.body, "mp4");
     assert.equal(range.headers["cache-control"], "private, no-store");
+
+    const vertical = await app.inject({
+      url: `/api/player/highlights/videos/${videoId}?download=1&format=vertical`,
+      headers: { authorization: "Bearer owner" },
+    });
+    assert.equal(vertical.body, "tall");
+    assert.equal(
+      vertical.headers["content-disposition"],
+      `attachment; filename="fragscope-${videoId}-vertical.mp4"`,
+    );
   } finally {
     await app.close();
     await rm(directory, { recursive: true, force: true });

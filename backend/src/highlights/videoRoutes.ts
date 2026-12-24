@@ -118,24 +118,28 @@ export function registerHighlightVideoRoutes(
     );
     if (!video) return reply.code(404).send({ error: "Video not found" });
 
-    const download = (request.query as Record<string, unknown> | undefined)?.download === "1";
+    const query = request.query as Record<string, unknown> | undefined;
+    const vertical = query?.format === "vertical";
+    const file = vertical ? video.vertical : video;
+    if (!file) return reply.code(404).send({ error: "Video not found" });
+    const download = query?.download === "1";
     const disposition =
-      `${download ? "attachment" : "inline"}; filename="fragscope-${video.videoId}.mp4"`;
+      `${download ? "attachment" : "inline"}; filename="fragscope-${video.videoId}${vertical ? "-vertical" : ""}.mp4"`;
     // The browser takes the clip straight from the bucket, so watching costs
     // this server no traffic.
     if ("videoLink" in storage) {
       return reply
         .header("Cache-Control", "private, no-store")
-        .redirect(await storage.videoLink(userId, video.storageId, disposition));
+        .redirect(await storage.videoLink(userId, file.storageId, disposition));
     }
 
     let path: string;
     try {
       path = await storage.resolveVerifiedFile(
         userId,
-        video.storageId,
-        video.fileSizeBytes,
-        video.sha256,
+        file.storageId,
+        file.fileSizeBytes,
+        file.sha256,
       );
     } catch {
       request.log.error({ stage: "highlight_video_integrity_failed" });
@@ -144,14 +148,14 @@ export function registerHighlightVideoRoutes(
 
     const range = parseByteRange(
       request.headers.range,
-      video.fileSizeBytes,
+      file.fileSizeBytes,
     );
     if (range === "invalid") {
-      reply.header("Content-Range", `bytes */${video.fileSizeBytes}`);
+      reply.header("Content-Range", `bytes */${file.fileSizeBytes}`);
       return reply.code(416).send();
     }
     const start = range?.start ?? 0;
-    const end = range?.end ?? video.fileSizeBytes - 1;
+    const end = range?.end ?? file.fileSizeBytes - 1;
     reply
       .header("Accept-Ranges", "bytes")
       .header("Content-Type", "video/mp4")
@@ -161,7 +165,7 @@ export function registerHighlightVideoRoutes(
     if (range) {
       reply
         .code(206)
-        .header("Content-Range", `bytes ${start}-${end}/${video.fileSizeBytes}`);
+        .header("Content-Range", `bytes ${start}-${end}/${file.fileSizeBytes}`);
     }
     return reply.send(createReadStream(path, { start, end }));
   });

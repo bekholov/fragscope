@@ -259,6 +259,9 @@ export type Translations = {
   highlightLibraryError: string;
   highlightLibraryEmpty: string;
   downloadVideo: string;
+  downloadWide: string;
+  downloadVertical: string;
+  megabytes: string;
   deleteVideo: string;
   deleteVideoAsk: string;
   deleteVideoYes: string;

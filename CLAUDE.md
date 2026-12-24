@@ -29,7 +29,10 @@ Bizda yetishmaydi:
 - Klip dizayni (2026-12-24, `clipDesign.ts`, `composeClip`): ism kartasi, kill yozuvlari va hisoblagichi, killar orasidagi va boshidagi kutishni kesish, oxirida logo. Matn Telegram botdagi tilda (bo'lmasa uz), rang moment darajasidan. Clutch kesilmaydi, klip o'yinchining o'limidan oldin tugaydi. Kill belgisi `evidence.killTags` da, eski momentda faqat umumiy `tags` bor. Dizayn chiqmasa, oddiy klip beriladi va jurnalga `clip_design` yoziladi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 11,9 soniyalik klip 187 soniyada, 25 MB. Foydalanuvchining haqiqiy klipi ham shu dizayn bilan yozildi va Telegramga yuborildi (Bot API qabul qildi).
 - Maxsus killar: noscope, ko'r holatda, devor orqali, tutun orqali (`killTagsOf` parserda, `specialMoment` aniqlashda). Boshqa momentda ko'rinmagan bo'lsa, alohida moment bo'ladi; tutun orqali yakka kill hisoblanmaydi. Haqiqiy demoda devor va tutun orqali killar topildi, noscope va ko'r holatdagisi faqat testda.
 - Match qayta tahlil qilinsa (`faceit_demo_parses` o'chirilsa), uning kliplari ham bazadan o'chadi. Eski matchga yangi ma'lumotni qo'shib yozing.
-- Vertikal video formati, KAST, reyting va klipga filtr yo'q.
+- Vertikal nusxa (2026-12-24, migration 022, `verticalOverlaySvg`, `composeClip(..., true)`): har yangi klip bilan birga 9:16 video ham yasaladi, o'sha yozuvning o'zidan, CS2 qayta ochilmaydi va oylik limitga kirmaydi. Bazada `vertical_*` ustunlari. Chiqmasa yoki joy yetmasa, oddiy klip baribir beriladi (jurnalda `vertical_clip`). Telegramga oddiy klip boradi, ostida "TikTok uchun" tugmasi (`tall:<id>`, `send_vertical`), saytda va mini app'da ham tanlash bor (`?format=vertical`). Eski kliplarda yo'q, chunki xom yozuv saqlanmaydi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 9,6 soniyalik klip, oddiysi 25 MB, vertikali 17 MB, jami 152 soniya. Sayt va mini app brauzerda sinaldi, 2026-12-24 da vertikal nusxa haqiqiy Telegramga ham yuborildi (Bot API qabul qildi).
+- Klip effektlari (2026-12-24, `zoomFilter`, `piecesOf`): boshida kadr yarim soniyada joyiga tushadi (alohida intro yo'q), har killda yengil zarba (headshotda kuchliroq), oxirgi kill ikki barobar sekin (`slow`, klip 0,6 soniya uzayadi). Oddiy va vertikal klipda bir xil, clutchda ham bor. Sekin qismda yaqinlashish ataylab kichik: o'yin paneli kesilmasin.
+- Kelishilgan, hali qilinmagan (2026-12-24): logo (burchakdagi belgi va oxiridagi karta) pullik obunada olib tashlanadi, bepulda qoladi; raqib nigohi (oxirgi kill o'ldirilgan o'yinchi ko'zi bilan) faqat namuna, qo'shish pullik obuna ishga tushganda qayta muhokama qilinadi. Raqib yozuvi uchun `playerSteamId` ga `victim_steam_id` berilsa yetadi, 5,5 soniyalik yozuv 86 soniyada chiqdi, uning niki yashirilishi kerak.
+- KAST, reyting va klipga filtr yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
 - Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
 
@@ -58,7 +61,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-021. 015-021 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-022. 015-022 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -81,9 +84,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 199 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 203 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 14/14 o'tdi |
-| Migration 001-021, bo'sh bazada | o'tdi |
+| Migration 001-022, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -100,7 +103,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
 7. **Tuzatildi: momentlar foydalanuvchi SteamID'si bo'yicha saralanadi** (`momentService.ts`). Steam ulanmagan bo'lsa, hamma moment ko'rinadi, chunki o'yinchi kimligi noma'lum.
 8. **QR login alohida funksiya emas.** "QR orqali kirish" tugmasi ikkinchi tugma bilan bir xil OpenID sahifasini ochadi. QR'ni Steam sahifasining o'zi taklif qiladi.
-9. **Tuzatildi: bepul tarif.** Migration 016 `free` rejasini qo'shadi: oyiga 5 klip, 2 GB, bir vaqtda 1 render. U kirishda o'zi biriktiriladi (`identity.ts`), boshqa rejani almashtirmaydi. Pullik rejalar, ularni biriktirish vositasi va to'lov tizimi yo'q. 2 GB to'lsa yangi klip saqlanmaydi, joyni klip o'chirib bo'shatish mumkin. Pullik obuna tugaganda uning `status` i `expired` qilinishi kerak, aks holda bepul reja qaytmaydi.
+9. **Tuzatildi: bepul tarif.** (Faqat lokal bazada foydalanuvchining o'z akkauntiga `owner` rejasi berilgan: 8 GB, oylik limiti 1 000 000 (shundan boshlab hamma joyda "∞" ko'rinadi: `unlimitedClips`, `src/clipLimit.ts`). Kodda va migration'da yo'q, bepul tarif 5 tada qolgan.) Migration 016 `free` rejasini qo'shadi: oyiga 5 klip, 2 GB, bir vaqtda 1 render. U kirishda o'zi biriktiriladi (`identity.ts`), boshqa rejani almashtirmaydi. Pullik rejalar, ularni biriktirish vositasi va to'lov tizimi yo'q. 2 GB to'lsa yangi klip saqlanmaydi, joyni klip o'chirib bo'shatish mumkin. Pullik obuna tugaganda uning `status` i `expired` qilinishi kerak, aks holda bepul reja qaytmaydi.
 10. **Kod tayyor: kliplar R2'da** (`r2VideoStorage.ts`). `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` to'rttasi berilsa yoqiladi, aks holda lokal disk. API ham, render worker ham bir xil qiymat olishi kerak. Brauzer klipni 3 soatlik imzolangan havola orqali to'g'ridan-to'g'ri R2'dan oladi (CSP `media-src` shunga ochilgan). 2026-12-24 da haqiqiy R2 bilan lokal sinaldi (`fragscope` bucketi, yopiq): yuklash, xesh tekshiruvi, Range, yuklab olish nomi (`response-content-disposition`) va o'chirish ishladi, imzosiz yoki buzilgan havola rad etildi, klip saytda o'ynadi. Eski 2 klip R2'ga bir martalik skript bilan nusxalandi (kodda ko'chirish vositasi yo'q). Yangi klip ham to'liq o'tdi: saytdan o'chirildi (R2'dan ham ketdi), qayta yaratildi, render worker uni R2'ga yozdi (taxminan 90 soniya), Telegram worker R2'dan olib 16 soniyada yubordi (Bot API qabul qildi), saytda o'ynadi. Kalitlar lokal `backend/.env` da, Render'da hali yo'q.
 11. **Hal qilindi:** frontend va backend birga chiqarildi.
 

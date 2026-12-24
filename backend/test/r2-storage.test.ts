@@ -129,6 +129,7 @@ test("only the owner is sent to a short-lived link", async () => {
     findVideo: async (_user, id) => id === videoId ? {
       videoId, storageId, fileSizeBytes: 5, sha256: "a".repeat(64),
       thumbnailStorageId, thumbnailFileSizeBytes: 5, thumbnailSha256: "a".repeat(64),
+      vertical: null,
     } : null,
     storage: new R2VideoStorage(fake.bucket),
   });
@@ -149,6 +150,8 @@ test("only the owner is sent to a short-lived link", async () => {
     assert.ok(!link.href.includes("very-secret"));
     assert.match(link.searchParams.get("response-content-disposition")!, /^inline/);
 
+    // An older clip has no vertical copy.
+    assert.equal((await get(`${address}?format=vertical`)).statusCode, 404);
     const download = new URL((await get(`${address}?download=1`)).headers.location!);
     assert.match(download.searchParams.get("response-content-disposition")!, /^attachment/);
     const picture = new URL((await get(`${address}/thumbnail`)).headers.location!);

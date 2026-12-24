@@ -1,3 +1,4 @@
+import { clipLimitText } from "../clipLimit";
 import { WebApp } from "../telegramWebApp";
 import { Activity, RefreshCw, TriangleAlert, Users } from "lucide-react";
 import { useCallback, useDeferredValue, useEffect, useState, type ReactNode } from "react";
@@ -277,7 +278,7 @@ function UserPage({ id }: { id: string }) {
             <div><dt>Tarif</dt><dd>{user.plan ?? "yo‘q"}</dd></div>
             <div>
               <dt>Shu oydagi kliplar</dt>
-              <dd>{user.clipsUsed}{user.clipLimit !== null && ` / ${user.clipLimit}`}</dd>
+              <dd>{user.clipsUsed}{user.clipLimit !== null && ` / ${clipLimitText(user.clipLimit)}`}</dd>
             </div>
             <div><dt>Matchlar</dt><dd>{user.matches}</dd></div>
             <div><dt>Kliplar</dt><dd>{user.clips}</dd></div>

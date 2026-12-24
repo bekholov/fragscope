@@ -1,3 +1,4 @@
+import { clipLimitText } from "../clipLimit";
 import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import MatchTimeline from "../components/moments/MatchTimeline";
@@ -175,20 +176,24 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
 }
 
 function ClipPage({ clip, t, onDeleted }: { clip: Clip; t: Copy; onDeleted: () => void }) {
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "queued">("idle");
+  const [sending, setSending] = useState<"wide" | "vertical" | null>(null);
+  const [sent, setSent] = useState<Partial<Record<"wide" | "vertical", "sent" | "queued">>>({});
+  const lastSent = sent.vertical ?? sent.wide;
   const [error, setError] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
   const [removal, setRemoval] = useState<"idle" | "asking" | "working">("idle");
-  const send = async () => {
-    setState("sending");
+  const send = async (format: "wide" | "vertical") => {
+    setSending(format);
     setError(null);
     try {
-      setState((await miniApi.sendClip(clip.id)).status);
+      const { status } = await miniApi.sendClip(clip.id, format === "vertical");
+      setSent((before) => ({ ...before, [format]: status }));
       feel("success");
     } catch (reason) {
       setError(errorText(reason, t));
-      setState("idle");
       feel("error");
+    } finally {
+      setSending(null);
     }
   };
   const remove = async () => {
@@ -221,18 +226,29 @@ function ClipPage({ clip, t, onDeleted }: { clip: Clip; t: Copy; onDeleted: () =
         {clip.weapon && `, ${formatWeaponName(clip.weapon)}`}
       </p>
       <p>{t.kills(clip.kills, clip.headshots)}</p>
-      {state === "sent" || state === "queued"
-        ? <p className="done" role="status">{state === "sent" ? t.sent : t.sendQueued}</p>
-        : (
-          <button
-            type="button"
-            className="main"
-            disabled={state === "sending"}
-            onClick={() => void send()}
-          >
-            {state === "sending" ? t.sending : t.send}
-          </button>
-        )}
+      {lastSent && (
+        <p className="done" role="status">{lastSent === "sent" ? t.sent : t.sendQueued}</p>
+      )}
+      {!sent.wide && (
+        <button
+          type="button"
+          className="main"
+          disabled={sending !== null}
+          onClick={() => void send("wide")}
+        >
+          {sending === "wide" ? t.sending : t.send}
+        </button>
+      )}
+      {clip.hasVertical && !sent.vertical && (
+        <button
+          type="button"
+          className="quiet second"
+          disabled={sending !== null}
+          onClick={() => void send("vertical")}
+        >
+          {sending === "vertical" ? t.sending : t.sendVertical}
+        </button>
+      )}
       {error && <p className="problem" role="alert">{error}</p>}
       {removal === "idle" ? (
         <button type="button" className="remove" onClick={() => setRemoval("asking")}>
@@ -391,7 +407,7 @@ function SettingsPage({ me, account, t, onSave }: {
         <div><dt>{t.codes}</dt><dd>{account.matchCodesSaved ? t.yes : t.no}</dd></div>
         <div>
           <dt>{t.month}</dt>
-          <dd>{account.clipsUsed}{account.clipLimit !== null && ` / ${account.clipLimit}`}</dd>
+          <dd>{account.clipsUsed}{account.clipLimit !== null && ` / ${clipLimitText(account.clipLimit)}`}</dd>
         </div>
       </dl>
       <button type="button" className="quiet" onClick={openSite}>{t.openSite}</button>

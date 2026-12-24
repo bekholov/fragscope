@@ -54,6 +54,7 @@ export type Clip = {
   seconds: number;
   createdAt: string;
   video: string;
+  hasVertical: boolean;
   picture: string | null;
 };
 
@@ -67,8 +68,10 @@ export const miniApi = {
   clips: (signal: AbortSignal) => request<{ clips: Clip[] }>("/clips", { signal }),
   createClip: (momentId: string) =>
     request<{ status: string }>(`/moments/${momentId}/clip`, { method: "POST" }),
-  sendClip: (clipId: string) =>
-    request<{ status: "sent" | "queued" }>(`/clips/${clipId}/send`, { method: "POST" }),
+  sendClip: (clipId: string, vertical: boolean) =>
+    request<{ status: "sent" | "queued" }>(`/clips/${clipId}/send`, {
+      method: "POST", body: vertical ? { vertical: true } : {},
+    }),
   deleteClip: (clipId: string) =>
     request<{ status: string }>(`/clips/${clipId}/delete`, { method: "POST" }),
   save: (settings: Partial<Settings>) =>

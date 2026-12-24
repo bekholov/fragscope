@@ -562,13 +562,14 @@ export function encodeArguments(
   ];
 }
 
-/** Cuts the recording and draws our design over it. */
+/** Cuts the recording and draws our design over it, wide or for a phone. */
 export async function composeClip(
   inputPath: string,
   outputPath: string,
   moment: ClipStory,
   recording: { durationMs: number; audioCodec: string | null },
   signal: AbortSignal,
+  vertical = false,
 ): Promise<ClipPlan> {
   const seconds = recording.durationMs / 1000;
   const story = {
@@ -577,7 +578,8 @@ export async function composeClip(
   };
   const plan = planClip(story, seconds);
   const bitrate = clipBitrate(plan.total * 1000);
-  const size = bitrate.full ? { width: 1920, height: 1080 } : { width: 1280, height: 720 };
+  const [long, short] = bitrate.full ? [1920, 1080] : [1280, 720];
+  const size = vertical ? { width: short, height: long } : { width: long, height: short };
   const hasAudio = recording.audioCodec !== null;
   await runProcess(
     config.FFMPEG_PATH,
@@ -587,7 +589,7 @@ export async function composeClip(
       "-f", "rawvideo", "-pix_fmt", "rgba",
       "-s", `${size.width}x${size.height}`, "-r", String(clipFps),
       "-i", "pipe:0",
-      "-filter_complex", clipFilter(plan, size, hasAudio),
+      "-filter_complex", clipFilter(plan, size, hasAudio, vertical),
       "-map", "[video]",
       ...(hasAudio ? ["-map", "[audio]"] : []),
       ...outputArguments(bitrate, outputPath),
@@ -595,7 +597,7 @@ export async function composeClip(
     {
       timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS,
       signal,
-      stdin: (input) => writeOverlay(input, story, plan, size),
+      stdin: (input) => writeOverlay(input, story, plan, size, vertical),
     },
   );
   return plan;
@@ -738,8 +740,10 @@ async function publishValidatedVideo(
   workerId: string,
   stored: StoredVideo,
   thumbnail: StoredVideo,
+  vertical: StoredVideo | null,
   metadata: Awaited<ReturnType<typeof probeVideo>>,
-): Promise<void> {
+): Promise<{ verticalKept: boolean }> {
+  let verticalKept = vertical !== null;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -787,16 +791,24 @@ async function publishValidatedVideo(
     ) {
       throw new RenderError("video_storage_limit_reached", false);
     }
+    // The clip itself matters more than its second copy.
+    if (
+      vertical &&
+      currentBytes + stored.byteSize + thumbnail.byteSize + vertical.byteSize >
+        Number(plan.rows[0].max_storage_bytes)
+    ) verticalKept = false;
+    const phone = verticalKept ? vertical : null;
 
     const storedVideo = await client.query<{ id: string }>(
       `INSERT INTO highlight_videos (
         render_job_id, moment_id, user_id, source_provider, storage_id,
         file_size_bytes, sha256, duration_ms, width, height,
         video_codec, audio_codec, capture_adapter_version,
-        thumbnail_storage_id, thumbnail_file_size_bytes, thumbnail_sha256
+        thumbnail_storage_id, thumbnail_file_size_bytes, thumbnail_sha256,
+        vertical_storage_id, vertical_file_size_bytes, vertical_sha256
       ) VALUES ($1, $2, $3,
                 (SELECT source_provider FROM highlight_render_jobs WHERE id = $1), $4, $5, $6, $7, $8, $9, $10, $11, $12,
-                $13, $14, $15)
+                $13, $14, $15, $16, $17, $18)
       RETURNING id`,
       [
         job.id,
@@ -814,6 +826,9 @@ async function publishValidatedVideo(
         thumbnail.storageId,
         thumbnail.byteSize,
         thumbnail.sha256,
+        phone?.storageId ?? null,
+        phone?.byteSize ?? null,
+        phone?.sha256 ?? null,
       ],
     );
     await client.query(
@@ -835,7 +850,7 @@ async function publishValidatedVideo(
       `UPDATE user_video_storage_usage
        SET stored_video_bytes = stored_video_bytes + $2, updated_at = NOW()
        WHERE user_id = $1`,
-      [job.user_id, stored.byteSize + thumbnail.byteSize],
+      [job.user_id, stored.byteSize + thumbnail.byteSize + (phone?.byteSize ?? 0)],
     );
     await client.query(
       `UPDATE user_monthly_usage
@@ -869,6 +884,7 @@ async function publishValidatedVideo(
       code: "parent_job_status_update_failed",
     }));
   }
+  return { verticalKept };
 }
 
 export async function recordRenderFailure(
@@ -952,6 +968,7 @@ export async function processRenderJob(
 ): Promise<void> {
   let stored: StoredVideo | null = null;
   let thumbnail: StoredVideo | null = null;
+  let vertical: StoredVideo | null = null;
   let tempDirectory: string | null = null;
   try {
     if (!config.CS2_CAPTURE_ADAPTER) {
@@ -1018,6 +1035,8 @@ export async function processRenderJob(
 
     await updateRenderProgress(job.id, options.workerId, "encoding", 55);
     const recording = await probeVideo(rawPath, endMs - startMs, options.signal);
+    const verticalPath = resolve(tempDirectory, "vertical.mp4");
+    let designed: ClipStory | null = null;
     let expectedMs = endMs - startMs;
     let thumbnailAt = 1;
     try {
@@ -1026,6 +1045,7 @@ export async function processRenderJob(
       );
       const plan = await composeClip(rawPath, outputPath, story, recording, options.signal);
       expectedMs = plan.total * 1000;
+      designed = story;
       const lastKill = plan.kills.at(-1);
       if (lastKill !== undefined) thumbnailAt = Math.min(plan.play, lastKill + 0.25);
     } catch (error) {
@@ -1058,6 +1078,25 @@ export async function processRenderJob(
       outputPath,
       config.VIDEO_MAX_FILE_SIZE_BYTES,
     );
+    if (designed) {
+      try {
+        await composeClip(rawPath, verticalPath, designed, recording, options.signal, true);
+        await probeVideo(verticalPath, expectedMs, options.signal);
+        vertical = await videoStorage.storeValidatedFile(
+          job.user_id,
+          verticalPath,
+          config.VIDEO_MAX_FILE_SIZE_BYTES,
+        );
+      } catch (error) {
+        if (options.signal.aborted) throw error;
+        // The clip is ready without it.
+        console.error(JSON.stringify({
+          stage: "vertical_clip",
+          jobId: job.id,
+          code: error instanceof RenderError ? error.code : "vertical_clip_failed",
+        }));
+      }
+    }
     const thumbnailPath = resolve(tempDirectory, "thumbnail.jpg");
     await runProcess(
       config.FFMPEG_PATH,
@@ -1086,12 +1125,22 @@ export async function processRenderJob(
       10 * 1024 * 1024,
     );
     await updateRenderProgress(job.id, options.workerId, "publishing", 95);
-    await publishValidatedVideo(job, options.workerId, stored, thumbnail, metadata);
+    const { verticalKept } = await publishValidatedVideo(
+      job, options.workerId, stored, thumbnail, vertical, metadata,
+    );
     stored = null;
     thumbnail = null;
+    const unused = verticalKept ? null : vertical;
+    vertical = null;
+    if (unused) {
+      await videoStorage.delete(job.user_id, unused.storageId).catch(() => undefined);
+    }
   } catch (error) {
     if (stored) {
       await videoStorage.delete(job.user_id, stored.storageId).catch(() => undefined);
+    }
+    if (vertical) {
+      await videoStorage.delete(job.user_id, vertical.storageId).catch(() => undefined);
     }
     if (thumbnail) {
       await videoStorage.deleteThumbnail(job.user_id, thumbnail.storageId)

@@ -28,6 +28,7 @@ type TelegramDeliveryJob = {
   sha256: string;
   attempts: number;
   max_attempts: number;
+  send_vertical: boolean;
 };
 
 const storage = createVideoStorage();
@@ -121,7 +122,13 @@ export async function claimNextTelegramDelivery(
        AND account.verified_at IS NOT NULL
      RETURNING delivery.id, delivery.user_id,
        account.provider_user_id AS chat_id,
-       video.storage_id, video.file_size_bytes, video.sha256,
+       CASE WHEN delivery.send_vertical THEN video.vertical_storage_id
+         ELSE video.storage_id END AS storage_id,
+       CASE WHEN delivery.send_vertical THEN video.vertical_file_size_bytes
+         ELSE video.file_size_bytes END AS file_size_bytes,
+       CASE WHEN delivery.send_vertical THEN video.vertical_sha256
+         ELSE video.sha256 END AS sha256,
+       delivery.send_vertical,
        delivery.attempts, delivery.max_attempts`,
     [workerId, leaseSeconds],
   );
@@ -144,12 +151,15 @@ export async function loadDeliveryDetails(
     ai_title: string | null;
     is_automatic: boolean;
     video_id: string;
+    send_vertical: boolean;
+    has_vertical: boolean;
   }>(
     `SELECT video.id AS video_id, video.duration_ms, video.width, video.height,
             moment.moment_type, moment.round_number, moment.kill_count,
             moment.headshot_count, parsed.map_name,
             COALESCE(bot_user.language, 'uz') AS language,
-            commentary.title AS ai_title, render.is_automatic
+            commentary.title AS ai_title, render.is_automatic,
+            delivery.send_vertical, video.vertical_storage_id IS NOT NULL AS has_vertical
      FROM telegram_video_deliveries delivery
      JOIN highlight_videos video
        ON video.id = delivery.video_id AND video.user_id = delivery.user_id
@@ -174,13 +184,19 @@ export async function loadDeliveryDetails(
     headshotCount: row.headshot_count,
   }, row.language, row.ai_title);
   return {
-    caption: row.is_automatic
+    caption: row.is_automatic && !row.send_vertical
       ? `${botCopy[row.language].autoCaption}\n${caption}`
       : caption,
-    replyMarkup: clipKeyboard(row.language, telegramSiteUrl(config), row.video_id),
+    replyMarkup: clipKeyboard(
+      row.language,
+      telegramSiteUrl(config),
+      row.video_id,
+      row.send_vertical ? "wide" : row.has_vertical ? "vertical" : null,
+    ),
     durationMs: row.duration_ms,
-    width: row.width,
-    height: row.height,
+    // The vertical copy has the same sides, turned.
+    width: row.send_vertical ? row.height : row.width,
+    height: row.send_vertical ? row.width : row.height,
   };
 }
 
@@ -271,12 +287,16 @@ async function completeTelegramDelivery(
   await pool.query(
     `UPDATE telegram_video_deliveries
      SET status = 'sent', error_code = NULL, sent_at = NOW(),
-         telegram_file_id = COALESCE($4, telegram_file_id),
+         telegram_file_id = CASE WHEN $5::boolean THEN telegram_file_id
+           ELSE COALESCE($4, telegram_file_id) END,
+         telegram_vertical_file_id = CASE WHEN $5::boolean
+           THEN COALESCE($4, telegram_vertical_file_id)
+           ELSE telegram_vertical_file_id END,
          locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
          updated_at = NOW()
      WHERE id = $1 AND user_id = $2
        AND locked_by = $3 AND status = 'processing'`,
-    [job.id, job.user_id, workerId, fileId],
+    [job.id, job.user_id, workerId, fileId, job.send_vertical],
   );
 }
 

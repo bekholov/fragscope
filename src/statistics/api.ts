@@ -136,6 +136,8 @@ export type HighlightVideo = {
   video_id: string;
   source_provider: "faceit" | "steam";
   file_size_bytes: number;
+  /** Clips made before the vertical copy existed have none. */
+  vertical_file_size_bytes: number | null;
   duration_ms: number;
   width: number;
   height: number;

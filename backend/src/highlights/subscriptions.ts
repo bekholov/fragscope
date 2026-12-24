@@ -85,6 +85,9 @@ export async function reserveMonthlyHighlight(
   return row.period_start;
 }
 
+/** A plan with this many clips a month has no limit in practice. */
+export const unlimitedClips = 1_000_000;
+
 export async function getSubscriptionOverview(userId: string) {
   const plans = await pool.query(
     `SELECT plan_code, display_name, monthly_highlight_limit,

@@ -7,7 +7,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
 import { config } from "../src/config.js";
-import { overlaySvg, planClip, type ClipStory } from "../src/highlights/clipDesign.js";
+import { overlaySvg, planClip, verticalOverlaySvg, type ClipStory } from "../src/highlights/clipDesign.js";
 import { composeClip } from "../src/highlights/renderWorker.js";
 
 const kill = (at: number, more = {}) =>
@@ -24,16 +24,17 @@ const near = (actual: number, expected: number) =>
 test("waiting between far kills is cut, close kills stay together", () => {
   const far = planClip(story(), 29);
   assert.equal(far.segments.length, 2);
-  near(far.play, 5.4 + 4.8);
+  near(far.play, 5.4 + 4.8 + 0.6);
   near(far.kills[0], 3.2);
-  near(far.kills[1], 5.4 + 2.6);
+  near(far.kills[1], 5.4 + 2.6 + 0.1);
   assert.equal(planClip(story({ kills: [kill(8), kill(13)] }), 18).segments.length, 1);
 });
 
 test("a clutch keeps the waiting", () => {
   const plan = planClip(story({ momentType: "clutch_1v2" }), 40);
   assert.deepEqual(plan.segments, [[0, 40]]);
-  assert.deepEqual(plan.kills, [8, 24]);
+  assert.equal(plan.kills[0], 8);
+  near(plan.kills[1], 24.1);
 });
 
 test("the clip ends before the player's death but still shows a traded kill", () => {
@@ -43,8 +44,18 @@ test("the clip ends before the player's death but still shows a traded kill", ()
   near(planClip(story({ deathAt: 20 }), 29).segments[1][1], 26.2);
 });
 
+test("the last kill plays slowly, but never past the end of its part", () => {
+  assert.deepEqual(planClip(story(), 29).slow, [23.9, 24.5]);
+  const traded = planClip(story({ deathAt: 24.1 }), 24.2);
+  near(traded.slow![1], 24.2);
+  near(traded.play, 5.4 + 2.8 + 0.3);
+});
+
 test("a recording without known kills is shown whole", () => {
-  assert.deepEqual(planClip(story({ kills: [] }), 12).segments, [[0, 12]]);
+  const plan = planClip(story({ kills: [] }), 12);
+  assert.deepEqual(plan.segments, [[0, 12]]);
+  assert.equal(plan.slow, null);
+  assert.equal(plan.play, 12);
 });
 
 test("the design names the player, the moment and each kill", () => {
@@ -59,6 +70,17 @@ test("the design names the player, the moment and each kill", () => {
   assert.match(at(8.4, "ru"), /ПРОСТРЕЛ/);
   assert.match(at(plan.total - 0.1, "en"), /Made automatically/);
   // Nothing moves between the kills, so those frames are drawn only once.
+  assert.equal(at(6.5), at(6.6));
+});
+
+test("the vertical clip tells the same story", () => {
+  const plan = planClip(story(), 29);
+  const at = (time: number) =>
+    verticalOverlaySvg(story(), plan, time, { width: 1080, height: 1920 }, { logo: "", name: null });
+  assert.match(at(1.5), /Player \| One/);
+  assert.match(at(1.5), />Devor orqali kill, AK-47</);
+  assert.match(at(3.6), /TUTUN ORQALI/);
+  assert.match(at(8.4), /DEVOR ORQALI/);
   assert.equal(at(6.5), at(6.6));
 });
 
@@ -85,6 +107,18 @@ test("ffmpeg cuts the recording without changing the game's colours", {
         { durationMs: seconds * 1000, audioCodec: sound ? "aac" : null },
         new AbortController().signal,
       );
+      if (!sound) {
+        const tall = join(directory, "tall.mp4");
+        await composeClip(
+          source, tall, story({ kills: [kill(1)] }),
+          { durationMs: seconds * 1000, audioCodec: null },
+          new AbortController().signal, true,
+        );
+        const sides = spawnSync(config.FFPROBE_PATH, [
+          "-v", "error", "-of", "csv=p=0", "-show_entries", "stream=width,height", tall,
+        ]).stdout.toString().trim();
+        assert.equal(sides, "1080,1920");
+      }
       const probe = JSON.parse(spawnSync(config.FFPROBE_PATH, [
         "-v", "error", "-of", "json", "-show_entries", "stream=codec_type,duration,height", output,
       ]).stdout.toString()) as { streams: Array<{ duration: string; height?: number }> };

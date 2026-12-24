@@ -15,6 +15,7 @@ import {
   detectLanguage,
   failureReason,
   finalFailures,
+  otherCopy,
 } from "../highlights/telegramBot.js";
 import { botCopy } from "../highlights/telegramBotCopy.js";
 import {
@@ -189,6 +190,7 @@ export function registerMiniAppRoutes(
               kills: video.kill_count,
               headshots: video.headshot_count,
               weapon: video.weapon,
+              hasVertical: video.vertical_file_size_bytes !== null,
               seconds: Math.round(video.duration_ms / 1000),
               createdAt: video.created_at,
               video: `${video.stream_url}${key}`,
@@ -210,15 +212,24 @@ export function registerMiniAppRoutes(
           error: "Clip not found", code: "clip_not_found", message: botCopy[language].clipMissing,
         });
       }
-      if (clip.fileId) {
+      const vertical = z.object({ vertical: z.literal(true) }).safeParse(request.body).success;
+      if (vertical && !clip.hasVertical) {
+        return reply.code(404).send({
+          error: "Clip not found", code: "clip_not_found", message: botCopy[language].clipMissing,
+        });
+      }
+      const fileId = vertical ? clip.verticalFileId : clip.fileId;
+      if (fileId) {
         try {
           await options.call("sendVideo", {
             chat_id: telegramUserId,
-            video: clip.fileId,
+            video: fileId,
             supports_streaming: true,
             caption: clipCaption(clip, language, null),
             parse_mode: "HTML",
-            reply_markup: clipKeyboard(language, options.siteUrl, clip.videoId),
+            reply_markup: clipKeyboard(
+              language, options.siteUrl, clip.videoId, otherCopy(clip, vertical),
+            ),
           });
           return { status: "sent" };
         } catch {
@@ -233,7 +244,15 @@ export function registerMiniAppRoutes(
           message: botCopy[language].clipNeedsDelivery,
         });
       }
-      await store.queueClip(linked.userId, clip.videoId);
+      const queued = await store.queueClip(linked.userId, clip.videoId, vertical);
+      if (!queued && clip.hasVertical) {
+        // The other copy may be on its way; this one has to be asked for again.
+        return reply.code(409).send({
+          error: "Clip is already being sent",
+          code: "already_sending",
+          message: botCopy[language].clipInQueue,
+        });
+      }
       return reply.code(202).send({ status: "queued" });
     });
 

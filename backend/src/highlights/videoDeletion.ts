@@ -13,17 +13,23 @@ export async function deleteUserHighlightVideo(
   storage: VideoFiles = createVideoStorage(),
 ): Promise<boolean> {
   const client = await pool.connect();
-  let files: { storage_id: string; thumbnail_storage_id: string | null };
+  let files: {
+    storage_id: string;
+    thumbnail_storage_id: string | null;
+    vertical_storage_id: string | null;
+  };
   try {
     await client.query("BEGIN");
     const found = await client.query<{
       render_job_id: string;
       storage_id: string;
       thumbnail_storage_id: string | null;
+      vertical_storage_id: string | null;
       bytes: string;
     }>(
-      `SELECT render_job_id, storage_id, thumbnail_storage_id,
-              file_size_bytes + COALESCE(thumbnail_file_size_bytes, 0) AS bytes
+      `SELECT render_job_id, storage_id, thumbnail_storage_id, vertical_storage_id,
+              file_size_bytes + COALESCE(thumbnail_file_size_bytes, 0)
+                + COALESCE(vertical_file_size_bytes, 0) AS bytes
        FROM highlight_videos
        WHERE id = $1 AND user_id = $2
        FOR UPDATE`,
@@ -57,6 +63,7 @@ export async function deleteUserHighlightVideo(
   // Nothing points at the files any more, so a failure here only wastes space.
   try {
     await storage.delete(userId, files.storage_id);
+    if (files.vertical_storage_id) await storage.delete(userId, files.vertical_storage_id);
     if (files.thumbnail_storage_id) {
       await storage.deleteThumbnail(userId, files.thumbnail_storage_id);
     }

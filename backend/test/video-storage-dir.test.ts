@@ -39,6 +39,7 @@ test("video API reads from the configured VIDEO_STORAGE_DIR", async () => {
         thumbnailStorageId: null,
         thumbnailFileSizeBytes: null,
         thumbnailSha256: null,
+        vertical: null,
       }),
     });
     const response = await app.inject({

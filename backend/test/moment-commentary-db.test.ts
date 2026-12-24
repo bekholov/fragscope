@@ -13,6 +13,7 @@ import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { queueAutomaticClip } from "../src/highlights/processingWorker.js";
 import {
   claimFailedClip,
+  claimNextTelegramDelivery,
   loadDeliveryDetails,
   sendFailedClipNotice,
 } from "../src/highlights/telegramDeliveryWorker.js";
@@ -343,9 +344,9 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     });
     assert.equal((await telegramBotStore.clips(userId, 5, 0))[0]?.videoId, videoId);
     assert.equal(await telegramBotStore.clip(strangerId, videoId), null);
-    assert.equal(await telegramBotStore.queueClip(strangerId, videoId), false);
-    assert.equal(await telegramBotStore.queueClip(userId, videoId), true);
-    assert.equal(await telegramBotStore.queueClip(userId, videoId), false);
+    assert.equal(await telegramBotStore.queueClip(strangerId, videoId, false), false);
+    assert.equal(await telegramBotStore.queueClip(userId, videoId, false), true);
+    assert.equal(await telegramBotStore.queueClip(userId, videoId, false), false);
 
     const delivery = await pool.query<{ id: string }>(
       "SELECT id FROM telegram_video_deliveries WHERE user_id = $1",
@@ -360,6 +361,23 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.equal(details.width, 1280);
     await pool.query("UPDATE highlight_render_jobs SET is_automatic = TRUE WHERE id = $1", [renderId]);
     assert.match((await loadDeliveryDetails(job)).caption ?? "", /^Oxirgi matchingizdagi/);
+    await pool.query("UPDATE telegram_video_deliveries SET status = 'sent' WHERE user_id = $1", [userId]);
+    assert.equal(await telegramBotStore.queueClip(userId, videoId, true), false);
+    const verticalId = randomUUID();
+    await pool.query(
+      `UPDATE highlight_videos SET vertical_storage_id = $2, vertical_file_size_bytes = 700,
+         vertical_sha256 = $3 WHERE id = $1`,
+      [videoId, verticalId, hash],
+    );
+    assert.equal((await telegramBotStore.clip(userId, videoId))?.hasVertical, true);
+    assert.equal(await telegramBotStore.queueClip(userId, videoId, true), true);
+    const vertical = await loadDeliveryDetails(job);
+    assert.deepEqual([vertical.width, vertical.height], [720, 1280]);
+    assert.doesNotMatch(vertical.caption ?? "", /^Oxirgi/);
+    await pool.query("UPDATE highlight_render_jobs SET status = 'completed' WHERE id = $1", [renderId]);
+    const claimed = await claimNextTelegramDelivery("test", 60);
+    assert.equal(claimed?.storage_id, verticalId);
+    assert.equal(Number(claimed?.file_size_bytes), 700);
     await telegramBotStore.setLanguage(telegramId, "ru");
     assert.match((await loadDeliveryDetails(job)).caption ?? "", /Дабл-килл/);
     assert.equal((await telegramBotStore.user(telegramId, "uz")).languageChosen, true);

@@ -32,6 +32,8 @@ const clip: BotClip = {
   killCount: 5,
   headshotCount: 3,
   fileId: "file-1",
+  hasVertical: true,
+  verticalFileId: null,
 };
 const moment: BotMoment = {
   momentId: "00000000-0000-4000-8000-000000000002",
@@ -295,7 +297,7 @@ test("a clip is sent again by file id and queued when that fails", async () => {
 
   const expired = bot({ fail: "sendVideo" });
   await expired.press(`clip:${clip.videoId}`);
-  assert.deepEqual(expired.events.at(-1), ["queue", "user-1", clip.videoId]);
+  assert.deepEqual(expired.events.at(-1), ["queue", "user-1", clip.videoId, false]);
 
   const forged = bot({ clips: [] });
   await forged.press("clip:00000000-0000-4000-8000-000000000009");
@@ -447,6 +449,32 @@ test("a stopped broadcast continues after the last person it reached", async () 
   assert.equal(saved!.sent, 3);
 });
 
+test("a plan without a limit shows the infinity sign", async () => {
+  const chat = bot({ account: { ...account, clipLimit: 1_000_000 } });
+  await chat.press("status");
+  assert.match(JSON.stringify(chat.calls), /\/ ∞/);
+  assert.doesNotMatch(JSON.stringify(chat.calls), /1000000/);
+});
+
+test("the vertical copy is offered under the clip and sent on its own", async () => {
+  const chat = bot();
+  await chat.press(`clip:${clip.videoId}`);
+  assert.ok(actions(chat.last("sendVideo")).includes(`tall:${clip.videoId}`));
+  await chat.press(`tall:${clip.videoId}`);
+  assert.deepEqual(chat.events.at(-1), ["queue", "user-1", clip.videoId, true]);
+
+  const known = bot({ clips: [{ ...clip, verticalFileId: "tall-1" }] });
+  await known.press(`tall:${clip.videoId}`);
+  assert.equal(known.last("sendVideo")?.video, "tall-1");
+  assert.ok(actions(known.last("sendVideo")).includes(`clip:${clip.videoId}`));
+
+  const old = bot({ clips: [{ ...clip, hasVertical: false }] });
+  await old.press(`clip:${clip.videoId}`);
+  assert.ok(!actions(old.last("sendVideo")).includes(`tall:${clip.videoId}`));
+  await old.press(`tall:${clip.videoId}`);
+  assert.ok(!old.events.some(([name]) => name === "queue"));
+});
+
 test("a clip is deleted only after the second tap", async () => {
   const chat = bot();
   await chat.press(`drop:${clip.videoId}`, "video");
@@ -457,7 +485,7 @@ test("a clip is deleted only after the second tap", async () => {
     ["delete", "user-1", clip.videoId],
   ]);
   assert.ok(`dropyes:${clip.videoId}`.length <= 64);
-  assert.ok(clipKeyboard("uz", null, clip.videoId).inline_keyboard.flat()
+  assert.ok(clipKeyboard("uz", null, clip.videoId, null).inline_keyboard.flat()
     .some((button) => "callback_data" in button && button.callback_data === `drop:${clip.videoId}`));
 });
 

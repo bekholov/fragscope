@@ -270,6 +270,7 @@ body {
 }
 
 #app .player .main,
+#app .player .second,
 #app .player .done {
   margin-top: 12px;
 }
