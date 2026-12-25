@@ -152,13 +152,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 - Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.
 - Ataylab eski qolgan: `siteUrl`, Vercel/Render nomlari (foydalanuvchi yangisini ochgach almashtiriladi), cookie, localStorage, protokol, env va R2 bucket nomlari (ichki, o'zgartirilsa kirganlar chiqib ketadi yoki adapter ishlamaydi). Bot, kanal va guruhning nomi, rasmi va tavsifi 2026-12-26 da haqiqiy Telegramda yangilandi: "Nishon", "Nishon", "Nishon suhbat". Botning nomini ham `npm run telegram-setup` yozadi.
+- Yangi dizayndagi haqiqiy klip (2026-12-26): Inferno, 9,6 soniya, oddiy va vertikal nusxasi bilan yozildi va yangi botga yuborildi. Steam yopiq bo'lsa yozish `capture_recording_failed` bilan yiqiladi va urinishni sarflaydi (`capture_game_already_running` kabi kutib turmaydi), hali tuzatilmagan.
 - Bot (2026-12-26): yangi `@nishoncs2_bot` ishlayapti, eski `@FRAGSCOPE_bot` ishlatilmaydi (hali o'chirilmagan). Haqiqiy Telegramda sinaldi: /start akkauntni tanidi, eski klip qayta yuklanib keldi. Bot tokeni almashsa: `telegram_bot_state.update_offset` ni 0 qiling, API, bot va `telegram-worker` ni qayta ishga tushiring, `telegram-setup` ni bajaring. Har bir odam yangi botga /start bosishi kerak.
 - Logo (2026-12-26, `brandArt.ts`): tepadan ko'ringan do'ppi, ichida nishon chiziqlari o'rnida to'rt rangli qalampir. `nishonMark` hoshiyali katta nusxa, `smallMark` hoshiyasiz kichik nusxa (60 pikseldan kichik joylar). Kanal va guruh rasmi `backend/assets/telegram/` da, qo'lda yuklanadi.
 - Qahramonlar: **Qoplon** botda, mini app'da va match hisobotida, **Nishoncha** saytda. Ikkalasi do'ppi bilan birga o'yin jihozida (quloqchin, jilet, kamar, ombir), qurol va niqob ataylab yo'q. Chizmasi `backend/src/brand/mascots.ts` da, logo, qalampir va do'ppi hoshiyasi `brandArt.ts` da.
 - Hamma rasm (`backend/assets/bot/`, `public/` dagi ikonkalar, `og-*.png`, `nishoncha.svg`, `qoplon.svg`, `rim.svg`) kod bilan chiziladi: `npm run draw-brand` (`backend/` dan, FFmpeg kerak). Rasmlarni qo'lda o'zgartirmang. Saytdagi qalampir nusxasi `GradeMark.tsx` da.
 - Moment darajasi qanchalik noyob bo'lsa, naqsh shuncha boy (`GradeMark.tsx`): 1, 2, 4, 8 qalampir, eng noyobida halqa ham bor. Do'ppi hoshiyasi faqat bosh sahifa tepasida, hisobot va klip oxirida.
 - Botda Qoplon holatlari: salomlashish, Telegram ulandi (`linked.jpg`), klip chiqmadi (`failed.jpg`), limit yoki joy tugadi (`limit.jpg`). Xato xabari endi rasm bilan boradi, tugmalari yangi xabar ochadi (`new:`).
-- Sayt va mini app brauzerda, klip kadrlari va hisobot rasmda ko'rildi. Yangi dizayn bilan haqiqiy klip hali yozilmagan, haqiqiy Telegramda ko'rilmagan.
+- Sayt va mini app brauzerda, klip kadrlari va hisobot rasmda ko'rildi. Klip va bot haqiqiy Telegramda sinaldi (pastga qarang).
 
 ## Yangi dizayn, AI, bot va SEO (2026-12-24, faqat feature branchda)
 
