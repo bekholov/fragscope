@@ -122,7 +122,7 @@ export async function sendTelegramVideo(
   const body = new FormData();
   body.set("chat_id", chatId);
   body.set("supports_streaming", "true");
-  body.set("caption", details.caption ?? "FRAGSCOPE");
+  body.set("caption", details.caption ?? "Nishon");
   body.set("parse_mode", "HTML");
   // Without these, some Telegram apps show the clip square or with no length.
   if (details.width && details.height) {
@@ -138,7 +138,7 @@ export async function sendTelegramVideo(
   body.set(
     "video",
     new Blob([new Uint8Array(video)], { type: "video/mp4" }),
-    "fragscope-highlight.mp4",
+    "nishon-klip.mp4",
   );
 
   let response: Response;

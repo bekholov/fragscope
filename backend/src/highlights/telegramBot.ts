@@ -93,7 +93,7 @@ export const finalFailures = new Set([
   "rendering_disabled",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
-const botUrl = "https://t.me/FRAGSCOPE_bot";
+const botUrl = "https://t.me/nishoncs2_bot";
 
 const assetFile = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const pictures = {
@@ -102,6 +102,17 @@ const pictures = {
   ru: assetFile("../../assets/bot/welcome-ru.jpg"),
   en: assetFile("../../assets/bot/welcome-en.jpg"),
 };
+const linkedPicture = assetFile("../../assets/bot/linked.jpg");
+const failurePictures = {
+  failed: assetFile("../../assets/bot/failed.jpg"),
+  limit: assetFile("../../assets/bot/limit.jpg"),
+};
+const limitFailures = new Set(["monthly_highlight_limit_reached", "video_storage_limit_reached"]);
+
+/** Qoplon's picture for a clip that could not be made. */
+export function failurePicture(code: string | null): string {
+  return limitFailures.has(code ?? "") ? failurePictures.limit : failurePictures.failed;
+}
 const sampleClip = assetFile("../../../public/media/klip-namuna.mp4");
 
 // Telegram refuses buttons that point at localhost, so they need a public site.
@@ -527,7 +538,14 @@ export async function handleTelegramUpdate(
         // Connecting the bot is asking for clips; Settings can turn them off.
         const account = result === "linked" ? await store.account(telegramUserId) : null;
         if (account) await store.setNotifications(account.userId, true);
-        await send("sendMessage", { chat_id: telegramUserId, text: t.link[result] });
+        const answered = result === "linked" && (await send(
+          "sendPhoto",
+          { chat_id: telegramUserId, caption: t.link[result] },
+          { field: "photo", path: linkedPicture, type: "image/jpeg" },
+        )).ok;
+        if (!answered) {
+          await send("sendMessage", { chat_id: telegramUserId, text: t.link[result] });
+        }
       }
       if (botUser.languageChosen) await showHome();
       else await showLanguages();

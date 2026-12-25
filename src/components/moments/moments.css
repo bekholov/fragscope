@@ -101,8 +101,7 @@ button.timeline-mark:hover::before {
 
 .moment header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
 }
 
@@ -115,7 +114,14 @@ button.timeline-mark:hover::before {
   line-height: 1;
 }
 
+.moment .grade-mark {
+  flex: none;
+  width: 38px;
+  color: var(--grade);
+}
+
 .moment header span {
+  margin-left: auto;
   color: var(--text);
   font-size: 15px;
 }
@@ -293,6 +299,11 @@ button.timeline-mark:hover::before {
   line-height: 1.55;
 }
 
+.dash-empty img {
+  display: block;
+  margin-bottom: 14px;
+}
+
 .dash-empty h2 {
   color: var(--text);
 }
@@ -369,6 +380,66 @@ button.timeline-mark:hover::before {
   font-weight: 650;
 }
 
+.demo-upload {
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px;
+  background: var(--panel);
+}
+
+.demo-upload p {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.demo-upload h2 + p {
+  margin-top: 6px;
+  color: var(--dim);
+}
+
+.demo-upload .demo-upload-error {
+  color: #ff9a94;
+}
+
+.demo-upload-now {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.demo-upload-now progress {
+  width: min(100%, 420px);
+  height: 8px;
+  accent-color: var(--blue);
+}
+
+.demo-upload-pick {
+  position: relative;
+}
+
+.demo-upload-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.demo-upload-pick label {
+  cursor: pointer;
+}
+
+.demo-upload-pick input:focus-visible + label {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.match .match-source {
+  color: #ffd36b;
+  font-weight: 650;
+}
+
 .match {
   display: grid;
   gap: 14px;
@@ -398,6 +469,33 @@ button.timeline-mark:hover::before {
 
 .match header > span:last-child {
   margin-left: auto;
+}
+
+.match-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.match-totals dt {
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.match-totals dd {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.match-totals .win dt {
+  color: var(--ok);
+}
+
+.match-totals .loss dt {
+  color: #ff8a8a;
 }
 
 .match .moment {

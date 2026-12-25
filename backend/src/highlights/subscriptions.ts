@@ -58,8 +58,9 @@ export async function reserveMonthlyHighlight(
     period_start: string;
     reserved_highlights: number;
     completed_highlights: number;
+    bonus_highlights: number;
   }>(
-    `SELECT period_start::text, reserved_highlights, completed_highlights
+    `SELECT period_start::text, reserved_highlights, completed_highlights, bonus_highlights
      FROM user_monthly_usage
      WHERE user_id = $1
        AND period_start = date_trunc('month', NOW())::date
@@ -70,7 +71,7 @@ export async function reserveMonthlyHighlight(
   if (
     !row ||
     Number(row.reserved_highlights) + Number(row.completed_highlights) >=
-      monthlyLimit
+      monthlyLimit + Number(row.bonus_highlights)
   ) {
     return null;
   }
@@ -113,7 +114,8 @@ export async function getSubscriptionOverview(userId: string) {
   );
   const period = await pool.query(
     `SELECT COALESCE(SUM(reserved_highlights), 0)::int AS reserved_highlights,
-            COALESCE(SUM(completed_highlights), 0)::int AS completed_highlights
+            COALESCE(SUM(completed_highlights), 0)::int AS completed_highlights,
+            COALESCE(SUM(bonus_highlights), 0)::int AS bonus_highlights
      FROM user_monthly_usage
      WHERE user_id = $1
        AND period_start = date_trunc('month', NOW())::date`,
@@ -149,7 +151,7 @@ export async function getSubscriptionOverview(userId: string) {
       completed_highlights: Number(period.rows[0]?.completed_highlights ?? 0),
       stored_video_bytes: Number(storage.rows[0]?.stored_video_bytes ?? 0),
       monthly_highlight_limit: active
-        ? Number(active.monthly_highlight_limit)
+        ? Number(active.monthly_highlight_limit) + Number(period.rows[0]?.bonus_highlights ?? 0)
         : null,
       max_storage_bytes: active ? Number(active.max_storage_bytes) : null,
     },

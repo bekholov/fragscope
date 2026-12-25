@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
+import { doppiRim, nishonMark } from "../brand/brandArt.js";
 import { mapTitle, momentColor, momentTitle, type AppLanguage } from "./momentText.js";
 
 export type MatchReport = {
@@ -69,7 +70,7 @@ export function matchScore(report: MatchReport): string | null {
 export function matchReportSvg(
   report: MatchReport,
   language: AppLanguage,
-  logo: string,
+  face: string,
 ): string {
   const t = words[language];
   const body = (
@@ -127,12 +128,13 @@ export function matchReportSvg(
 
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <rect width="${width}" height="${height}" fill="#0b0d13"/>
-<clipPath id="logo"><circle cx="${margin + 26}" cy="70" r="24"/></clipPath>
-<image x="${margin}" y="44" width="52" height="52" clip-path="url(#logo)" href="${logo}"/>
-${body(margin + 68, 80, 26, "#eef1f7", "FRAGSCOPE", 'font-weight="700"')}
+<g opacity=".5">${doppiRim(width, 0.5)}</g>
+${nishonMark(margin + 28, 72, 60)}
+${body(margin + 68, 80, 26, "#eef1f7", "NISHON", 'font-weight="700"')}
 ${display(margin - 4, 262, Math.min(190, Math.floor(1900 / map.length)), "#eef1f7", map)}
 ${score ? display(right + 2, 262, 190, resultColor, score, 'text-anchor="end"') : ""}
-${result ? body(right, 80, 26, resultColor, t.result[result], 'text-anchor="end" font-weight="700"') : ""}
+<image x="${right - 76}" y="32" width="80" height="80" href="${face}"/>
+${result ? body(right - 92, 80, 26, resultColor, t.result[result], 'text-anchor="end" font-weight="700"') : ""}
 <rect x="${margin}" y="306" width="${width - margin * 2}" height="2" fill="#262c3b"/>
 ${stats.map(([value, label], index) =>
     display(margin + statWidth * index, 400, 92, "#eef1f7", value) +
@@ -147,15 +149,18 @@ ${strip}
 </svg>`;
 }
 
-let logoData: Promise<string> | undefined;
+// Qoplon shares the player's joy, or their loss.
+function faceOf(report: MatchReport): "ready" | "failed" | "calm" {
+  if (report.roundsWon === null || report.roundsWon * 2 === report.rounds) return "calm";
+  return report.roundsWon * 2 > report.rounds ? "ready" : "failed";
+}
 
 export async function renderMatchReport(
   report: MatchReport,
   language: AppLanguage,
 ): Promise<Buffer> {
-  logoData ??= readFile(asset("bot/avatar.jpg"), "base64")
-    .then((data) => `data:image/jpeg;base64,${data}`);
-  const image = await renderAsync(matchReportSvg(report, language, await logoData), {
+  const face = await readFile(asset(`bot/face-${faceOf(report)}.png`), "base64");
+  const image = await renderAsync(matchReportSvg(report, language, `data:image/png;base64,${face}`), {
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Onest" },
   });
   return image.asPng();

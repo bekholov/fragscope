@@ -16,7 +16,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
   UZ: {
     title: "Maxfiylik siyosati",
     updated: "Yangilangan sana: 24-dekabr, 2026",
-    intro: "FRAGSCOPE siz haqingizda nimani saqlaydi, kimga beradi va buni qanday o‘chirasiz.",
+    intro: "Nishon siz haqingizda nimani saqlaydi, kimga beradi va buni qanday o‘chirasiz.",
     home: "Bosh sahifa",
     sections: [
       {
@@ -43,7 +43,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: kirish, statistika va matchlarni topish uchun.",
           "Telegram: bot orqali klip va xabar yuborish uchun.",
           "Vercel va Render: sayt, server va baza shu xizmatlarda ishlaydi.",
-          "Cloudflare: klip fayllari va bazaning zaxira nusxasi yopiq omborda turadi.",
+          "Cloudflare: klip fayllari, bazaning zaxira nusxasi va siz yuklayotgan demo tekshirilguncha yopiq omborda turadi.",
           "Anthropic (Claude): faqat AI sharh tugmasini bossangiz, o‘sha momentning o‘yin faktlari yuboriladi. Ismingiz va SteamID’ingiz yuborilmaydi.",
         ],
       },
@@ -71,7 +71,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
   RU: {
     title: "Политика конфиденциальности",
     updated: "Обновлено 24 декабря 2026 года",
-    intro: "Что FRAGSCOPE хранит о вас, кому передаёт и как это удалить.",
+    intro: "Что Nishon хранит о вас, кому передаёт и как это удалить.",
     home: "Главная",
     sections: [
       {
@@ -98,7 +98,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: вход, статистика и поиск матчей.",
           "Telegram: отправка клипов и сообщений через бота.",
           "Vercel и Render: на них работают сайт, сервер и база.",
-          "Cloudflare: файлы клипов и резервная копия базы лежат в закрытом хранилище.",
+          "Cloudflare: файлы клипов, резервная копия базы и загружаемое вами демо до проверки лежат в закрытом хранилище.",
           "Anthropic (Claude): только если вы нажали кнопку AI-комментария, туда уходят игровые факты этого момента. Имя и SteamID не передаются.",
         ],
       },
@@ -126,7 +126,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
   EN: {
     title: "Privacy policy",
     updated: "Updated 24 December 2026",
-    intro: "What FRAGSCOPE stores about you, who receives it and how to delete it.",
+    intro: "What Nishon stores about you, who receives it and how to delete it.",
     home: "Home",
     sections: [
       {
@@ -153,7 +153,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Steam: sign-in, statistics and finding your matches.",
           "Telegram: sending clips and messages through the bot.",
           "Vercel and Render: they run the site, the server and the database.",
-          "Cloudflare: clip files and the backup copy of the database are kept in private storage.",
+          "Cloudflare: clip files, the backup copy of the database and, until it is checked, a demo you upload are kept in private storage.",
           "Anthropic (Claude): only when you press the AI caster button, the game facts of that moment are sent. Your name and SteamID are not.",
         ],
       },

@@ -703,7 +703,7 @@ async function updateRenderProgress(
   }
 }
 
-async function refreshParentJobState(highlightJobId: string): Promise<void> {
+export async function refreshParentJobState(highlightJobId: string): Promise<void> {
   const result = await pool.query<{
     total: number;
     completed: number;
@@ -718,7 +718,18 @@ async function refreshParentJobState(highlightJobId: string): Promise<void> {
     [highlightJobId],
   );
   const counts = result.rows[0];
-  if (!counts || counts.total === 0) return;
+  if (!counts) return;
+  if (counts.total === 0) {
+    // Its only clip was taken out of the queue; the match itself stays ready.
+    await pool.query(
+      `UPDATE highlight_jobs
+       SET status = 'blocked', stage = 'rendering', progress = 0,
+           error_code = NULL, completed_at = NULL, updated_at = NOW()
+       WHERE id = $1 AND stage = 'rendering' AND status = 'queued'`,
+      [highlightJobId],
+    );
+    return;
+  }
   const done = counts.completed === counts.total;
   const blocked = !done && counts.live === 0 && counts.failed > 0;
   const status = done ? "completed" : blocked ? "blocked" : "queued";

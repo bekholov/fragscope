@@ -14,7 +14,7 @@ function PrivacyPage({ language }: { language: Language }) {
       <header className="landing-top">
         <a className="landing-brand" href={languagePaths[language]}>
           <img src="/favicon.svg" alt="" width={30} height={30} />
-          FRAGSCOPE
+          NISHON
         </a>
         <nav className="landing-languages" aria-label={copy.title}>
           {languages.map((item) => (

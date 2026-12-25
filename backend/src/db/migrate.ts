@@ -48,6 +48,8 @@ const migrationNames = [
   "021_match_reports.sql",
   "022_vertical_clips.sql",
   "023_clip_progress.sql",
+  "024_demo_uploads.sql",
+  "025_admin_panel.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

@@ -85,7 +85,7 @@ export const secureFaceitDemoTransport: DemoHttpTransport = async (
         headers: {
           accept: "application/octet-stream, application/x-demo, */*;q=0.1",
           host: url.host,
-          "user-agent": "FRAGSCOPE-Demo-Acquisition/1.0",
+          "user-agent": "Nishon-Demo-Acquisition/1.0",
           connection: "close",
         },
         servername: url.hostname,

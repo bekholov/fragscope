@@ -11,6 +11,7 @@ import { momentGrade } from "../../statistics/momentGrade";
 import { momentTitleKey } from "../../statistics/momentLabels";
 import { formatWeaponName } from "../../statistics/weaponName";
 import { formatMapName } from "../maps/mapName";
+import GradeMark from "./GradeMark";
 import "./moments.css";
 
 type MomentCardProps = {
@@ -47,6 +48,7 @@ function MomentCard({ t, moment, aiCaster = false, children }: MomentCardProps) 
   return (
     <article className={`moment grade-${grade}`}>
       <header>
+        <GradeMark grade={grade} />
         <h3>{t[momentTitleKey[moment.moment_type]]}</h3>
         {moment.weapon ? <span>{formatWeaponName(moment.weapon)}</span> : null}
       </header>

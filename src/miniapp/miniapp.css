@@ -445,3 +445,9 @@ dd {
 #app nav [aria-current] svg {
   color: var(--blue-text);
 }
+
+/* Stronger than the reset of paragraphs above. */
+#app .site-notice {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+}

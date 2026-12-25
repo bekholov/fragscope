@@ -24,6 +24,7 @@ type ProfilePageProps = {
   t: Translations;
   authStatus: "connecting" | "authenticated" | "disconnected" | "error";
   session: AuthSessionResponse;
+  problemCount: number | null;
   authError: string | null;
   onConnectSteam: () => void;
   onLogout: () => void;
@@ -35,6 +36,7 @@ function ProfilePage({
   t,
   authStatus,
   session,
+  problemCount,
   authError,
   onConnectSteam,
   onLogout,
@@ -416,6 +418,24 @@ function ProfilePage({
             )}
           </div>
 
+          {session.authenticated && session.user.admin ? (
+            <div className="admin-door">
+              <img
+                src={problemCount ? "/qoplon-worried.svg" : "/qoplon-calm.svg"}
+                alt=""
+                width={64}
+                height={64}
+              />
+              <div>
+                <h3>{t.adminPanel}</h3>
+                <p>
+                  {problemCount ? `${t.adminProblems}: ${problemCount}. ` : ""}
+                  {t.adminOnlyYou}
+                </p>
+              </div>
+              <a href="/admin.html">{t.adminOpen}</a>
+            </div>
+          ) : null}
           <div className="clips-toolbar">
             <button type="button" onClick={() => void onRefresh()}>{t.refreshSession}</button>
             {session.authenticated ? (

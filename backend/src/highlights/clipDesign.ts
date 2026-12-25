@@ -1,7 +1,7 @@
-import { readFile } from "node:fs/promises";
 import type { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
+import { doppiRim, nishonMark, qalampir, smallMark } from "../brand/brandArt.js";
 import type { KillTag } from "./demoEventModel.js";
 import {
   mapTitle, momentColor, momentTitle, roundTitle, weaponTitle, type AppLanguage,
@@ -162,7 +162,7 @@ function escapeXml(value: string): string {
     .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 }
 
-type Pictures = { logo: string; name: string | null };
+type Pictures = { name: string | null };
 
 /** Player names can be in any script; ours are only Latin and Cyrillic. */
 const ownScript = /^[\u0020-\u017F\u0400-\u045F\u2010-\u2026]*$/;
@@ -195,6 +195,14 @@ function killLabel(kill: ClipStory["kills"][number], language: AppLanguage): str
   return kill.headshot ? t.headshot : weaponTitle(kill.weapon);
 }
 
+/** The grade's colour beside the player's name, with a do'ppi's diamonds in it. */
+function patternBar(x: number, y: number, height: number, color: string): string {
+  const diamonds = Array.from({ length: Math.floor(height / 36) }, (_, index) =>
+    `<path d="M${x + 10} ${round(y + 6 + index * 36)}l6 12l-6 12l-6-12Z" fill="#0b0d13"/>`
+  ).join("");
+  return `<rect x="${x}" y="${round(y)}" width="20" height="${round(height)}" rx="3" fill="${color}"/>${diamonds}`;
+}
+
 /** The picture over the game at one moment of the clip, clear of the game's own panel. */
 export function overlaySvg(
   story: ClipStory,
@@ -215,7 +223,7 @@ export function overlaySvg(
   const parts: string[] = [];
 
   if (closing < 1) {
-    parts.push(`<g opacity="${round(0.9 * (1 - closing))}"><clipPath id="mark"><circle cx="1716" cy="37" r="15"/></clipPath><image x="1700" y="21" width="32" height="32" clip-path="url(#mark)" href="${pictures.logo}"/>${body(right, 44, 21, "#fff", "FRAGSCOPE", `text-anchor="end" font-weight="700" ${outline} stroke-width="4"`)}</g>`);
+    parts.push(`<g opacity="${round(0.9 * (1 - closing))}">${smallMark(1784, 37, 30)}${body(right, 44, 21, "#fff", "NISHON", `text-anchor="end" font-weight="700" ${outline} stroke-width="4"`)}</g>`);
   }
 
   const cardIn = ease((time - 0.15) / 0.55);
@@ -225,8 +233,8 @@ export function overlaySvg(
     const bar = round(150 * cardIn);
     const name = pictures.name
       ? `<image x="0" y="500" width="1920" height="200" href="${pictures.name}"/>`
-      : nameText(story.playerName ?? "FRAGSCOPE", 88, 650, 1100);
-    parts.push(`<g opacity="${round(1 - cardOut)}"><g opacity="${round(cardIn)}"><rect y="420" width="1100" height="440" fill="url(#shade)" mask="url(#soft)"/></g><rect x="56" y="${715 - bar}" width="8" height="${bar}" rx="4" fill="${color}"/><clipPath id="reveal"><rect x="80" y="500" width="${round(1200 * cardIn)}" height="240"/></clipPath><g clip-path="url(#reveal)" transform="translate(${round(-30 * (1 - cardIn) - 24 * cardOut)} 0)">${name}${body(90, 708, 30, "#d5dcff", facts, 'font-weight="700"')}</g></g>`);
+      : nameText(story.playerName ?? "NISHON", 88, 650, 1100);
+    parts.push(`<g opacity="${round(1 - cardOut)}"><g opacity="${round(cardIn)}"><rect y="420" width="1100" height="440" fill="url(#shade)" mask="url(#soft)"/></g>${patternBar(44, 715 - bar, bar, color)}<clipPath id="reveal"><rect x="80" y="500" width="${round(1200 * cardIn)}" height="240"/></clipPath><g clip-path="url(#reveal)" transform="translate(${round(-30 * (1 - cardIn) - 24 * cardOut)} 0)">${name}${body(90, 708, 30, "#d5dcff", facts, 'font-weight="700"')}</g></g>`);
   }
 
   const kills = [...story.kills].sort((left, other) => left.at - other.at);
@@ -246,12 +254,12 @@ export function overlaySvg(
       const label = killLabel(kills[index], story.language);
       const arrive = ease(since / 0.2);
       const leave = 1 - ease((since - 1.5) / 0.35);
-      parts.push(`<g opacity="${round(arrive * leave * (1 - closing))}" transform="translate(${round(right + 40 * (1 - arrive))} 334)">${display(0, 0, 76, label, `text-anchor="end" ${outline} stroke-width="7"`)}</g>`);
+      parts.push(`<g opacity="${round(arrive * leave * (1 - closing))}" transform="translate(${round(right + 40 * (1 - arrive))} 334)">${qalampir(color, "#0b0d13", "translate(-22 -20) scale(1.25)")}${display(-56, 0, 76, label, `text-anchor="end" ${outline} stroke-width="7"`)}</g>`);
     });
   }
 
   if (closing > 0) {
-    parts.push(`<rect width="1920" height="1080" fill="#0b0d13" opacity="${round(0.88 * closing)}"/><g opacity="${round(closing)}" transform="translate(0 ${round(24 * (1 - closing))})"><clipPath id="end"><circle cx="960" cy="402" r="75"/></clipPath><image x="879" y="321" width="162" height="162" clip-path="url(#end)" href="${pictures.logo}"/>${display(960, 654, 180, "FRAGSCOPE", 'text-anchor="middle"')}${body(960, 722, 34, "#9aa4b8", t.closing, 'text-anchor="middle"')}</g>`);
+    parts.push(`<rect width="1920" height="1080" fill="#0b0d13" opacity="${round(0.88 * closing)}"/><g opacity="${round(closing)}" transform="translate(0 ${round(24 * (1 - closing))})">${doppiRim(1920, 1.6)}${nishonMark(960, 380, 220)}${display(960, 654, 180, "NISHON", 'text-anchor="middle"')}${body(960, 722, 34, "#9aa4b8", t.closing, 'text-anchor="middle"')}</g>`);
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${canvasWidth} ${canvasHeight}"><defs><linearGradient id="shade"><stop offset="0" stop-color="#0b0d13" stop-opacity=".8"/><stop offset="1" stop-color="#0b0d13" stop-opacity="0"/></linearGradient><linearGradient id="fall" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="soft"><rect y="420" width="1100" height="440" fill="url(#fall)"/></mask></defs>${parts.join("")}</svg>`;
@@ -285,8 +293,8 @@ export function verticalOverlaySvg(
     const [moment, place] = storyFacts(story);
     const name = pictures.name
       ? `<image x="0" y="62" width="1080" height="200" href="${pictures.name}"/>`
-      : nameText(story.playerName ?? "FRAGSCOPE", 360, 212, 690);
-    parts.push(`<rect x="${mapBox.x}" y="${mapBox.y}" width="${mapBox.size}" height="${mapBox.size}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><g opacity="${round(shown)}" transform="translate(${round(-30 * (1 - shown))} 0)"><rect x="330" y="104" width="8" height="${round(252 * shown)}" rx="4" fill="${color}"/>${name}${body(362, 264, 34, "#fff", moment, 'font-weight="700"')}${body(362, 306, 30, "#c3cbe0", place)}<clipPath id="mark"><circle cx="376" cy="342" r="13"/></clipPath><image x="362" y="328" width="28" height="28" clip-path="url(#mark)" href="${pictures.logo}"/>${body(400, 351, 24, "#c3cbe0", "FRAGSCOPE", 'font-weight="700"')}</g>`);
+      : nameText(story.playerName ?? "NISHON", 360, 212, 690);
+    parts.push(`<rect x="${mapBox.x}" y="${mapBox.y}" width="${mapBox.size}" height="${mapBox.size}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><g opacity="${round(shown)}" transform="translate(${round(-30 * (1 - shown))} 0)">${patternBar(322, 104, round(252 * shown), color)}${name}${body(362, 264, 34, "#fff", moment, 'font-weight="700"')}${body(362, 306, 30, "#c3cbe0", place)}${smallMark(376, 342, 28)}${body(400, 351, 24, "#c3cbe0", "NISHON", 'font-weight="700"')}</g>`);
 
     const kills = [...story.kills].sort((left, other) => left.at - other.at);
     const count = plan.kills.length;
@@ -307,7 +315,7 @@ export function verticalOverlaySvg(
   }
 
   if (closing > 0) {
-    parts.push(`<rect width="1080" height="1920" fill="#0b0d13" opacity="${round(0.92 * closing)}"/><g opacity="${round(closing)}" transform="translate(0 ${round(24 * (1 - closing))})"><clipPath id="end"><circle cx="540" cy="760" r="84"/></clipPath><image x="450" y="670" width="180" height="180" clip-path="url(#end)" href="${pictures.logo}"/>${display(540, 1040, 210, "FRAGSCOPE", 'text-anchor="middle"')}${body(540, 1112, 36, "#9aa4b8", words[story.language].closing, 'text-anchor="middle"')}</g>`);
+    parts.push(`<rect width="1080" height="1920" fill="#0b0d13" opacity="${round(0.92 * closing)}"/><g opacity="${round(closing)}" transform="translate(0 ${round(24 * (1 - closing))})">${doppiRim(1080, 1.6)}${nishonMark(540, 720, 260)}${display(540, 1040, 210, "NISHON", 'text-anchor="middle"')}${body(540, 1112, 36, "#9aa4b8", words[story.language].closing, 'text-anchor="middle"')}</g>`);
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${verticalWidth} ${verticalHeight}">${parts.join("")}</svg>`;
@@ -391,11 +399,7 @@ export function clipFilter(
     "[game][over]overlay=format=yuv420:shortest=1,format=yuv420p[video]";
 }
 
-let logo: Promise<string> | undefined;
-
 async function loadPictures(story: ClipStory, vertical: boolean): Promise<Pictures> {
-  logo ??= readFile(asset("bot/avatar.jpg"), "base64")
-    .then((data) => `data:image/jpeg;base64,${data}`);
   let name: string | null = null;
   if (story.playerName && !ownScript.test(story.playerName)) {
     // Reading every system font is slow, so such a name is drawn once.
@@ -409,7 +413,7 @@ async function loadPictures(story: ClipStory, vertical: boolean): Promise<Pictur
     );
     name = `data:image/png;base64,${image.asPng().toString("base64")}`;
   }
-  return { logo: await logo, name };
+  return { name };
 }
 
 /** Sends the picture for every frame of the clip as raw RGBA. */

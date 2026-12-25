@@ -37,7 +37,7 @@ export type PrerenderedPage = {
 function renderPrivacyHead(language: Language): string {
   const copy = privacyCopy[language];
   return [
-    `<title>${escapeHtml(`${copy.title} | FRAGSCOPE`)}</title>`,
+    `<title>${escapeHtml(`${copy.title} | Nishon`)}</title>`,
     `<meta name="description" content="${escapeHtml(copy.intro)}" />`,
     `<link rel="canonical" href="${siteUrl}${privacyPaths[language]}" />`,
     ...languages.map((item) =>
@@ -58,7 +58,7 @@ export function renderHead(language: Language): string {
       {
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
-        name: "FRAGSCOPE",
+        name: "Nishon",
         url: siteUrl,
         logo: `${siteUrl}/icon-512.png`,
         sameAs: [telegramBotUrl],
@@ -66,14 +66,14 @@ export function renderHead(language: Language): string {
       {
         "@type": "WebSite",
         "@id": `${siteUrl}/#website`,
-        name: "FRAGSCOPE",
+        name: "Nishon",
         url,
         inLanguage: language.toLowerCase(),
         publisher: { "@id": `${siteUrl}/#organization` },
       },
       {
         "@type": "WebApplication",
-        name: "FRAGSCOPE",
+        name: "Nishon",
         url,
         description: copy.metaDescription,
         applicationCategory: "GameApplication",
@@ -93,7 +93,7 @@ export function renderHead(language: Language): string {
     ),
     `<link rel="alternate" hreflang="x-default" href="${siteUrl}/" />`,
     `<meta property="og:type" content="website" />`,
-    `<meta property="og:site_name" content="FRAGSCOPE" />`,
+    `<meta property="og:site_name" content="Nishon" />`,
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,

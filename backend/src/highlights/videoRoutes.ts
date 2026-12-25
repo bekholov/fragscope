@@ -124,7 +124,7 @@ export function registerHighlightVideoRoutes(
     if (!file) return reply.code(404).send({ error: "Video not found" });
     const download = query?.download === "1";
     const disposition =
-      `${download ? "attachment" : "inline"}; filename="fragscope-${video.videoId}${vertical ? "-vertical" : ""}.mp4"`;
+      `${download ? "attachment" : "inline"}; filename="nishon-${video.videoId}${vertical ? "-vertical" : ""}.mp4"`;
     // The browser takes the clip straight from the bucket, so watching costs
     // this server no traffic.
     if ("videoLink" in storage) {

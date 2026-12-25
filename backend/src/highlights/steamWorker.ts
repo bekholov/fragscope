@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { withHeartbeat } from "../background/heartbeat.js";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import { fetchNextMatchShareCode } from "../providers/steamMatchHistory.js";
@@ -55,7 +56,7 @@ try {
     const workerId = `steam-${process.pid}-${randomUUID()}`;
     let lastCleanup = 0;
 
-    await Promise.all([
+    await withHeartbeat("finder", () => Promise.all([
       repeat("steam_match_sync", () => syncNextSteamAccount({
         workerId,
         intervalSeconds: config.STEAM_MATCH_SYNC_INTERVAL_SECONDS,
@@ -93,7 +94,7 @@ try {
         );
         return true;
       }),
-    ]);
+    ]));
   }
 } finally {
   await pool.end();

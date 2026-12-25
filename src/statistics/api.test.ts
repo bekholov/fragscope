@@ -187,6 +187,7 @@ describe("FRAGSCOPE statistics API", () => {
           map_name: "de_mirage",
           round_count: 24,
           parsed_at: "2026-12-19T15:00:00.000Z",
+          player: { kills: 21, deaths: 14, damage: 1980, rounds_won: 13 },
         }],
         moments: [{
           provider_match_id: "match-1",
@@ -220,6 +221,7 @@ describe("FRAGSCOPE statistics API", () => {
         map_name: "de_mirage",
         round_count: 24,
         parsed_at: "2026-12-19T15:00:00.000Z",
+        player: { kills: 21, deaths: 14, damage: 1980, rounds_won: 13 },
       }],
       moments: [{
         provider_match_id: "match-1",
@@ -303,13 +305,13 @@ describe("FRAGSCOPE statistics API", () => {
       return new Response(JSON.stringify({
         code: "A".repeat(43),
         expiresAt: "2030-01-01T00:10:00.000Z",
-        botUrl: `https://t.me/FRAGSCOPE_bot?start=${"A".repeat(43)}`,
+        botUrl: `https://t.me/nishoncs2_bot?start=${"A".repeat(43)}`,
       }), { status: 200 });
     }));
 
     await expect(createTelegramLinkCode()).resolves.toMatchObject({
       code: "A".repeat(43),
-      botUrl: expect.stringContaining("t.me/FRAGSCOPE_bot"),
+      botUrl: expect.stringContaining("t.me/nishoncs2_bot"),
     });
   });
 

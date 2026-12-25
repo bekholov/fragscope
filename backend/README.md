@@ -111,7 +111,7 @@ Telegram user ID. A frontend-provided Telegram user ID is never accepted.
 The Profile page also supports a separate bot-based account-linking flow:
 authenticated users request a one-time code with
 `POST /api/player/telegram/link-code`, then send `/start <code>` to
-`@FRAGSCOPE_bot` in a private chat. Codes are stored as hashes, expire after
+`@nishoncs2_bot` in a private chat. Codes are stored as hashes, expire after
 10 minutes, can be used once, and are throttled per Telegram account. The bot
 receiver runs separately from video delivery:
 

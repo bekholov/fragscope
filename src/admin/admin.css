@@ -71,27 +71,121 @@ body {
   to { transform: rotate(360deg); }
 }
 
-#admin .health {
+.duty {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px 24px;
+  border-radius: 12px;
+  background: #20263a url("/rim.svg") 0 100% / 18px repeat-x;
+}
+
+.duty img {
+  flex: none;
+}
+
+#admin .duty h2 {
+  font: 800 38px/1 var(--display);
+}
+
+#admin .duty p {
+  max-width: 60ch;
+  margin-top: 6px;
+  color: #c9d1e3;
+}
+
+.chain {
   display: grid;
-  width: 100%;
-  gap: 4px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  text-align: left;
-  color: var(--ok);
-  background: color-mix(in srgb, var(--ok) 10%, var(--panel));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 20px 0 8px;
 }
 
-#admin .has-problem {
-  color: var(--grade-rare);
-  background: color-mix(in srgb, var(--grade-rare) 12%, var(--panel));
+#admin .chain button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 4px;
+  border-radius: 12px;
+  text-align: center;
+  --tone: var(--ok);
 }
 
-.health em {
-  font-style: normal;
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+#admin .chain .link-stopped,
+#admin .chain .link-problem {
+  --tone: var(--grade-rare);
+}
+
+#admin .chain [aria-pressed="true"] {
+  background: var(--panel);
+}
+
+.chain .ring {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tone) 13%, var(--ink));
+  box-shadow: inset 0 0 0 3px var(--tone);
+  color: var(--tone);
+  place-items: center;
+}
+
+/* The line from the step before; it breaks where the work stands still. */
+.chain button + button::before {
+  content: "";
+  position: absolute;
+  top: 46px;
+  right: calc(50% + 42px);
+  width: calc(100% - 84px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tone);
+}
+
+.chain .link-stopped + button::before,
+.chain button + .link-stopped::before {
+  background: repeating-linear-gradient(90deg, var(--grade-rare) 0 8px, transparent 8px 15px);
+}
+
+.chain strong,
+.chain .status {
+  display: block;
+  line-height: 1.25;
+}
+
+.chain strong {
+  font-weight: 600;
+}
+
+.chain .status {
+  margin-top: 3px;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.chain .link-stopped .status,
+.chain .link-problem .status {
+  color: var(--tone);
+}
+
+.chain-step {
+  padding: 6px 18px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.chain-step .services li:first-child {
+  border-top: 0;
+}
+
+.chain-step .empty {
+  border-top: 1px solid var(--line);
+}
+
+#admin .more {
+  color: var(--blue-text);
 }
 
 .bars {
@@ -344,4 +438,309 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .is-turning { animation: none; }
+}
+
+#admin select,
+#admin textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+#admin select {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+}
+
+#admin textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 14px;
+  resize: vertical;
+}
+
+.charts:empty { display: none; }
+
+.services li,
+.switches li,
+.log li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.log li {
+  display: block;
+}
+
+.log strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.services p,
+.switches p,
+.log p {
+  font-size: 15px;
+  color: var(--dim);
+}
+
+#admin .services > li > p {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+}
+
+#admin .is-on { color: var(--ok); }
+#admin .is-off { color: var(--grade-rare); }
+#admin .is-error { color: #ff8d8d; }
+
+.row-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#admin .row-actions button,
+#admin .actions button,
+#admin .confirm button {
+  padding: 0 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  color: #fff;
+  background: #3f5be8;
+}
+
+#admin button.quiet,
+#admin .row-actions button.quiet,
+#admin .actions button.quiet,
+#admin .confirm button.quiet {
+  color: var(--text);
+  background: var(--panel-raised);
+}
+
+#admin .confirm button.danger {
+  background: #b93030;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#admin .clips button.person {
+  min-height: 0;
+  padding: 0;
+  font-weight: 400;
+  color: var(--blue-text);
+  background: none;
+}
+
+.actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.users b {
+  font-weight: 600;
+  color: var(--grade-rare);
+}
+
+#admin .switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  min-height: 30px;
+  border-radius: 15px;
+  background: var(--line);
+}
+
+#admin .switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+#admin .switch[aria-checked="true"] {
+  background: #3f5be8;
+}
+
+#admin .switch[aria-checked="true"]::after {
+  transform: translateX(22px);
+}
+
+.notice-form {
+  display: grid;
+  gap: 14px;
+}
+
+.notice-form p,
+.notice-form label {
+  color: var(--dim);
+}
+
+#admin .notice-form textarea {
+  color: var(--text);
+}
+
+#admin a {
+  color: var(--blue-text);
+}
+
+#admin nav a {
+  display: none;
+}
+
+.admin-brand {
+  display: none;
+}
+
+#admin nav button {
+  position: relative;
+}
+
+#admin nav b {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--grade-rare);
+  color: #1c1400;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (max-width: 519px) {
+  .duty img {
+    width: 72px;
+    height: 72px;
+  }
+
+  #admin .duty h2 {
+    font-size: 32px;
+  }
+
+  .chain .ring {
+    width: 52px;
+    height: 52px;
+  }
+
+  .chain button + button::before {
+    top: 38px;
+    right: calc(50% + 32px);
+    width: calc(100% - 64px);
+  }
+
+  .chain strong,
+  .chain .status {
+    font-size: 14px;
+  }
+
+  .clips li,
+  .actions > div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #admin nav button {
+    padding: 6px 0;
+    font-size: 12px;
+  }
+}
+
+/* On the website there is room for a column of sections. */
+@media (min-width: 900px) {
+  #admin {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 48px;
+    max-width: 1160px;
+    padding: 40px 32px 64px;
+  }
+
+  #admin nav {
+    position: sticky;
+    top: 40px;
+    inset-inline: auto;
+    bottom: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-self: start;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  #admin nav button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    max-width: none;
+    gap: 12px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 16px;
+  }
+
+  #admin nav [aria-current] {
+    background: var(--panel-raised);
+  }
+
+  #admin .admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px 14px;
+    font: 800 26px/1 var(--display);
+  }
+
+  #admin nav b {
+    position: static;
+    margin-left: auto;
+  }
+
+  #admin nav a {
+    display: block;
+    margin-top: 16px;
+    padding: 0 12px;
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 32px;
+  }
+
+  .fact-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
 }

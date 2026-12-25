@@ -1,3 +1,4 @@
+import { withHeartbeat } from "../background/heartbeat.js";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import {
@@ -253,11 +254,12 @@ if (process.argv[1]?.endsWith("telegramLinkWorker.ts") || process.argv[1]?.endsW
     process.exitCode = 1;
   } else {
     try {
-      await runTelegramLinkWorker({
-        token: config.TELEGRAM_BOT_TOKEN,
+      const token = config.TELEGRAM_BOT_TOKEN;
+      await withHeartbeat("bot", () => runTelegramLinkWorker({
+        token,
         pollMs: 2000,
         signal: controller.signal,
-      });
+      }));
     } catch {
       console.error(JSON.stringify({
         stage: "telegram_link_worker_startup",

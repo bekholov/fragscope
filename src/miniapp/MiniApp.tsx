@@ -1,3 +1,4 @@
+import { SiteNotice } from "../notice/SiteNotice";
 import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
 import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
@@ -54,6 +55,7 @@ function Failure({ code, t, onRetry }: { code: string; t: Copy; onRetry: () => v
 function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
     <div className="empty">
+      <img src="/qoplon.svg" alt="" width={151} height={132} />
       <h2>{title}</h2>
       <p>{text}</p>
       {children}
@@ -419,6 +421,7 @@ function SettingsPage({ me, account, t, onSave }: {
 function Welcome({ t, onConnected }: { t: Copy; onConnected: () => void }) {
   return (
     <main className="welcome">
+      <img src="/qoplon.svg" alt="" width={215} height={188} />
       <h1>{t.welcome}</h1>
       <p>{t.welcomeText}</p>
       <ol>{t.steps.map((step) => <li key={step}>{step}</li>)}</ol>
@@ -522,6 +525,7 @@ function Home({ me, account, t, reloadMe }: {
         />
       ) : (
         <main aria-busy={loading}>
+          <SiteNotice language={me.language} />
           <h1>{tab === "matches" ? t.matches : t.clips}</h1>
           <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
           {error && <Failure code={error} t={t} onRetry={refresh} />}
@@ -590,7 +594,8 @@ export function MiniApp() {
   if (!inside) {
     return (
       <main className="welcome">
-        <h1>FRAGSCOPE</h1>
+        <img src="/qoplon.svg" alt="" width={215} height={188} />
+        <h1>Nishon</h1>
         <p>{t.outside}</p>
         <a className="main" href={telegramBotUrl}>{t.openBot}</a>
       </main>

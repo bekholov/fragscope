@@ -15,6 +15,8 @@ import {
 } from "./logging.js";
 import { startBackgroundTasks } from "./background/tasks.js";
 import { registerAdminRoutes } from "./admin/adminRoutes.js";
+import { ownerTelegramId } from "./admin/siteAdmin.js";
+import { readSiteNotice } from "./admin/siteNotice.js";
 import { readClipKey } from "./miniapp/clipKey.js";
 import { registerMiniAppRoutes } from "./miniapp/miniAppRoutes.js";
 import { telegramApiRequest } from "./highlights/telegramApi.js";
@@ -24,6 +26,7 @@ import { registerHealthRoutes } from "./health.js";
 import { registerSecurityHeaders } from "./securityHeaders.js";
 import {
   findOrCreateProviderUser,
+  SignInRefused,
   linkProviderAccount,
 } from "./db/identity.js";
 import {
@@ -55,6 +58,7 @@ import { getSteamCs2Statistics } from "./statistics/steam.js";
 import { getUserHighlightJobs } from "./highlights/service.js";
 import { getPublicDemoStatus } from "./highlights/demoAcquisitions.js";
 import { parseAllowedDemoHosts } from "./highlights/demoUrl.js";
+import { registerDemoUploadRoutes } from "./highlights/demoUploadRoutes.js";
 import { registerDemoRoutes } from "./highlights/demoRoutes.js";
 import { registerHighlightMomentRoutes } from "./highlights/momentRoutes.js";
 import { registerSubscriptionRoutes } from "./highlights/subscriptionRoutes.js";
@@ -140,6 +144,18 @@ registerHealthRoutes(app, pool);
 registerAdminRoutes(app, {
   botToken: config.TELEGRAM_BOT_TOKEN,
   adminIds: config.TELEGRAM_ADMIN_IDS,
+  site: {
+    origin: config.FRONTEND_ORIGIN,
+    owner: async (request) => {
+      const session = await getSession(request);
+      return session ? ownerTelegramId(session.userId) : "signed_out";
+    },
+  },
+});
+
+app.get("/api/notice", async () => {
+  const { enabled, uz, ru, en } = await readSiteNotice();
+  return { notice: enabled ? { uz, ru, en } : null };
 });
 
 registerMiniAppRoutes(app, {
@@ -332,6 +348,7 @@ app.get("/api/auth/session", async (request, reply) => {
     user: {
       id: session.userId,
       accounts: result.rows,
+      admin: await ownerTelegramId(session.userId) !== null,
     },
   };
 });
@@ -386,12 +403,17 @@ app.post("/api/auth/telegram", async (request, reply) => {
     }
     userId = existingSession.userId;
   } else {
-    userId = await findOrCreateProviderUser(
-      "telegram",
-      telegramUserId,
-      telegramDisplayName,
-      telegram.user.photo_url ?? null,
-    );
+    try {
+      userId = await findOrCreateProviderUser(
+        "telegram",
+        telegramUserId,
+        telegramDisplayName,
+        telegram.user.photo_url ?? null,
+      );
+    } catch (error) {
+      if (!(error instanceof SignInRefused)) throw error;
+      return reply.code(403).send({ error: "Sign-in refused", code: error.message });
+    }
   }
 
   await createSession(reply, userId, request);
@@ -539,12 +561,18 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
     }
     userId = targetUserId;
   } else {
-    userId = await findOrCreateProviderUser(
-      "steam",
-      steamId,
-      profile?.personaName ?? null,
-      profile?.avatarUrl ?? null,
-    );
+    try {
+      userId = await findOrCreateProviderUser(
+        "steam",
+        steamId,
+        profile?.personaName ?? null,
+        profile?.avatarUrl ?? null,
+      );
+    } catch (error) {
+      if (!(error instanceof SignInRefused)) throw error;
+      // The site explains it in the person's language.
+      return reply.redirect(`${config.FRONTEND_ORIGIN}/?signin=${error.reason}#dashboard`);
+    }
   }
 
   await pool.query(
@@ -811,6 +839,10 @@ app.get("/api/player/highlights/jobs", async (request, reply) => {
   return reply.send({
     jobs: await getUserHighlightJobs(session.userId),
   });
+});
+
+registerDemoUploadRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
 });
 
 registerHighlightMomentRoutes(app, {

@@ -18,6 +18,8 @@ export type AuthSessionResponse =
       user: {
         id: string;
         accounts: AuthAccount[];
+        // The owner of the site, who may open the admin panel.
+        admin?: boolean;
       };
     };
 
@@ -34,7 +36,7 @@ const apiBaseUrl = resolveApiBaseUrl(
   import.meta.env.DEV,
 );
 
-function csrfHeaders(): Record<string, string> {
+export function csrfHeaders(): Record<string, string> {
   if (typeof document === "undefined") return {};
   const csrfCookie = document.cookie
     .split("; ")

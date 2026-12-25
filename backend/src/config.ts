@@ -120,6 +120,8 @@ const configSchema = z.object({
   FACEIT_DEMO_ALLOWED_HOSTS: z.string().default(""),
   DEMO_STORAGE_DIR: z.string().optional(),
   DEMO_MAX_FILE_SIZE_BYTES: z.coerce.number().int().min(1024).default(2147483648),
+  // A demo sent from the website, as it is sent: usually packed.
+  DEMO_UPLOAD_MAX_BYTES: z.coerce.number().int().min(1024).default(734003200),
   DEMO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
   DEMO_WORKER_POLL_MS: z.coerce.number().int().min(250).max(30000).default(2000),
   DEMO_JOB_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),

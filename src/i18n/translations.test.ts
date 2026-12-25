@@ -102,7 +102,7 @@ const momentKeys = [
   "highlightLibraryError",
   "highlightLibraryEmpty",
   "downloadVideo",
-  "videoDuration",
+  "watchVideo",
   "retryVideo",
   "retryingVideo",
   "retryVideoError",

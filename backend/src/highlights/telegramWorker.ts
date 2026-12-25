@@ -1,3 +1,4 @@
+import { withHeartbeat } from "../background/heartbeat.js";
 import { pool } from "../db/pool.js";
 import { runTelegramDeliveryWorker, telegramDeliveryOptions } from "./telegramDeliveryWorker.js";
 
@@ -6,10 +7,10 @@ process.once("SIGINT", () => controller.abort());
 process.once("SIGTERM", () => controller.abort());
 
 try {
-  await runTelegramDeliveryWorker({
+  await withHeartbeat("sender", () => runTelegramDeliveryWorker({
     ...telegramDeliveryOptions(),
     signal: controller.signal,
-  });
+  }));
 } catch {
   console.error(JSON.stringify({
     stage: "telegram_delivery_worker_startup",

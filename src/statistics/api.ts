@@ -91,6 +91,8 @@ export type FaceitDemoMoment = {
 
 export type FaceitDemoProcessing = {
   source_provider: "faceit" | "steam";
+  // The demo was recorded by a FACEIT server.
+  is_faceit: boolean;
   provider_match_id: string;
   status: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled";
   stage: string;
@@ -99,6 +101,13 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  // The user's own totals; null without Steam or for matches parsed long ago.
+  player: {
+    kills: number;
+    deaths: number;
+    damage: number | null;
+    rounds_won: number | null;
+  } | null;
 };
 
 export type SubscriptionOverview = {
@@ -451,6 +460,89 @@ export async function getFaceitDemoMoments(): Promise<{
     moments: body.moments ?? [],
     aiCaster: body.ai_caster === true,
   };
+}
+
+export type DemoUpload = {
+  id: string;
+  status: "uploading" | "queued" | "processing" | "completed" | "failed";
+  error_code: string | null;
+  part_bytes: number;
+  part_count: number;
+};
+
+/** Throws an error named after the server's code. */
+async function demoUploadRequest(
+  path: string,
+  init: RequestInit = {},
+): Promise<{ upload?: DemoUpload | null }> {
+  const response = await fetch(`${apiBaseUrl}/api/player/demo-uploads${path}`, {
+    ...init,
+    credentials: "include",
+    headers: { ...csrfHeaders(), ...init.headers },
+  });
+  const body = await response.json().catch(() => null) as
+    | { upload?: DemoUpload | null; code?: string }
+    | null;
+  if (response.ok && body) return body;
+  throw new DemoUploadRequestError(body?.code ?? "upload_failed", response.status);
+}
+
+class DemoUploadRequestError extends Error {
+  readonly status: number;
+
+  constructor(code: string, status: number) {
+    super(code);
+    this.status = status;
+  }
+}
+
+export async function getLatestDemoUpload(): Promise<DemoUpload | null> {
+  return (await demoUploadRequest("/latest")).upload ?? null;
+}
+
+export async function startDemoUpload(size: number): Promise<DemoUpload> {
+  const { upload } = await demoUploadRequest("", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ size }),
+  });
+  if (!upload) throw new Error("upload_failed");
+  return upload;
+}
+
+export async function finishDemoUpload(uploadId: string): Promise<void> {
+  await demoUploadRequest(`/${uploadId}/complete`, { method: "POST" });
+}
+
+export async function cancelDemoUpload(uploadId: string): Promise<void> {
+  await demoUploadRequest(`/${uploadId}`, { method: "DELETE" });
+}
+
+/** Sends one part, trying again after a lost connection or a busy server. */
+export async function sendDemoPart(
+  uploadId: string,
+  part: number,
+  bytes: Blob,
+  signal: AbortSignal,
+  retryMs = 1_000,
+): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      await demoUploadRequest(`/${uploadId}/parts/${part}`, {
+        method: "POST",
+        headers: { "content-type": "application/octet-stream" },
+        body: bytes,
+        signal,
+      });
+      return;
+    } catch (error) {
+      const refused = error instanceof DemoUploadRequestError &&
+        error.status < 500 && error.status !== 429;
+      if (signal.aborted || refused || attempt === 6) throw error;
+      await new Promise((resolve) => setTimeout(resolve, retryMs * 2 ** attempt));
+      signal.throwIfAborted();
+    }
+  }
 }
 
 export type MomentCommentary = {

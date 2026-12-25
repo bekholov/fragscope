@@ -62,23 +62,42 @@ export type AdminDependencies = {
   startBroadcast: (broadcast: Broadcast) => Promise<boolean>;
 };
 
-const recentErrors = `
-  SELECT 'Match topish' AS stage, sync_error_code AS code, last_synced_at AS at
-    FROM steam_match_credentials
-    WHERE sync_error_code IS NOT NULL
-  UNION ALL
-  SELECT 'Demo yuklash', error_code, updated_at FROM faceit_demo_acquisitions
-    WHERE status = 'failed'
-  UNION ALL
-  SELECT 'Demo tahlili', error_code, updated_at FROM highlight_jobs
-    WHERE status IN ('failed', 'blocked') AND stage <> 'rendering'
-  UNION ALL
-  SELECT 'Klip yozish', error_code, updated_at FROM highlight_render_jobs
-    WHERE status IN ('failed', 'blocked')
-  UNION ALL
-  SELECT 'Telegram', error_code, updated_at FROM telegram_video_deliveries
-    WHERE status = 'failed'
-      OR (status = 'blocked' AND error_code NOT IN ('notifications_disabled', 'telegram_account_unlinked'))`;
+// Every failure with the row it came from. What the owner has put away stays
+// out until it fails again.
+export const problemRows = `
+  SELECT problem.* FROM (
+    SELECT 'sync' AS kind, 'Match topish' AS stage, credentials.provider_account_id AS id,
+           account.user_id, credentials.sync_error_code AS code,
+           COALESCE(credentials.last_synced_at, credentials.created_at) AS at
+      FROM steam_match_credentials credentials
+      JOIN provider_accounts account ON account.id = credentials.provider_account_id
+      WHERE credentials.sync_error_code IS NOT NULL
+    UNION ALL
+    SELECT 'download', 'Demo yuklash', id, user_id, error_code, updated_at
+      FROM faceit_demo_acquisitions WHERE status = 'failed'
+    UNION ALL
+    SELECT 'analysis', 'Demo tahlili', id, user_id, error_code, updated_at
+      FROM highlight_jobs WHERE status IN ('failed', 'blocked') AND stage <> 'rendering'
+    UNION ALL
+    SELECT 'clip', 'Klip yozish', id, user_id, error_code, updated_at
+      FROM highlight_render_jobs WHERE status IN ('failed', 'blocked')
+    UNION ALL
+    SELECT 'delivery', 'Telegram', id, user_id, error_code, updated_at
+      FROM telegram_video_deliveries
+      WHERE status = 'failed'
+        OR (status = 'blocked' AND error_code NOT IN ('notifications_disabled', 'telegram_account_unlinked'))
+    UNION ALL
+    SELECT 'upload', 'Demo qabul qilish', id, user_id, error_code, updated_at
+      FROM demo_uploads
+      WHERE status = 'failed' AND error_code NOT IN (
+        'upload_cancelled', 'upload_abandoned', 'player_not_in_demo', 'unsupported_demo_file',
+        'invalid_demo_format', 'demo_archive_broken', 'file_too_large', 'steam_account_not_linked')
+  ) problem
+  WHERE NOT EXISTS (
+    SELECT 1 FROM admin_hidden_problems hidden
+    WHERE hidden.kind = problem.kind AND hidden.target_id = problem.id
+      AND hidden.hidden_at >= problem.at
+  )`;
 
 export const adminStore: AdminStore = {
   async overview() {
@@ -107,7 +126,7 @@ export const adminStore: AdminStore = {
            FROM highlight_render_jobs WHERE status = 'queued')::int AS "oldestRenderMinutes",
          (SELECT COUNT(*) FROM telegram_video_deliveries
            WHERE status IN ('queued', 'processing'))::int AS "deliveriesWaiting",
-         (SELECT COUNT(*) FROM (${recentErrors}) problem
+         (SELECT COUNT(*) FROM (${problemRows}) problem
            WHERE problem.at > NOW() - INTERVAL '1 day')::int AS "errorsToday"`,
     );
     return result.rows[0];
@@ -118,7 +137,7 @@ export const adminStore: AdminStore = {
       `SELECT problem.stage, COALESCE(problem.code, 'unknown') AS code,
               COUNT(*)::int AS count,
               FLOOR(EXTRACT(EPOCH FROM NOW() - MAX(problem.at)) / 60)::int AS "minutesAgo"
-       FROM (${recentErrors}) problem
+       FROM (${problemRows}) problem
        WHERE problem.at > NOW() - INTERVAL '7 days'
        GROUP BY problem.stage, problem.code
        ORDER BY MAX(problem.at) DESC

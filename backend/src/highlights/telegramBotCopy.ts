@@ -2,7 +2,7 @@ import type { AppLanguage } from "./momentText.js";
 
 const uz = {
   hello: (name: string) => `<b>Salom, ${name}!</b>`,
-  introGuest: "Men FRAGSCOPE botiman. CS2 matchingizdagi eng zo‘r momentlarni topib, tayyor klipni shu yerga yuboraman.",
+  introGuest: "Men Nishon botiman. CS2 matchingizdagi eng zo‘r momentlarni topib, tayyor klipni shu yerga yuboraman.",
   stepsTitle: "Boshlash uchun 3 qadam:",
   steps: [
     "Saytga Steam orqali kiring",
@@ -28,8 +28,8 @@ const uz = {
     already_linked: "✅ Bu Telegram akkauntingizga allaqachon ulangan.",
     invalid_code: "⚠️ Kod eskirgan yoki ishlatilgan. Saytdagi Profil sahifasidan yangi havola oling.",
     rate_limited: "⚠️ Urinishlar ko‘payib ketdi. 15 daqiqadan keyin yangi havola bilan urinib ko‘ring.",
-    telegram_account_already_linked: "⚠️ Bu Telegram boshqa FRAGSCOPE akkauntiga ulangan.",
-    fragscope_telegram_already_linked: "⚠️ FRAGSCOPE akkauntingizga boshqa Telegram ulangan. Avval uni Profil sahifasida uzing.",
+    telegram_account_already_linked: "⚠️ Bu Telegram boshqa Nishon akkauntiga ulangan.",
+    fragscope_telegram_already_linked: "⚠️ Nishon akkauntingizga boshqa Telegram ulangan. Avval uni Profil sahifasida uzing.",
   },
   notLinked: "Avval akkauntingizni ulang: saytdagi Profil sahifasida «Telegram’ni ulash»ni bosing.",
   momentsTitle: "<b>Momentlaringiz</b>\nEng zo‘rlari tepada. Birini tanlang, klip qilib beraman.",
@@ -67,6 +67,8 @@ const uz = {
   createStarted: "Boshladim! Tayyor bo‘lsa, klip shu yerga keladi.",
   createStartedSilent: "Boshladim! Klip yuborish o‘chirilgan, tayyor klipni «Kliplarim»dan olasiz.",
   createErrors: {
+    clips_paused: "Klip yaratish vaqtincha to‘xtatilgan. Keyinroq urinib ko‘ring.",
+    account_blocked: "Akkauntingiz bloklangan.",
     monthly_highlight_limit_reached: "Shu oydagi kliplar limiti tugadi. Keyingi oy yangilanadi.",
     clip_already_requested: "Bu klip allaqachon navbatda.",
     clip_already_created: "Bu klip tayyor, «Kliplarim»dan oling.",
@@ -109,7 +111,7 @@ const uz = {
   unlinked: "Telegram uzildi.",
   unlinkFailed: "Uzib bo‘lmadi. Buni saytdagi Profil sahifasida qiling.",
   help: "<b>Qanday ishlaydi?</b>\n1. Siz Competitive yoki Premier o‘ynaysiz.\n2. Matchingizni o‘zim topib, har bir raundni tekshiraman.\n3. Eng zo‘r momentni klip qilib o‘zim yuboraman. Boshqasini «Momentlar»dan tanlaysiz.\n\n<b>Ranglar</b>\nCS2 skinlaridagidek: 🔵 oddiy, 🟣 yaxshi, 🩷 zo‘r, 🔴 juda zo‘r, 🟡 noyob.\n\n<b>Klip kelmayaptimi?</b>\nSozlamalarda klip yuborish yoqilganini tekshiring.\n\nSteam parolingizni hech qachon so‘ramayman.",
-  sampleCaption: "<b>Namuna: Double kill, Negev</b>\nInferno, 14-raund. FRAGSCOPE yozib olgan haqiqiy klip.",
+  sampleCaption: "<b>Namuna: Double kill, Negev</b>\nInferno, 14-raund. Nishon yozib olgan haqiqiy klip.",
   sampleMissing: "Namuna klip hozir ochilmadi.",
   languageSaved: "Til: o‘zbekcha",
   unknown: "Buni tushunmadim. Quyidagi tugmalardan foydalaning:",
@@ -125,7 +127,7 @@ export type BotCopy = typeof uz;
 
 const ru: BotCopy = {
   hello: (name) => `<b>Привет, ${name}!</b>`,
-  introGuest: "Я бот FRAGSCOPE. Нахожу лучшие моменты в ваших матчах CS2 и присылаю готовый клип прямо сюда.",
+  introGuest: "Я бот Nishon. Нахожу лучшие моменты в ваших матчах CS2 и присылаю готовый клип прямо сюда.",
   stepsTitle: "Чтобы начать, нужно 3 шага:",
   steps: [
     "Войдите на сайт через Steam",
@@ -151,8 +153,8 @@ const ru: BotCopy = {
     already_linked: "✅ Этот Telegram уже подключён к вашему аккаунту.",
     invalid_code: "⚠️ Код устарел или уже использован. Возьмите новую ссылку в профиле на сайте.",
     rate_limited: "⚠️ Слишком много попыток. Попробуйте через 15 минут с новой ссылкой.",
-    telegram_account_already_linked: "⚠️ Этот Telegram подключён к другому аккаунту FRAGSCOPE.",
-    fragscope_telegram_already_linked: "⚠️ К вашему FRAGSCOPE подключён другой Telegram. Сначала отключите его в профиле.",
+    telegram_account_already_linked: "⚠️ Этот Telegram подключён к другому аккаунту Nishon.",
+    fragscope_telegram_already_linked: "⚠️ К вашему Nishon подключён другой Telegram. Сначала отключите его в профиле.",
   },
   notLinked: "Сначала подключите аккаунт: на сайте в профиле нажмите «Подключить Telegram».",
   momentsTitle: "<b>Ваши моменты</b>\nЛучшие сверху. Выберите любой, сделаю из него клип.",
@@ -189,6 +191,8 @@ const ru: BotCopy = {
   createStarted: "Начал! Готовый клип придёт сюда.",
   createStartedSilent: "Начал! Отправка клипов выключена, готовый клип будет в «Мои клипы».",
   createErrors: {
+    clips_paused: "Создание клипов временно остановлено. Попробуйте позже.",
+    account_blocked: "Ваш аккаунт заблокирован.",
     monthly_highlight_limit_reached: "Лимит клипов на этот месяц исчерпан. Он обновится в следующем месяце.",
     clip_already_requested: "Этот клип уже в очереди.",
     clip_already_created: "Клип готов, он в «Мои клипы».",
@@ -231,7 +235,7 @@ const ru: BotCopy = {
   unlinked: "Telegram отключён.",
   unlinkFailed: "Не удалось отключить. Сделайте это в профиле на сайте.",
   help: "<b>Как это работает?</b>\n1. Вы играете Competitive или Premier.\n2. Я сам нахожу матч и проверяю каждый раунд.\n3. Лучший момент сам превращаю в клип и присылаю. Остальные выбирайте в «Моменты».\n\n<b>Цвета</b>\nКак у скинов CS2: 🔵 обычный, 🟣 хороший, 🩷 отличный, 🔴 очень крутой, 🟡 редкий.\n\n<b>Клип не приходит?</b>\nПроверьте в настройках, что отправка включена.\n\nЯ никогда не спрашиваю пароль Steam.",
-  sampleCaption: "<b>Пример: дабл-килл, Negev</b>\nInferno, раунд 14. Настоящий клип, записанный FRAGSCOPE.",
+  sampleCaption: "<b>Пример: дабл-килл, Negev</b>\nInferno, раунд 14. Настоящий клип, записанный Nishon.",
   sampleMissing: "Сейчас пример не открылся.",
   languageSaved: "Язык: русский",
   unknown: "Не понял вас. Воспользуйтесь кнопками ниже:",
@@ -245,7 +249,7 @@ const ru: BotCopy = {
 
 const en: BotCopy = {
   hello: (name) => `<b>Hi, ${name}!</b>`,
-  introGuest: "I'm the FRAGSCOPE bot. I find the best moments in your CS2 matches and send the finished clip right here.",
+  introGuest: "I'm the Nishon bot. I find the best moments in your CS2 matches and send the finished clip right here.",
   stepsTitle: "Three steps to start:",
   steps: [
     "Sign in to the site through Steam",
@@ -271,8 +275,8 @@ const en: BotCopy = {
     already_linked: "✅ This Telegram is already connected to your account.",
     invalid_code: "⚠️ The code has expired or was already used. Get a new link on the site's Profile page.",
     rate_limited: "⚠️ Too many attempts. Try again in 15 minutes with a new link.",
-    telegram_account_already_linked: "⚠️ This Telegram is connected to another FRAGSCOPE account.",
-    fragscope_telegram_already_linked: "⚠️ Another Telegram is connected to your FRAGSCOPE. Disconnect it in Profile first.",
+    telegram_account_already_linked: "⚠️ This Telegram is connected to another Nishon account.",
+    fragscope_telegram_already_linked: "⚠️ Another Telegram is connected to your Nishon. Disconnect it in Profile first.",
   },
   notLinked: "Connect your account first: press \"Connect Telegram\" on the site's Profile page.",
   momentsTitle: "<b>Your moments</b>\nBest ones first. Pick one and I'll turn it into a clip.",
@@ -309,6 +313,8 @@ const en: BotCopy = {
   createStarted: "On it! The finished clip will arrive here.",
   createStartedSilent: "On it! Clip delivery is off, so you'll find the clip in My clips.",
   createErrors: {
+    clips_paused: "Making clips is paused for now. Please try again later.",
+    account_blocked: "Your account is blocked.",
     monthly_highlight_limit_reached: "You've used all clips for this month. The limit resets next month.",
     clip_already_requested: "This clip is already queued.",
     clip_already_created: "This clip is ready. Find it in My clips.",
@@ -351,7 +357,7 @@ const en: BotCopy = {
   unlinked: "Telegram disconnected.",
   unlinkFailed: "Could not disconnect. Please do it on the site's Profile page.",
   help: "<b>How does it work?</b>\n1. You play Competitive or Premier.\n2. I find the match and check every round.\n3. I turn the best moment into a clip and send it. Pick others in Moments.\n\n<b>Colours</b>\nSame as CS2 skins: 🔵 common, 🟣 good, 🩷 great, 🔴 amazing, 🟡 rare.\n\n<b>No clip arriving?</b>\nCheck that clip delivery is on in Settings.\n\nI never ask for your Steam password.",
-  sampleCaption: "<b>Sample: double kill, Negev</b>\nInferno, round 14. A real clip recorded by FRAGSCOPE.",
+  sampleCaption: "<b>Sample: double kill, Negev</b>\nInferno, round 14. A real clip recorded by Nishon.",
   sampleMissing: "The sample clip could not be opened right now.",
   languageSaved: "Language: English",
   unknown: "I didn't get that. Use the buttons below:",

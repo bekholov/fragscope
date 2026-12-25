@@ -70,3 +70,13 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* The owner's message to everyone, on the site and in the mini app. */
+.site-notice {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: color-mix(in srgb, var(--grade-rare) 12%, var(--panel));
+}

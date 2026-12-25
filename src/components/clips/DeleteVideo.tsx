@@ -1,3 +1,4 @@
+import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Translations } from "../../i18n/types";
 
@@ -21,8 +22,14 @@ function DeleteVideo({ t, onDelete }: DeleteVideoProps) {
 
   if (state === "idle") {
     return (
-      <button type="button" className="video-delete" onClick={() => setState("asking")}>
-        {t.deleteVideo}
+      <button
+        type="button"
+        className="video-delete"
+        aria-label={t.deleteVideo}
+        title={t.deleteVideo}
+        onClick={() => setState("asking")}
+      >
+        <Trash2 size={20} aria-hidden="true" />
       </button>
     );
   }

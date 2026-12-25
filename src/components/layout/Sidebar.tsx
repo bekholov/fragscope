@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { NavigationId, NavigationItem } from "../../types/navigation";
 
 type SidebarProps = {
@@ -5,20 +6,21 @@ type SidebarProps = {
   active: NavigationId;
   sectionLabel: string;
   backLabel: string;
+  adminLink: ReactNode;
   onNavigate: (id: NavigationId) => void;
 };
 
-function Sidebar({ menu, active, sectionLabel, backLabel, onNavigate }: SidebarProps) {
+function Sidebar({ menu, active, sectionLabel, backLabel, adminLink, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <button
         type="button"
         className="brand"
         onClick={() => onNavigate("home")}
-        aria-label="FRAGSCOPE dashboard"
+        aria-label="Nishon dashboard"
       >
         <img src="/favicon.svg" alt="" width={32} height={32} />
-        <span className="brand-wordmark">FRAGSCOPE</span>
+        <span className="brand-wordmark">NISHON</span>
       </button>
 
       <nav aria-label={sectionLabel}>
@@ -33,6 +35,7 @@ function Sidebar({ menu, active, sectionLabel, backLabel, onNavigate }: SidebarP
             <span className="nav-label">{item.label}</span>
           </button>
         ))}
+        {adminLink}
       </nav>
 
       <a className="sidebar-bottom" href="#">{backLabel}</a>

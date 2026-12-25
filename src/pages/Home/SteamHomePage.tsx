@@ -67,7 +67,8 @@ function SteamHomePage({
     {
       label: t.statMatches,
       value: ready
-        ? processing.filter((item) => item.status === "completed").length
+        // Recording a clip changes the job's status; the match stays analysed.
+        ? processing.filter((item) => item.parsed_at !== null).length
         : "—",
     },
     { label: t.statMoments, value: ready ? moments.length : "—" },
@@ -174,7 +175,10 @@ function SteamHomePage({
             ))}
           </div>
         ) : (
-          <p className="dash-empty">{t.homeNoMoments}</p>
+          <div className="dash-empty">
+            <img src="/nishoncha.svg" alt="" width={144} height={136} />
+            {t.homeNoMoments}
+          </div>
         )}
       </section>
 

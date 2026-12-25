@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   getFaceitDemoMoments,
   type FaceitDemoMoment,
@@ -19,8 +19,10 @@ const initialState: MomentsState = {
   aiCaster: false,
 };
 
-export function useMoments(authenticated: boolean): MomentsState {
+export function useMoments(authenticated: boolean): MomentsState & { reload: () => void } {
   const [state, setState] = useState<MomentsState>(initialState);
+  const [round, setRound] = useState(0);
+  const reload = useCallback(() => setRound((current) => current + 1), []);
 
   useEffect(() => {
     if (!authenticated) return;
@@ -28,10 +30,23 @@ export function useMoments(authenticated: boolean): MomentsState {
     void getFaceitDemoMoments().then((result) => {
       if (active) setState({ status: "ready", ...result });
     }).catch(() => {
-      if (active) setState({ ...initialState, status: "error" });
+      // A list already on the screen stays there.
+      if (active) {
+        setState((current) =>
+          current.status === "ready" ? { ...current } : { ...initialState, status: "error" });
+      }
     });
     return () => { active = false; };
-  }, [authenticated]);
+  }, [authenticated, round]);
 
-  return authenticated ? state : initialState;
+  // A match that is being read shows its moments without a page refresh.
+  useEffect(() => {
+    const reading = state.processing.some((match) =>
+      match.parsed_at === null && (match.status === "queued" || match.status === "processing"));
+    if (!authenticated || !reading) return;
+    const timer = setTimeout(reload, 5_000);
+    return () => clearTimeout(timer);
+  }, [authenticated, state, reload]);
+
+  return { ...(authenticated ? state : initialState), reload };
 }

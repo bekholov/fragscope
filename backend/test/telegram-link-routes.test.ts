@@ -27,7 +27,7 @@ function createApp() {
     createCode: async (userId) => ({
       code: "A".repeat(43),
       expiresAt: "2030-01-01T00:10:00.000Z",
-      botUrl: `https://t.me/FRAGSCOPE_bot?start=${userId}`,
+      botUrl: `https://t.me/nishoncs2_bot?start=${userId}`,
     }),
   });
   return app;
@@ -75,7 +75,7 @@ test("Telegram linking code enforces CSRF and returns only safe one-time link de
     assert.deepEqual(response.json(), {
       code: "A".repeat(43),
       expiresAt: "2030-01-01T00:10:00.000Z",
-      botUrl: "https://t.me/FRAGSCOPE_bot?start=current-user",
+      botUrl: "https://t.me/nishoncs2_bot?start=current-user",
     });
     assert.equal(JSON.stringify(response.json()).includes("token"), false);
   } finally {

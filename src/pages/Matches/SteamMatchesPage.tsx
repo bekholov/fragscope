@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
-import FaceitSoon from "../../components/layout/FaceitSoon";
 import { formatMapName } from "../../components/maps/mapName";
+import DemoUpload from "../../components/moments/DemoUpload";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import MomentCard from "../../components/moments/MomentCard";
 import type { Translations } from "../../i18n/types";
@@ -11,6 +11,7 @@ import type {
 } from "../../statistics/api";
 import { momentGrade } from "../../statistics/momentGrade";
 import { momentTitleKey } from "../../statistics/momentLabels";
+import { matchResult } from "../../statistics/matchResult";
 import { useMoments } from "../../statistics/useMoments";
 import type { NavigationId } from "../../types/navigation";
 
@@ -43,6 +44,8 @@ function MatchRow({
     blocked: t.momentBlocked,
     cancelled: t.momentCancelled,
   };
+  const result = matchResult(match);
+  const outcomeLabel = { win: t.matchWon, loss: t.matchLost, draw: t.matchDraw };
   const date = moments.find((moment) => moment.match_date)?.match_date ??
     match.parsed_at;
 
@@ -50,6 +53,7 @@ function MatchRow({
     <article className="match">
       <header>
         <h2>{formatMapName(match.map_name, t.matchMapUnknown)}</h2>
+        {match.is_faceit ? <span className="match-source">FACEIT</span> : null}
         {date ? (
           <time dateTime={date}>{new Date(date).toLocaleDateString(t.languageCode)}</time>
         ) : null}
@@ -59,6 +63,26 @@ function MatchRow({
             : statusLabel[match.status]}
         </span>
       </header>
+      {result ? (
+        <dl className="match-totals">
+          {result.outcome ? (
+            <div className={result.outcome}>
+              <dt>{outcomeLabel[result.outcome]}</dt>
+              <dd>{result.score}</dd>
+            </div>
+          ) : null}
+          <div>
+            <dt>{t.matchKillsDeaths}</dt>
+            <dd>{result.kills} / {result.deaths}</dd>
+          </div>
+          {result.damagePerRound !== null ? (
+            <div>
+              <dt>{t.matchDamage}</dt>
+              <dd>{result.damagePerRound}</dd>
+            </div>
+          ) : null}
+        </dl>
+      ) : null}
       {ready && match.round_count ? (
         <MatchTimeline
           rounds={match.round_count}
@@ -84,7 +108,7 @@ function MatchRow({
 }
 
 function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProps) {
-  const { status, moments, processing, aiCaster } = useMoments(authenticated);
+  const { status, moments, processing, aiCaster, reload } = useMoments(authenticated);
 
   return (
     <div className="dash">
@@ -94,12 +118,16 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
       </header>
       {!authenticated ? (
         <p className="dash-empty">{t.homeSignIn}</p>
-      ) : status === "loading" ? (
+      ) : (
+        <DemoUpload t={t} onDone={reload} />
+      )}
+      {!authenticated ? null : status === "loading" ? (
         <p className="dash-empty" role="status">{t.loadingMatches}</p>
       ) : status === "error" ? (
         <div className="inline-alert" role="alert">{t.matchHistoryErrorTitle}</div>
       ) : processing.length === 0 ? (
         <div className="dash-empty">
+          <img src="/nishoncha.svg" alt="" width={144} height={136} />
           <h2>{t.matchesSteamEmpty}</h2>
           <p>{t.matchesSteamEmptyText}</p>
           <button type="button" className="moment-main" onClick={() => onNavigate("profile")}>
@@ -128,7 +156,6 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
           </button>
         </>
       )}
-      <FaceitSoon t={t} />
     </div>
   );
 }

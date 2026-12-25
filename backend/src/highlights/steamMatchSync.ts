@@ -36,7 +36,11 @@ async function claimAccount(workerId: string): Promise<ClaimedAccount | null> {
          ON account.id = credentials.provider_account_id
         AND account.provider = 'steam'
         AND account.verified_at IS NOT NULL
+       JOIN users ON users.id = account.user_id AND users.blocked_at IS NULL
        WHERE credentials.next_sync_at <= NOW()
+         AND NOT EXISTS (
+           SELECT 1 FROM site_switches WHERE name = 'match_search' AND NOT enabled
+         )
          AND (credentials.lease_expires_at IS NULL
            OR credentials.lease_expires_at <= NOW())
        ORDER BY credentials.next_sync_at

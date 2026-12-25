@@ -4,6 +4,8 @@ import { runTelegramDeliveryWorker, telegramDeliveryOptions } from "../highlight
 import { runTelegramLinkWorker } from "../highlights/telegramLinkWorker.js";
 import { r2Bucket } from "../storage/r2.js";
 import { runDatabaseBackups } from "./databaseBackup.js";
+import { withHeartbeat } from "./heartbeat.js";
+import { runOwnerAlerts } from "./ownerAlerts.js";
 import { keepRunning } from "./keepRunning.js";
 
 type Log = {
@@ -27,14 +29,32 @@ export function startBackgroundTasks(signal: AbortSignal, log: Log): Promise<voi
     // keeps trying until the old one has gone.
     tasks.push(
       keepRunning(
-        (stop) => runTelegramLinkWorker({ token, pollMs: 2_000, signal: stop }),
+        (stop) => withHeartbeat("bot", () =>
+          runTelegramLinkWorker({ token, pollMs: 2_000, signal: stop })),
         { signal, onError: failed("telegram_bot") },
       ),
       keepRunning(
-        (stop) => runTelegramDeliveryWorker({ ...telegramDeliveryOptions(), signal: stop }),
+        (stop) => withHeartbeat("sender", () =>
+          runTelegramDeliveryWorker({ ...telegramDeliveryOptions(), signal: stop })),
         { signal, onError: failed("telegram_delivery") },
       ),
     );
+  }
+  if (token && config.TELEGRAM_ADMIN_IDS.length > 0) {
+    tasks.push(runOwnerAlerts({
+      signal,
+      onError: (error) => log.warn(
+        { task: "owner_alerts", code: error instanceof Error ? error.message : "unknown" },
+        "owner alerts failed",
+      ),
+      send: async (text) => {
+        for (const id of config.TELEGRAM_ADMIN_IDS) {
+          await telegramApiRequest(
+            token, "sendMessage", { chat_id: id, text }, fetch, AbortSignal.timeout(15_000),
+          );
+        }
+      },
+    }));
   }
   if (config.RUN_DATABASE_BACKUP && r2Bucket) {
     let warnedAt = 0;

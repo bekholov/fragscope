@@ -1,4 +1,4 @@
-// Writes the public profile of the bot: icon, command menu and description.
+// Writes the public profile of the bot: name, icon, command menu and description.
 // Run once by hand (npm run telegram-setup) and after changing these texts.
 import { fileURLToPath } from "node:url";
 import { config } from "../config.js";
@@ -32,6 +32,7 @@ if (!config.TELEGRAM_BOT_TOKEN) {
     payload: Record<string, unknown>,
     upload?: TelegramUpload,
   ) => telegramApiRequest(token, method, payload, fetch, AbortSignal.timeout(30_000), upload);
+  await call("setMyName", { name: "Nishon" });
   await call("setMyProfilePhoto", {
     photo: { type: "static", photo: "attach://icon" },
   }, {
@@ -61,7 +62,7 @@ if (!config.TELEGRAM_BOT_TOKEN) {
   const siteUrl = telegramSiteUrl(config);
   await call("setChatMenuButton", {
     menu_button: siteUrl
-      ? { type: "web_app", text: "FRAGSCOPE", web_app: { url: `${siteUrl}/app.html` } }
+      ? { type: "web_app", text: "Nishon", web_app: { url: `${siteUrl}/app.html` } }
       : { type: "commands" },
   });
   console.log("Telegram bot profile updated");

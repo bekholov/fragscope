@@ -223,6 +223,7 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
     assert.equal(ownMoments.moments.length, 1);
     assert.equal(ownMoments.moments[0].provider_match_id, providerMatchId);
     assert.equal(ownMoments.moments[0].map_name, "de_mirage");
+    assert.equal(ownMoments.processing[0].player, null);
 
     const teammateSteamId = "76561198000000009";
     await pool.query(
@@ -252,6 +253,19 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
       ["Test player"],
     );
     assert.equal(steamMoments.processing.length, 1);
+    // Matches parsed before totals were counted show none.
+    assert.equal(steamMoments.processing[0].player, null);
+    await pool.query(
+      `UPDATE faceit_demo_players
+       SET kills = CASE WHEN steam_id = $2 THEN 21 ELSE 5 END,
+           deaths = 14, damage = 1980, rounds_won = 1
+       WHERE parse_id = $1`,
+      [parsed.rows[0].id, playerSteamId],
+    );
+    assert.deepEqual(
+      (await listUserFaceitDemoMoments(userId)).processing[0].player,
+      { kills: 21, deaths: 14, damage: 1980, rounds_won: 1 },
+    );
 
     // Parsing alone may complete a job; a requested clip must be published first.
     const completeJob = () => pool.query(

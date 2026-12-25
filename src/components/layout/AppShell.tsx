@@ -3,8 +3,11 @@ import type { Language } from "../../types/language";
 import type { NavigationId, NavigationItem } from "../../types/navigation";
 import type { Translations } from "../../i18n/types";
 import type { AuthSessionResponse } from "../../auth/api";
+import { AdminLink } from "../../admin/AdminLink";
 import MobileNavigation from "./MobileNavigation";
 import SharedComputerNote from "./SharedComputerNote";
+import { SiteNotice } from "../../notice/SiteNotice";
+import { signInRefusal } from "../../signInRefusal";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 
@@ -13,6 +16,8 @@ type AppShellProps = {
   active: NavigationId;
   language: Language;
   session: AuthSessionResponse;
+  isOwner: boolean;
+  problemCount: number | null;
   apiHealth: "checking" | "online" | "unavailable";
   t: Translations;
   onNavigate: (id: NavigationId) => void;
@@ -26,6 +31,8 @@ function AppShell({
   active,
   language,
   session,
+  isOwner,
+  problemCount,
   apiHealth,
   t,
   onNavigate,
@@ -33,6 +40,7 @@ function AppShell({
   onLogout,
   children,
 }: AppShellProps) {
+  const refusal = signInRefusal(window.location.search);
   return (
     <div className="app">
       <Sidebar
@@ -40,6 +48,9 @@ function AppShell({
         active={active}
         sectionLabel={t.navigationSection}
         backLabel={t.backToSite}
+        adminLink={isOwner ? (
+          <AdminLink t={t} count={problemCount} className="nav-item" size={18} />
+        ) : null}
         onNavigate={onNavigate}
       />
 
@@ -56,9 +67,19 @@ function AppShell({
         <MobileNavigation
           menu={menu}
           active={active}
+          sectionLabel={t.navigationSection}
+          adminLink={isOwner ? (
+            <AdminLink t={t} count={problemCount} className="mobile-nav-item" size={19} />
+          ) : null}
           onNavigate={onNavigate}
         />
         <section className="content">
+          <SiteNotice language={t.languageCode} />
+          {refusal && !session.authenticated ? (
+            <div className="inline-alert" role="alert">
+              {refusal === "blocked" ? t.signInBlocked : t.signInClosed}
+            </div>
+          ) : null}
           {session.authenticated ? (
             <SharedComputerNote
               key={session.user.id}

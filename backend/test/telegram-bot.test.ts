@@ -247,7 +247,7 @@ test("a valid start code links the account and turns delivery on", async () => {
     ["link", "42", "A".repeat(43), "Ali"],
     ["notify", "user-1", true],
   ]);
-  assert.deepEqual(chat.calls.map((call) => call.method), ["sendMessage", "sendPhoto"]);
+  assert.deepEqual(chat.calls.map((call) => call.method), ["sendPhoto", "sendPhoto"]);
   await chat.say("/start short");
   assert.equal(chat.events.length, 2);
 });

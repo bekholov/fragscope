@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
+import { isSwitchedOn } from "../admin/siteSwitches.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { detectDemoMoments } from "./eventDetection.js";
 import {
@@ -476,7 +477,7 @@ export async function queueAutomaticClip(highlightJobId: string): Promise<Report
   );
   const moment = best.rows[0];
   if (!moment) return "none";
-  if (!moment.automatic) return "pick";
+  if (!moment.automatic || !(await isSwitchedOn("auto_clips"))) return "pick";
   const result = await createUserClipJob(moment.user_id, moment.moment_id, true);
   if (result.ok || result.code === "clip_already_requested") return "recording";
   return result.code === "monthly_highlight_limit_reached" ? "limit" : "pick";

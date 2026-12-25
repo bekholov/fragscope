@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Pause, Play, Send } from "lucide-react";
+import GradeMark from "../../components/moments/GradeMark";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../../features";
 import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
@@ -62,10 +63,11 @@ function LandingPage({ language }: { language: Language }) {
     <div className="landing">
       <a className="landing-skip" href="#main">{copy.skip}</a>
 
+      <div className="landing-rim" aria-hidden="true" />
       <header className="landing-top">
         <a className="landing-brand" href={languagePaths[language]}>
           <img src="/favicon.svg" alt="" width={30} height={30} />
-          FRAGSCOPE
+          NISHON
         </a>
         <nav className="landing-nav" aria-label={copy.navLabel}>
           <a href="#grades">{copy.nav.grades}</a>
@@ -149,6 +151,7 @@ function LandingPage({ language }: { language: Language }) {
           <ul className="grade-list">
             {copy.grades.map((item) => (
               <li key={item.grade} className={`grade-${item.grade}`}>
+                <GradeMark grade={item.grade} />
                 <strong>{item.name}</strong>
                 <span>{item.rule}</span>
               </li>
@@ -210,6 +213,7 @@ function LandingPage({ language }: { language: Language }) {
             </a>
           </div>
           <div className="chat" aria-hidden="true">
+            <img className="chat-host" src="/qoplon.svg" alt="" width={215} height={188} loading="lazy" />
             <div className="chat-bubble grade-milspec">
               <img
                 src="/media/klip-namuna.jpg"
@@ -273,6 +277,7 @@ function LandingPage({ language }: { language: Language }) {
         </section>
 
         <section className="landing-final">
+          <img src="/nishoncha.svg" alt="" width={216} height={204} loading="lazy" />
           <h2>{copy.finalTitle}</h2>
           <a className="landing-button" href="#dashboard">
             {copy.finalCta}<ArrowRight size={18} aria-hidden="true" />
@@ -281,7 +286,7 @@ function LandingPage({ language }: { language: Language }) {
       </main>
 
       <footer className="landing-footer">
-        <span>© 2026 FRAGSCOPE</span>
+        <span>© 2026 Nishon</span>
         <p>{copy.footerNote}</p>
         <a href={privacyPaths[language]}>{privacyCopy[language].title}</a>
         <a href={telegramBotUrl} target="_blank" rel="noreferrer">{copy.botOpen}</a>

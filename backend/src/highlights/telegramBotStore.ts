@@ -172,6 +172,7 @@ export const telegramBotStore: TelegramBotStore = {
                   AND (steam.provider_user_id IS NULL
                     OR steam.provider_user_id = moment.player_steam_id))::int AS moments
        FROM provider_accounts telegram
+       JOIN users ON users.id = telegram.user_id AND users.blocked_at IS NULL
        LEFT JOIN provider_accounts steam
          ON steam.user_id = telegram.user_id
         AND steam.provider = 'steam'

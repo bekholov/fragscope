@@ -11,6 +11,7 @@ import {
   clipCaption,
   clipFailureScreen,
   clipKeyboard,
+  failurePicture,
   telegramSiteUrl,
 } from "./telegramBot.js";
 import {
@@ -260,12 +261,20 @@ export async function sendFailedClipNotice(
 ): Promise<boolean> {
   const screen = clipFailureScreen(clip, clip.language);
   try {
-    await telegramApiRequest(token, "sendMessage", {
+    await telegramApiRequest(token, "sendPhoto", {
       chat_id: clip.chat_id,
-      text: screen.text,
+      caption: screen.text,
       parse_mode: "HTML",
-      reply_markup: { inline_keyboard: screen.buttons },
-    }, fetcher, AbortSignal.timeout(15_000));
+      // The next step opens a new message: Qoplon looks sad in this one.
+      reply_markup: {
+        inline_keyboard: screen.buttons.map((row) => row.map((button) =>
+          button.callback_data
+            ? { ...button, callback_data: `new:${button.callback_data}` }
+            : button)),
+      },
+    }, fetcher, AbortSignal.timeout(30_000), {
+      field: "photo", path: failurePicture(clip.errorCode), type: "image/jpeg",
+    });
     return true;
   } catch (error) {
     logWorkerError("telegram_failure_notice", error, token);

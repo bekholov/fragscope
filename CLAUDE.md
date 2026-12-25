@@ -1,6 +1,6 @@
-# FRAGSCOPE: loyiha holati
+# Nishon (avvalgi nomi FRAGSCOPE): loyiha holati
 
-Tekshirilgan sana: 2026-12-24. Manba: lokal working tree (`Desktop\FRAGSCOPE`), HANDOFF hujjati, amalda ishga tushirilgan testlar va bitta haqiqiy Competitive demo (`D:\demos`).
+Tekshirilgan sana: 2026-12-25. Manba: lokal working tree (`Desktop\FRAGSCOPE`), HANDOFF hujjati, amalda ishga tushirilgan testlar va bitta haqiqiy Competitive demo (`D:\demos`).
 Bu fayl bilan kod farq qilsa, kodga ishoning va shu faylni yangilang.
 
 Tekshirilmagan: ChatGPT chat tarixi (havola 503 berdi), `backend/.env` qiymatlari (ataylab o'qilmagan).
@@ -58,11 +58,11 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Tuzilma
 
-- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, sahifalar `App.tsx` dagi `active` state orqali almashadi. Tillar: uz, ru, en.
+- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, bo'limlar ham hash orqali: `#dashboard/matches`, `/clips`, `/league`, `/profile` (`src/dashboardRoute.ts`). Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-023. 015-023 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-025. 015-025 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -81,13 +81,13 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test | 54/54 o'tdi |
+| Frontend test (2026-12-26) | 68/68 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz) | 209 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan | 16/16 o'tdi |
-| Migration 001-023, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz, 2026-12-26) | 212 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
+| Migration 001-025, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -98,7 +98,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 1. **Tuzatildi (2026-12-23): tick rate, birinchi raund, clutch va clip chegarasi.** Tick rate endi demoning `CDemoFileInfo` qismidan o'qiladi (`demoFileInfo.ts`), bu qism bo'lmasa `null` qoladi. `game_time` dan hisoblamang: demoparser2 unda 64 ni qattiq yozgan. Haqiqiy demoda 23 raund va yutilgan 4 clutch csdm bilan mos chiqdi, hamma momentda clip chegarasi bor.
 2. **FACEIT demo'sini hozirgi usulda yuklab bo'lmaydi.** FACEIT hujjatiga ko'ra Data API `demo_url` manzili yopiq: Downloads API orqali imzolangan havola va alohida ruxsatli token kerak. Kod `demo_url` ga to'g'ridan-to'g'ri murojaat qiladi. Hujjatda yangi arizalar qabuli yopilgani yozilgan. Allowlist to'ldirish bu muammoni hal qilmaydi.
    https://docs.faceit.com/getting-started/Guides/download-api
-3. **Siqilgan demo rad etiladi.** FACEIT hujjatidagi misol `.dem.gz`. `storage.ts` faqat `PBDEMS2` bilan boshlanadigan faylni qabul qiladi, arxiv ochish kodi yo'q.
+3. **Siqilgan demo havola orqali yuklashda rad etiladi** (saytga fayl qilib yuklashda `.gz` va `.zst` ochiladi, `demoArchive.ts`). FACEIT hujjatidagi misol `.dem.gz`. `storage.ts` faqat `PBDEMS2` bilan boshlanadigan faylni qabul qiladi, arxiv ochish kodi yo'q.
 4. **Hal qilindi: migration checksum.** Production bazasi bo'sh edi, 001-014 yangi `migrate` bilan qo'llandi.
 5. **Bajarildi: capture adapter** (`backend/adapters/csdm-capture.mjs`). `CS2_CAPTURE_ADAPTER` ga shu fayl yo'li, `CS2_CAPTURE_ADAPTER_VERSION` ga masalan `csdm-3.21.1` beriladi. 15 soniyalik klip 111 soniyada tayyor bo'ldi (720p60, 18 MB). 2026-12-24 dan 1080p60 yozadi, to'liq o'yin paneli (`--no-show-only-death-notices`), `--true-view` va devor ortidagi o'yinchilar konturi (`--show-x-ray`) bilan: 23 soniyalik sinov 2,5 daqiqada yozildi. Taxminan 48 soniyadan uzun klip 720p ga tushiriladi. Panel tili CS2 o'rnatilgan kompyuter tiliga bog'liq. CS2 ochiq bo'lsa, `capture_game_already_running` xatosini beradi. Yozish to'xtatilsa CS2 yopiladi, lekin csdm navbati pauzasiz qolishi mumkin.
 6. **Tuzatildi: `VIDEO_STORAGE_DIR`** endi API'da ham ishlatiladi.
@@ -120,13 +120,52 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 20. `.env` o'zgarsa, API va workerlarni qayta ishga tushiring: `tsx watch` `.env` ni kuzatmaydi. `render-worker` ning kirish fayli `videoWorker.ts`, `renderWorker.ts` emas.
 21. Steam orqali topilgan matchda `matches.map` bo'sh qoladi (xarita faqat `faceit_demo_parses.map_name` da bor).
 
+22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`), mini app'da hali yo'q. Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
+
+## FACEIT demosini fayl bilan yuklash (2026-12-26, faqat lokal, commit qilinmagan)
+
+- Matchlar sahifasida (`DemoUpload.tsx`, `src/statistics/demoUpload.ts`): `.dem`, `.dem.gz`, `.dem.zst`, 700 MB gacha (`DEMO_UPLOAD_MAX_BYTES`), ochilgani 2 GB gacha, kuniga 10 ta. Bepul tarifda ham bor, klip shu 5 talik limitga kiradi. Mini app'da yo'q.
+- Fayl 4 MB qismlarda API'ga boradi (`demoUploadRoutes.ts`, jadval `demo_uploads`, migration 024), R2 yoqilgan bo'lsa `uploads/` da, bo'lmasa `DEMO_STORAGE_DIR` da turadi (u holda API va parser bitta papkani ko'rishi kerak). `parser-worker` qismlarni yig'adi, ochadi, tahlil qiladi va o'chiradi (`demoUploadWorker.ts`).
+- Demoda foydalanuvchining SteamID'si bo'lishi shart. Match `provider = 'steam'` bilan saqlanadi, chunki egasi SteamID bo'yicha aniqlanadi. FACEIT ekani demo ichidagi server nomidan bilinadi (`readDemoServerName`), `provider_match_id` `faceit-` bilan boshlanadi va saytda "FACEIT" yozuvi chiqadi.
+- Brauzerda 251 MB haqiqiy Steam demosi (server nomi FACEIT'ga almashtirilib, 179 MB `.zst` qilingan) to'liq o'tdi. Haqiqiy FACEIT demosi bilan hali sinalmagan: server nomi, formati va tahlili tasdiqlanmagan. Vercel orqali ham sinalmagan.
+- Havola bilan yuklash haqiqiy FACEIT match sinovidan keyin qilinadi.
+
+## Admin panel saytda (2026-12-26, migration 025, faqat lokal, commit qilinmagan)
+
+- Manzil `/admin.html`: saytda ham, Telegram ichida ham bitta panel (`src/admin/`, server `backend/src/admin/`). Saytda kirish: Steam yoki Telegram bilan kirgan akkauntga ulangan Telegram ID `TELEGRAM_ADMIN_IDS` da bo'lsa ochiladi (`siteAdmin.ts`), alohida parol yo'q. Havola yon menyu va profilda faqat egaga ko'rinadi. Shu env API'da ham bo'lishi shart.
+- Sessiya bilan kelgan o'zgartirish so'rovlari CSRF tokenini talab qiladi (`adminRoutes.ts` ichidagi hook). `/api/admin/` umumiy CSRF tekshiruvidan ozod, shuning uchun bu hookni olib tashlamang.
+- Holat: 5 xizmat (bot, sender, parser, finder, recorder) har 30 soniyada `service_heartbeats` ga yozadi, 2 daqiqa jim tursa "to'xtagan". 5 daqiqa jim tursa API egaga Telegram xabari yuboradi (`ownerAlerts.ts`), qaytsa ham. API o'zi to'xtasa, xabar bermaydi: buning uchun tashqi kuzatuvchi kerak.
+- Muammolar (`problemRows`): match topish, demo yuklash, tahlil, klip, Telegram, yuklangan fayl. Qayta urinish, yopish (yana xato bo'lsa qaytadi), navbatdagi klipni bekor qilish.
+- Odamlar: shu oyga qo'shimcha klip (`user_monthly_usage.bonus_highlights`), tarif almashtirish, bloklash (`users.blocked_at`, sessiyalari yopiladi, bot va mini app'da akkaunt ulanmagandek ko'rinadi). Panel egasini bloklab bo'lmaydi.
+- Kalitlar (`siteSwitches.ts`): yangi odamlar, klip yaratish, avtomatik klip, demo yuklash, Steam qidiruvi. Yozuv yo'q bo'lsa yoqilgan. E'lon uch tilda, saytda va mini app'da chiqadi (`SiteNotice.tsx`, `/api/notice`). Har amal `admin_actions` jurnaliga yoziladi.
+- Panel dasturni qayta ishga tushira olmaydi (serverdagi jarayonlarni boshqarish yo'q) va kod xatosini tuzatmaydi.
+- Brauzerda vaqtinchalik baza va o'ylab topilgan ma'lumot bilan sinaldi. Haqiqiy Telegram ichida, ogohlantirish xabari va production'da hali sinalmagan.
+
+## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26, faqat lokal, commit qilinmagan)
+
+- Klip kartasi (`src/components/clips/VideoCard.tsx`, `videoCard.css`): katta kadr, nomi kadr ustida moment darajasi rangida, bitta "Yuklab olish" menyusi (oddiy va TikTok nusxasi), o'chirish belgi bilan. Video faqat bosilganda yuklanadi.
+- Panelning Holat sahifasi: tepada Qoplon nechta ish borligini aytadi, ostida zanjir (match topish, demo tahlili, klip yozish, Telegramga yuborish). Qaysi xizmat va xato turi qaysi halqaga tegishli ekani `src/admin/chainSteps.ts` da. Yangi xizmat yoki muammo turi qo'shilsa, uni ham shu yerga yozing, aks holda zanjirda ko'rinmaydi.
+- Panelga kirish: menyuda muammolar soni bilan "Admin" bo'limi (tor oynada va telefonda ham), profilda alohida blok (`AdminLink.tsx`, `useProblemCount.ts`). Faqat egaga chiqadi.
+- Brauzerda o'ylab topilgan ma'lumot bilan 1280, 800 va 375 pikselda sinaldi. Haqiqiy kliplar bilan va Telegram ichida hali ko'rilmagan.
+
+## Nishon nomi va milliy dizayn (2026-12-25, faqat lokal, commit qilinmagan)
+
+- Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.
+- Ataylab eski qolgan: `siteUrl`, Vercel/Render nomlari (foydalanuvchi yangisini ochgach almashtiriladi), cookie, localStorage, protokol, env va R2 bucket nomlari (ichki, o'zgartirilsa kirganlar chiqib ketadi yoki adapter ishlamaydi). Bot, kanal va guruhning nomi, rasmi va tavsifi 2026-12-26 da haqiqiy Telegramda yangilandi: "Nishon", "Nishon", "Nishon suhbat". Botning nomini ham `npm run telegram-setup` yozadi.
+- Bot (2026-12-26): yangi `@nishoncs2_bot` ishlayapti, eski `@FRAGSCOPE_bot` ishlatilmaydi (hali o'chirilmagan). Haqiqiy Telegramda sinaldi: /start akkauntni tanidi, eski klip qayta yuklanib keldi. Bot tokeni almashsa: `telegram_bot_state.update_offset` ni 0 qiling, API, bot va `telegram-worker` ni qayta ishga tushiring, `telegram-setup` ni bajaring. Har bir odam yangi botga /start bosishi kerak.
+- Logo (2026-12-26, `brandArt.ts`): tepadan ko'ringan do'ppi, ichida nishon chiziqlari o'rnida to'rt rangli qalampir. `nishonMark` hoshiyali katta nusxa, `smallMark` hoshiyasiz kichik nusxa (60 pikseldan kichik joylar). Kanal va guruh rasmi `backend/assets/telegram/` da, qo'lda yuklanadi.
+- Qahramonlar: **Qoplon** botda, mini app'da va match hisobotida, **Nishoncha** saytda. Ikkalasi do'ppi bilan birga o'yin jihozida (quloqchin, jilet, kamar, ombir), qurol va niqob ataylab yo'q. Chizmasi `backend/src/brand/mascots.ts` da, logo, qalampir va do'ppi hoshiyasi `brandArt.ts` da.
+- Hamma rasm (`backend/assets/bot/`, `public/` dagi ikonkalar, `og-*.png`, `nishoncha.svg`, `qoplon.svg`, `rim.svg`) kod bilan chiziladi: `npm run draw-brand` (`backend/` dan, FFmpeg kerak). Rasmlarni qo'lda o'zgartirmang. Saytdagi qalampir nusxasi `GradeMark.tsx` da.
+- Moment darajasi qanchalik noyob bo'lsa, naqsh shuncha boy (`GradeMark.tsx`): 1, 2, 4, 8 qalampir, eng noyobida halqa ham bor. Do'ppi hoshiyasi faqat bosh sahifa tepasida, hisobot va klip oxirida.
+- Botda Qoplon holatlari: salomlashish, Telegram ulandi (`linked.jpg`), klip chiqmadi (`failed.jpg`), limit yoki joy tugadi (`limit.jpg`). Xato xabari endi rasm bilan boradi, tugmalari yangi xabar ochadi (`new:`).
+- Sayt va mini app brauzerda, klip kadrlari va hisobot rasmda ko'rildi. Yangi dizayn bilan haqiqiy klip hali yozilmagan, haqiqiy Telegramda ko'rilmagan.
+
 ## Yangi dizayn, AI, bot va SEO (2026-12-24, faqat feature branchda)
 
 - Dizayn: moment darajasi CS2 skin noyobligi ranglari bilan (`src/statistics/momentGrade.ts`), belgisi raundlar chizig'i (`MatchTimeline.tsx`). Ranglar va shriftlar `src/index.css` da. noscope.gg dizayni ko'chirilmagan.
 - FACEIT `src/features.ts` dagi `faceitEnabled = false` bilan yashirilgan, kodi joyida. `true` qilinsa eski FACEIT sahifalari qaytadi.
 - AI sharhlovchi: `momentCaster.ts`, `POST /api/player/highlights/moments/:id/commentary`. `ANTHROPIC_API_KEY` bo'lmasa tugma ko'rinmaydi. Claude'ga faqat o'yin faktlari boradi, ism va Steam ID bormaydi. Natija saqlanadi, kunlik limit bor (foydalanuvchiga 20, jami 300). Haqiqiy API bilan hali sinalmagan.
 - Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. 2026-12-24 da haqiqiy Telegram bilan lokal sinaldi, klip 5 soniyada keldi, ko'rinishini foydalanuvchi tasdiqladi.
-- Logo: nishon halqasi va play belgisi. `public/favicon.svg` asosiy manba, PNG va bot rasmlari shundan olingan.
 - Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
 - Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi.
 - Bot, 2026-12-24 dagi to'ldirish (migration 020; testlar o'tdi. Yangi kod bilan botdan so'ralgan haqiqiy klip 112 soniyada yozildi va 6 soniyada Telegramga keldi. Xato xabari, uzun klip va tarqatishni davom ettirish haqiqiy Telegramda hali kuzatilmagan):
@@ -140,7 +179,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
   - `<video>` sarlavha yubora olmaydi, shuning uchun klip manzilida 3 soatlik imzolangan `?key=` bor (`clipKey.ts`). U bitta foydalanuvchining bitta klipini ochadi.
   - Botdagi "Ilovani ochish" tugmasi faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. Chatdagi menyu tugmasini `npm run telegram-setup` shu ilovaga ulaydi, u ham HTTPS manzil bilan va foydalanuvchi ruxsati bilan ishga tushiriladi.
 - Klipni o'chirish (`videoDeletion.ts`): saytda, mini app'da va botda, tasdiq bilan. Fayl va joy bo'shaydi, moment qayta klip qilinishi mumkin, oylik limit qaytmaydi. Klip manzilidagi `?key=` faqat GET/HEAD uchun, o'chirishga ruxsat bermaydi. Sayt va mini app lokal brauzerda sinaldi, botdagi tugma faqat testda.
-- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Akkauntni butunlay o'chirish funksiyasi yo'q, murojaat manzili `src/features.ts` dagi `contactUrl` (`https://t.me/fragscope_chat`, ochiq guruh, yozuvlar hammaga ko'rinadi. Yangiliklar kanali: `https://t.me/fragscope`).
+- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Akkauntni butunlay o'chirish funksiyasi yo'q, murojaat manzili `src/features.ts` dagi `contactUrl` (`https://t.me/nishoncs2_chat`, ochiq guruh, yozuvlar hammaga ko'rinadi. Yangiliklar kanali: `https://t.me/nishoncs2`).
 - Umumiy kompyuter eslatmasi (`SharedComputerNote.tsx`): kirgandan keyin chiqadi, javob akkaunt bo'yicha brauzerda saqlanadi, Telegram ichida chiqmaydi.
 - `RUN_TELEGRAM_BOT=true`: bot va klip yuborish API ichida ishlaydi. Shunda `telegram-link-worker` va `telegram-worker` ni shu bot tokeni bilan boshqa joyda (shu kompyuterda ham) ishga tushirmang. Ikki nusxadan bittasi ishlashini bazadagi advisory lock ta'minlaydi, baza uzilsa o'zi qayta ulanadi (lokal sinaldi).
 - `RUN_DATABASE_BACKUP=true`: kuniga bir marta `pg_dump` nusxasi R2'dagi `backups/` ga yoziladi, oxirgi 14 tasi qoladi, xato bo'lsa adminga Telegram xabari boradi. Haqiqiy dump bo'sh bazaga tiklab sinaldi. 2026-12-24 da lokal bazaning nusxasi haqiqiy R2'ga yozildi, qayta yuklandi va `pg_restore --list` uni o'qidi. Windows'da `pg_dump` PATH'da bo'lmasa, `PG_DUMP_PATH` ga to'liq yo'lini bering (`C:/Program Files/PostgreSQL/18/bin/pg_dump.exe`), aks holda `pg_dump_not_started` chiqadi. Render'dagi `pg_dump` versiyasi bazanikidan past bo'lsa ishlamaydi, birinchi ishga tushirishda jurnalni tekshiring.

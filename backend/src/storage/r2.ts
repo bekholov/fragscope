@@ -85,6 +85,23 @@ export class R2Bucket {
     await file.close();
   }
 
+  async putBytes(key: string, bytes: Buffer): Promise<void> {
+    const response = await this.request("PUT", `/${key}`, {
+      headers: { "content-md5": createHash("md5").update(bytes).digest("base64") },
+      body: new Blob([new Uint8Array(bytes)]),
+      timeoutMs: 60_000,
+    });
+    await response.body?.cancel();
+  }
+
+  /** Only for files known to be small. */
+  async getBytes(key: string, maxBytes: number): Promise<Buffer> {
+    const response = await this.request("GET", `/${key}`, { timeoutMs: 60_000 });
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > maxBytes) throw new Error("download_size_limit_exceeded");
+    return bytes;
+  }
+
   async delete(key: string): Promise<void> {
     const response = await this.request("DELETE", `/${key}`);
     await response.body?.cancel();

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   Clapperboard,
   LayoutDashboard,
@@ -12,8 +12,10 @@ import { getBackendHealth } from "./auth/api";
 import { useAuth } from "./auth/useAuth";
 import { useStatistics } from "./statistics/useStatistics";
 import { useSteamStatistics } from "./statistics/useSteamStatistics";
+import { useProblemCount } from "./admin/useProblemCount";
 import AppShell from "./components/layout/AppShell";
 import ClipsPage from "./pages/Clips/ClipsPage";
+import { hashForSection, isDashboardHash, sectionFromHash } from "./dashboardRoute";
 import { faceitEnabled } from "./features";
 import HomePage from "./pages/Home/HomePage";
 import SteamHomePage from "./pages/Home/SteamHomePage";
@@ -36,9 +38,17 @@ import {
 } from "./i18n/language";
 import "./App.css";
 
+function subscribeToHash(onChange: () => void): () => void {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+const openSection = () => sectionFromHash(window.location.hash);
+
 function DashboardApp() {
   const [language, setLanguage] = useState<Language>(loadLanguage);
-  const [active, setActive] = useState<NavigationId>("home");
+  // The address holds the open section, so refresh and Back keep working.
+  const active = useSyncExternalStore(subscribeToHash, openSection);
   const [apiHealth, setApiHealth] = useState<
     "checking" | "online" | "unavailable"
   >("checking");
@@ -50,6 +60,9 @@ function DashboardApp() {
     auth.status === "authenticated",
   );
 
+  const isOwner = auth.session.authenticated && Boolean(auth.session.user.admin);
+  const problemCount = useProblemCount(isOwner);
+
   const t = translations[language];
   const changeLanguage = (next: Language) => {
     saveLanguage(next);
@@ -57,7 +70,7 @@ function DashboardApp() {
   };
 
   const navigate = (next: NavigationId) => {
-    setActive(next);
+    window.location.hash = hashForSection(next);
     window.scrollTo(0, 0);
   };
 
@@ -122,6 +135,8 @@ function DashboardApp() {
       active={active}
       language={language}
       session={auth.session}
+      isOwner={isOwner}
+      problemCount={problemCount}
       apiHealth={apiHealth}
       t={t}
       onNavigate={navigate}
@@ -176,6 +191,7 @@ function DashboardApp() {
           t={t}
           authStatus={auth.status}
           session={auth.session}
+          problemCount={problemCount}
           authError={auth.error}
           onConnectSteam={auth.connectSteam}
           onLogout={auth.logout}
@@ -205,7 +221,7 @@ function DashboardApp() {
 }
 
 function dashboardOpen(): boolean {
-  return window.location.hash.startsWith("#dashboard");
+  return isDashboardHash(window.location.hash);
 }
 
 function App() {

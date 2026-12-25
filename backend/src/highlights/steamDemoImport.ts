@@ -1,13 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
+import type { Readable } from "node:stream";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
+import { readDemoServerName } from "./demoFileInfo.js";
 import type { DemoParserOutput } from "./demoEventModel.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { parseDemoInChildProcess } from "./parserProcess.js";
 import { saveSteamMatch } from "./steamMatches.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
+
+/** Starts the id of a match whose demo was recorded by a FACEIT server. */
+export const faceitDemoPrefix = "faceit-";
 
 export type SteamDemoImportResult = {
   status: "imported" | "already_imported";
@@ -16,7 +21,7 @@ export type SteamDemoImportResult = {
   mapName: string | null;
 };
 
-type SteamDemoImportOptions = {
+export type DemoImportOptions = {
   storage?: LocalPrivateDemoStorage;
   parse?: (filePath: string) => Promise<DemoParserOutput>;
 };
@@ -28,17 +33,8 @@ type SteamDemoImportOptions = {
 export async function importSteamDemo(
   demoPath: string,
   steamId: string,
-  options: SteamDemoImportOptions = {},
+  options: DemoImportOptions = {},
 ): Promise<SteamDemoImportResult> {
-  const storage = options.storage ??
-    new LocalPrivateDemoStorage(config.DEMO_STORAGE_DIR || undefined);
-  const parse = options.parse ?? ((filePath: string) =>
-    parseDemoInChildProcess(
-      filePath,
-      new AbortController().signal,
-      config.DEMO_PARSER_TIMEOUT_MS,
-    ));
-
   const account = await pool.query<{ user_id: string }>(
     `SELECT user_id FROM provider_accounts
      WHERE provider = 'steam' AND provider_user_id = $1
@@ -51,27 +47,50 @@ export async function importSteamDemo(
   const file = await stat(demoPath).catch(() => null);
   if (!file?.isFile()) throw new DemoAcquisitionError("demo_file_not_found", false);
 
+  return importDemo(userId, steamId, createReadStream(demoPath), file.size, options);
+}
+
+/** Stores a demo of any origin as a match of the player with this SteamID. */
+export async function importDemo(
+  userId: string,
+  steamId: string,
+  source: Readable,
+  expectedBytes: number | null,
+  options: DemoImportOptions = {},
+): Promise<SteamDemoImportResult> {
+  const storage = options.storage ??
+    new LocalPrivateDemoStorage(config.DEMO_STORAGE_DIR || undefined);
+  const parse = options.parse ?? ((filePath: string) =>
+    parseDemoInChildProcess(
+      filePath,
+      new AbortController().signal,
+      config.DEMO_PARSER_TIMEOUT_MS,
+    ));
+
   const storageId = randomUUID();
-  const stored = await storage.put(userId, storageId, createReadStream(demoPath), {
+  const stored = await storage.put(userId, storageId, source, {
     maxBytes: config.DEMO_MAX_FILE_SIZE_BYTES,
-    expectedBytes: file.size,
+    expectedBytes,
     onDownloaded: async () => {},
   });
 
   let kept = false;
   try {
-    const demo = await parse(await storage.verifyStoredDemo(
+    const path = await storage.verifyStoredDemo(
       userId,
       storageId,
       stored.byteSize,
       stored.sha256,
-    ));
+    );
+    const demo = await parse(path);
     if (!demo.players.some((player) => player.steamId === steamId)) {
       throw new DemoAcquisitionError("player_not_in_demo", false);
     }
 
-    // A local file carries no Steam match id, so its content identifies it.
-    const providerMatchId = `demo-${stored.sha256}`;
+    // A file carries no match id, so its content identifies it. The player is
+    // known by their SteamID, so FACEIT demos are kept as Steam matches too.
+    const fromFaceit = /faceit/i.test(readDemoServerName(path) ?? "");
+    const providerMatchId = `${fromFaceit ? faceitDemoPrefix : "demo-"}${stored.sha256}`;
     const acquisition = await saveSteamDemo({
       userId,
       steamId,

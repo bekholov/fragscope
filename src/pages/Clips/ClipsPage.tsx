@@ -1,7 +1,7 @@
 import { clipLimitText } from "../../clipLimit";
 import { ClipSteps } from "../../ClipSteps";
 import ClipsEmptyState from "../../components/clips/ClipsEmptyState";
-import DeleteVideo from "../../components/clips/DeleteVideo";
+import VideoCard from "../../components/clips/VideoCard";
 import ClipsToolbar from "../../components/clips/ClipsToolbar";
 import MapArtwork from "../../components/maps/MapArtwork";
 import type { ClipFilter } from "../../types/clips";
@@ -27,7 +27,6 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { faceitEnabled } from "../../features";
 import MomentCard from "../../components/moments/MomentCard";
-import { formatWeaponName } from "../../statistics/weaponName";
 import { formatMapName } from "../../components/maps/mapName";
 import type { Translations } from "../../i18n/types";
 import { momentTitleKey } from "../../statistics/momentLabels";
@@ -35,15 +34,6 @@ import { formatMatchScore } from "../Matches/matchUtils";
 
 function formatGigabytes(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
-}
-
-function megabytes(bytes: number): number {
-  return Math.max(1, Math.round(bytes / 1_000_000));
-}
-
-function formatVideoDuration(durationMs: number): string {
-  const totalSeconds = Math.floor(durationMs / 1000);
-  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 }
 
 type ClipsPageProps = {
@@ -567,6 +557,8 @@ function ClipsPage({
                     capture_adapter_not_configured: t.clipErrorUnavailable,
                     monthly_highlight_limit_reached: t.clipErrorMonthlyLimit,
                     subscription_required: t.subscriptionRequired,
+                    clips_paused: t.clipErrorPaused,
+                    account_blocked: t.signInBlocked,
                   };
                   const renderJobId = moment.render_job_id;
                   return (
@@ -794,52 +786,14 @@ function ClipsPage({
                     new Date(left.created_at).getTime();
                 });
               return visible.length > 0 ? (
-                <div className="highlight-grid library-video-grid">
+                <div className="clip-grid">
                   {visible.map((video) => (
-                    <article className="highlight-card library-video-card" key={video.video_id}>
-                      <video
-                        controls
-                        preload="none"
-                        poster={video.thumbnail_url ?? undefined}
-                        aria-label={t[momentTitleKey[video.moment_type]]}
-                      >
-                        <source src={video.stream_url} type="video/mp4" />
-                      </video>
-                      <div className="clip-info">
-                        <strong>
-                          {t[momentTitleKey[video.moment_type]]}
-                          {video.weapon ? `, ${formatWeaponName(video.weapon)}` : ""}
-                        </strong>
-                        <small>
-                          {formatMapName(video.map_name, t.matchMapUnknown)}
-                          {", "}{t.detectedMomentRound.toLocaleLowerCase()} {video.round_number}
-                        </small>
-                        <small>
-                          {video.kill_count} {t.detectedMomentKills.toLocaleLowerCase()}
-                          {", "}{video.headshot_count} {t.detectedMomentHeadshots.toLocaleLowerCase()}
-                        </small>
-                        <small>{t.highlightScore}: {video.score ?? "—"}</small>
-                        <small>{t.videoDuration}: {formatVideoDuration(video.duration_ms)}</small>
-                        <p className="video-downloads">
-                          <span>{t.downloadVideo}:</span>
-                          <a
-                            className="video-download-link"
-                            href={`${video.stream_url}?download=1`}
-                          >
-                            {t.downloadWide}, {megabytes(video.file_size_bytes)} {t.megabytes}
-                          </a>
-                          {video.vertical_file_size_bytes ? (
-                            <a
-                              className="video-download-link"
-                              href={`${video.stream_url}?download=1&format=vertical`}
-                            >
-                              {t.downloadVertical}, {megabytes(video.vertical_file_size_bytes)} {t.megabytes}
-                            </a>
-                          ) : null}
-                        </p>
-                        <DeleteVideo t={t} onDelete={() => deleteVideo(video.video_id)} />
-                      </div>
-                    </article>
+                    <VideoCard
+                      key={video.video_id}
+                      t={t}
+                      video={video}
+                      onDelete={() => deleteVideo(video.video_id)}
+                    />
                   ))}
                 </div>
               ) : (

@@ -1,3 +1,4 @@
+import { clipRefusal } from "../admin/siteSwitches.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { config } from "../config.js";
@@ -24,6 +25,8 @@ export async function createUserClipJob(
   momentId: string,
   automatic = false,
 ): Promise<CreateClipResult> {
+  const refusal = await clipRefusal(userId);
+  if (refusal) return { ok: false, statusCode: 409, code: refusal };
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -156,6 +159,8 @@ export async function retryUserRenderJob(
   userId: string,
   renderJobId: string,
 ): Promise<RenderRetryResult> {
+  const refusal = await clipRefusal(userId);
+  if (refusal) return { ok: false, statusCode: 409, code: refusal };
   const client = await pool.connect();
   try {
     await client.query("BEGIN");

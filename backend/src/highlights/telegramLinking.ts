@@ -90,7 +90,7 @@ export async function createTelegramLinkCode(
   return {
     code,
     expiresAt,
-    botUrl: `https://t.me/FRAGSCOPE_bot?start=${code}`,
+    botUrl: `https://t.me/nishoncs2_bot?start=${code}`,
   };
 }
 

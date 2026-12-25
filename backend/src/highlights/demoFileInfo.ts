@@ -68,6 +68,41 @@ function parseFileInfoMessage(message: Buffer): DemoFileInfo | null {
 }
 
 /**
+ * The name of the server that recorded the demo, from CDemoFileHeader, its first
+ * command. FACEIT and Valve servers can be told apart by it.
+ */
+export function readDemoServerName(filePath: string): string | null {
+  const file = openSync(filePath, "r");
+  try {
+    const bytes = Buffer.alloc(4096);
+    const start = bytes.subarray(0, readSync(file, bytes, 0, bytes.length, 0));
+    if (start.toString("latin1", 0, 8) !== demoStamp) return null;
+    const command = readVarint(start, 16);
+    const tick = command && readVarint(start, command.next);
+    const size = tick && readVarint(start, tick.next);
+    if (!command || !size || command.value !== 1) return null;
+    const end = Math.min(start.length, size.next + size.value);
+    let offset = size.next;
+    while (offset < end) {
+      const key = readVarint(start, offset);
+      const value = key && readVarint(start, key.next);
+      if (!key || !value) return null;
+      const wireType = key.value % 8;
+      if (wireType === 0) offset = value.next;
+      else if (wireType === 2) {
+        offset = value.next + value.value;
+        if (Math.floor(key.value / 8) === 3) {
+          return offset <= end ? start.toString("utf8", value.next, offset) : null;
+        }
+      } else return null;
+    }
+    return null;
+  } finally {
+    closeSync(file);
+  }
+}
+
+/**
  * Reads the demo's own playback summary. demoparser2 does not expose it, and
  * its `game_time` property assumes 64 ticks, so it cannot be used as evidence.
  * Returns null when the summary is missing, e.g. in a truncated recording.

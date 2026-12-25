@@ -274,7 +274,8 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     const again = await claimNotice();
     let noticeBody = "";
     assert.equal(await sendFailedClipNotice(again!, "t", async (_url, init) => {
-      noticeBody = String(init?.body);
+      const form = init?.body as FormData;
+      noticeBody = `${String(form.get("caption"))}${String(form.get("reply_markup"))}`;
       return Response.json({ ok: true, result: {} });
     }), true);
     assert.match(noticeBody, /Klip chiqmadi/);
@@ -284,9 +285,9 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.ok((await adminStore.overview()).errorsToday >= 1);
     assert.ok((await adminStore.errors()).some((item) =>
       item.stage === "Klip yozish" && item.code === "test_failure"));
-    const failed = (await adminPanelStore.failedClips()).find((item) => item.id === renderId);
+    const failed = (await adminPanelStore.problems(null)).find((item) => item.id === renderId);
     assert.equal(failed?.userName, "Ali");
-    assert.equal(failed?.errorCode, "test_failure");
+    assert.equal(failed?.code, "test_failure");
     const days = await adminPanelStore.days();
     assert.equal(days.length, 14);
     assert.ok((days.at(-1)?.users ?? 0) >= 2 && (days.at(-1)?.matches ?? 0) >= 1);
@@ -299,9 +300,9 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     const person = await adminPanelStore.user(userId);
     assert.equal(person?.steamId, steamId);
     assert.equal(person?.clipLimit, 5);
-    assert.equal(person?.failedClips.length, 1);
+    assert.equal(person?.problems.length, 1);
     assert.equal(await adminPanelStore.user(randomUUID()), null);
-    assert.equal(await adminPanelStore.retryClip(randomUUID()), "render_job_not_found");
+    assert.equal(await adminPanelStore.retry("clip", randomUUID()), "problem_not_found");
     await pool.query(
       `INSERT INTO highlight_videos (id, render_job_id, moment_id, user_id, source_provider,
          storage_id, file_size_bytes, sha256, duration_ms, width, height, video_codec,

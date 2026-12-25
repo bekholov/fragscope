@@ -1,5 +1,12 @@
 import type { Pool, PoolClient } from "pg";
+import { isSwitchedOn } from "../admin/siteSwitches.js";
 import { pool } from "./pool.js";
+
+export class SignInRefused extends Error {
+  constructor(readonly reason: "blocked" | "closed") {
+    super(`sign_in_${reason}`);
+  }
+}
 
 // Does nothing when the user already has a current subscription.
 async function ensureFreeSubscription(
@@ -23,13 +30,15 @@ export async function findOrCreateProviderUser(
   avatarUrl: string | null,
 ) {
   const account = await pool.query(
-    `SELECT user_id
-     FROM provider_accounts
-     WHERE provider = $1 AND provider_user_id = $2`,
+    `SELECT account.user_id, users.blocked_at
+     FROM provider_accounts account
+     JOIN users ON users.id = account.user_id
+     WHERE account.provider = $1 AND account.provider_user_id = $2`,
     [provider, providerUserId],
   );
 
   if (account.rowCount) {
+    if (account.rows[0].blocked_at) throw new SignInRefused("blocked");
     await pool.query(
       `UPDATE provider_accounts
        SET display_name = COALESCE($3, display_name),
@@ -43,6 +52,7 @@ export async function findOrCreateProviderUser(
     await ensureFreeSubscription(pool, existingUserId);
     return existingUserId;
   }
+  if (!(await isSwitchedOn("sign_ups"))) throw new SignInRefused("closed");
 
   const client = await pool.connect();
   try {

@@ -1,4 +1,5 @@
 import { pool } from "../db/pool.js";
+import { faceitDemoPrefix } from "./steamDemoImport.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 
 export type HighlightProcessingStatus =
@@ -37,6 +38,8 @@ export type FaceitDemoMoment = {
 
 export type FaceitDemoProcessing = {
   source_provider: "faceit" | "steam";
+  // The demo was recorded by a FACEIT server.
+  is_faceit: boolean;
   provider_match_id: string;
   status: HighlightProcessingStatus;
   stage: string;
@@ -45,6 +48,13 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  // The user's own totals; null without Steam or for matches parsed long ago.
+  player: {
+    kills: number;
+    deaths: number;
+    damage: number | null;
+    rounds_won: number | null;
+  } | null;
 };
 
 // Once Steam is linked, only the user's own moments are listed. Without Steam
@@ -57,6 +67,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
     `SELECT moment.id AS moment_id, m.finished_at AS match_date,
             h.source_provider, h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
             parsed.map_name, parsed.round_count, parsed.parsed_at,
+            own.kills AS own_kills, own.deaths AS own_deaths,
+            own.damage AS own_damage, own.rounds_won AS own_rounds_won,
             moment.moment_type, moment.weapon, moment.kill_count,
             moment.headshot_count, moment.round_number, moment.tick,
             moment.timestamp_ms, moment.detection_status, player.player_name,
@@ -86,6 +98,19 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
      LEFT JOIN faceit_demo_parses parsed
        ON parsed.highlight_job_id = h.id
       AND parsed.user_id = h.user_id
+     LEFT JOIN LATERAL (
+       SELECT demo_player.kills, demo_player.deaths,
+              demo_player.damage, demo_player.rounds_won
+       FROM faceit_demo_players demo_player
+       JOIN provider_accounts own_steam
+         ON own_steam.user_id = h.user_id
+        AND own_steam.provider = 'steam'
+        AND (own_steam.linkage_status = 'verified' OR own_steam.verified_at IS NOT NULL)
+        AND own_steam.provider_user_id = demo_player.steam_id
+       WHERE demo_player.parse_id = parsed.id
+         AND demo_player.kills IS NOT NULL AND demo_player.deaths IS NOT NULL
+       LIMIT 1
+     ) own ON TRUE
      LEFT JOIN faceit_demo_moments moment
        ON moment.parse_id = parsed.id
       AND NOT EXISTS (
@@ -121,6 +146,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
     if (!processing.has(providerMatchId)) {
       processing.set(providerMatchId, {
         source_provider: row.source_provider,
+        is_faceit: row.source_provider === "faceit" ||
+          providerMatchId.startsWith(faceitDemoPrefix),
         provider_match_id: providerMatchId,
         status: row.status as HighlightProcessingStatus,
         stage: String(row.stage),
@@ -133,6 +160,14 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
           : typeof row.parsed_at === "string"
             ? row.parsed_at
             : null,
+        player: row.own_kills === null || row.own_deaths === null
+          ? null
+          : {
+              kills: Number(row.own_kills),
+              deaths: Number(row.own_deaths),
+              damage: row.own_damage === null ? null : Number(row.own_damage),
+              rounds_won: row.own_rounds_won === null ? null : Number(row.own_rounds_won),
+            },
       });
     }
 

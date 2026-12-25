@@ -83,7 +83,7 @@ test("private highlight video routes enforce authentication and owner-scoped acc
     assert.equal(vertical.body, "tall");
     assert.equal(
       vertical.headers["content-disposition"],
-      `attachment; filename="fragscope-${videoId}-vertical.mp4"`,
+      `attachment; filename="nishon-${videoId}-vertical.mp4"`,
     );
   } finally {
     await app.close();

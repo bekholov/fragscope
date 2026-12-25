@@ -1,3 +1,5 @@
+import type { LogEntry, Problem, ProblemKind, ServiceName, SwitchName } from "./api";
+
 const months = [
   "yanvar", "fevral", "mart", "aprel", "may", "iyun",
   "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
@@ -55,9 +57,117 @@ const errorNames: Record<string, string> = {
   render_job_not_retryable: "Bu klip allaqachon qayta navbatda.",
   render_job_not_found: "Bu klip topilmadi.",
   telegram_video_exceeds_limit: "Klip 49 MB dan katta.",
+  problem_not_found: "Bu muammo allaqachon hal bo‘lgan. Sahifani yangilang.",
+  clip_already_started: "Bu klip yozila boshlagan, endi bekor qilib bo‘lmaydi.",
+  cannot_block_owner: "Panel egasini bloklab bo‘lmaydi.",
+  clips_paused: "Klip yaratish sozlamalarda o‘chirilgan.",
+  account_blocked: "Bu foydalanuvchi bloklangan.",
+  rendering_disabled: "Foydalanuvchining tarifida klip yozish yo‘q.",
+  video_storage_limit_reached: "Foydalanuvchining klip joyi to‘lgan.",
+  video_storage_unavailable: "Kliplar ombori javob bermadi.",
+  render_process_timeout: "Klip yozish juda cho‘zilib, to‘xtatildi.",
+  capture_output_missing: "CS2 video fayl bermadi.",
+  invalid_or_corrupt_demo: "Demo fayl buzilgan.",
+  invalid_demo_format: "Demo fayl buzilgan.",
+  demo_processing_failed: "Demoni tahlil qilishda xato bo‘ldi.",
+  parser_timeout: "Demo tahlili juda cho‘zilib, to‘xtatildi.",
+  demo_download_failed: "Demoni yuklab bo‘lmadi.",
+  demo_source_unavailable: "Demo manbasi javob bermadi.",
+  demo_file_not_found: "Demo fayl topilmadi.",
+  upload_part_unavailable: "Yuklangan faylning bir qismi topilmadi.",
+  steam_not_running: "Demo yuklaydigan kompyuterda Steam ochiq emas.",
+  steam_unavailable: "Steam vaqtincha javob bermayapti.",
+  steam_rate_limited: "Steamga juda ko‘p so‘rov yuborildi, biroz kuting.",
+  steam_access_denied: "Steam kodni qabul qilmadi: foydalanuvchi kodini yangilashi kerak.",
+  steam_match_code_rejected: "Match kodi noto‘g‘ri: foydalanuvchi uni yangilashi kerak.",
+  telegram_chat_unavailable: "Foydalanuvchi botni bloklagan yoki suhbatni o‘chirgan.",
+  telegram_network_error: "Telegram bilan aloqa uzildi.",
+  telegram_temporarily_unavailable: "Telegram vaqtincha javob bermadi.",
+  telegram_video_unavailable: "Klip fayli topilmadi.",
+  csrf: "Sahifani yangilab, qayta urining.",
+  sign_in_required: "Saytga qayta kiring.",
   network: "Server bilan aloqa yo‘q. Internetni tekshiring.",
 };
 
 export function errorName(code: string | null): string {
   return code ? errorNames[code] ?? `Xato kodi: ${code}` : "Sababi yozilmagan.";
+}
+
+export const serviceNames: Record<ServiceName, { title: string; job: string }> = {
+  bot: { title: "Telegram bot", job: "Odamlarga javob beradi" },
+  sender: { title: "Klip yuboruvchi", job: "Tayyor klip va hisobotlarni Telegramga yuboradi" },
+  parser: { title: "Demo tahlilchi", job: "Demodan momentlarni topadi" },
+  finder: { title: "Match topuvchi", job: "Steamdan yangi match va demolarni oladi" },
+  recorder: { title: "Klip yozuvchi", job: "CS2 orqali video yozadi" },
+};
+
+export const problemKindName: Record<ProblemKind, string> = {
+  clip: "Klip yozilmadi",
+  analysis: "Demo tahlil qilinmadi",
+  download: "Demo yuklanmadi",
+  delivery: "Telegramga yuborilmadi",
+  sync: "Match topilmadi",
+  upload: "Yuklangan demo olinmadi",
+};
+
+export const switchNames: Record<SwitchName, { title: string; off: string }> = {
+  sign_ups: {
+    title: "Yangi odamlarni qabul qilish",
+    off: "O‘chirilsa, faqat avval ro‘yxatdan o‘tganlar kira oladi.",
+  },
+  clips: {
+    title: "Klip yaratish",
+    off: "O‘chirilsa, yangi klip navbatga tushmaydi. Navbatdagilari yoziladi.",
+  },
+  auto_clips: {
+    title: "Matchdan keyin avtomatik klip",
+    off: "O‘chirilsa, klip faqat odam so‘raganda yaratiladi.",
+  },
+  demo_uploads: {
+    title: "Demo faylni saytga yuklash",
+    off: "O‘chirilsa, FACEIT va boshqa demo fayllar qabul qilinmaydi.",
+  },
+  match_search: {
+    title: "Steamdan yangi match qidirish",
+    off: "O‘chirilsa, yangi matchlar qidirilmaydi. Yoqilganda qolganlari topiladi.",
+  },
+};
+
+// Trying again cannot help with these.
+const finalCodes = new Set(["demo_expired", "clip_boundaries_unavailable", "telegram_video_exceeds_limit"]);
+
+export function canRetry(problem: Pick<Problem, "kind" | "code">): boolean {
+  return problem.kind !== "upload" && !finalCodes.has(problem.code ?? "");
+}
+
+// "Triple kill, mirage, 7-raund"
+export function momentPlace(
+  item: { momentType: string | null; mapName: string | null; roundNumber: number | null },
+): string {
+  const map = item.mapName?.replace(/^(de|cs|ar)_/, "");
+  return [
+    item.momentType && momentName(item.momentType),
+    map && map[0].toUpperCase() + map.slice(1),
+    item.roundNumber !== null && `${item.roundNumber}-raund`,
+  ].filter(Boolean).join(", ");
+}
+
+export function logText({ action, subject }: Pick<LogEntry, "action" | "subject">): string {
+  const name = subject ?? "ismsiz foydalanuvchi";
+  const problem = problemKindName[subject as ProblemKind] ?? subject;
+  const part = switchNames[subject as SwitchName]?.title ?? subject;
+  switch (action) {
+    case "problem_retried": return `Qayta boshlandi: ${problem}`;
+    case "problem_hidden": return `Yopildi: ${problem}`;
+    case "clip_cancelled": return "Klip navbatdan olindi";
+    case "user_blocked": return `Bloklandi: ${name}`;
+    case "user_unblocked": return `Blokdan chiqarildi: ${name}`;
+    case "plan_changed": return `Tarif almashtirildi: ${name}`;
+    case "bonus_added": return `Qo‘shimcha klip berildi: ${name}`;
+    case "switched_on": return `Yoqildi: ${part}`;
+    case "switched_off": return `O‘chirildi: ${part}`;
+    case "notice_shown": return `E’lon ko‘rsatildi: ${subject ?? ""}`;
+    case "notice_hidden": return "E’lon yashirildi";
+    default: return action;
+  }
 }

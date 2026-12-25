@@ -80,11 +80,12 @@ async function findSession(request: FastifyRequest): Promise<SessionUser | null>
 
   const refreshTokenHash = hashRefreshToken(token);
   const result = await pool.query(
-    `SELECT id, user_id
-     FROM sessions
-     WHERE refresh_token_hash = $1
-       AND expires_at > NOW()
-       AND revoked_at IS NULL`,
+    `SELECT session.id, session.user_id
+     FROM sessions session
+     JOIN users ON users.id = session.user_id AND users.blocked_at IS NULL
+     WHERE session.refresh_token_hash = $1
+       AND session.expires_at > NOW()
+       AND session.revoked_at IS NULL`,
     [refreshTokenHash],
   );
   if (!result.rowCount) return null;

@@ -9,6 +9,7 @@ import { join } from "node:path";
 import Fastify from "fastify";
 import test from "node:test";
 import { parseBackendConfig } from "../src/config.js";
+import { R2DemoPartStore } from "../src/highlights/demoUploadParts.js";
 import { R2VideoStorage } from "../src/highlights/r2VideoStorage.js";
 import { registerHighlightVideoRoutes } from "../src/highlights/videoRoutes.js";
 import { R2Bucket, R2Error } from "../src/storage/r2.js";
@@ -64,6 +65,23 @@ async function fakeBucket() {
     }),
   };
 }
+
+test("parts of an uploaded demo pass through the bucket", async () => {
+  const fake = await fakeBucket();
+  try {
+    const store = new R2DemoPartStore(fake.bucket);
+    const id = randomUUID();
+    await store.write(id, 0, Buffer.from("first"));
+    await store.write(id, 1, Buffer.from("second"));
+    assert.deepEqual([...fake.files.keys()], [`uploads/${id}/0`, `uploads/${id}/1`]);
+    assert.equal((await store.read(id, 1)).toString(), "second");
+    await store.remove(id, 2);
+    assert.equal(fake.files.size, 0);
+    assert.throws(() => store.write("../clips", 0, Buffer.from("x")));
+  } finally {
+    await fake.close();
+  }
+});
 
 test("clips are stored in, read from and removed from the bucket", async () => {
   const fake = await fakeBucket();

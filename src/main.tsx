@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { WebApp } from "./telegramWebApp";
 import App from "./App";
+import { isDashboardHash } from "./dashboardRoute";
 import { initialLandingLanguage } from "./i18n/language";
 import "./index.css";
 
@@ -20,7 +21,7 @@ const app = (
     <App />
   </React.StrictMode>
 );
-const landingOpen = !window.location.hash.startsWith("#dashboard");
+const landingOpen = !isDashboardHash(window.location.hash);
 
 // The build pre-renders the landing page (scripts/prerender.mjs). React takes
 // that HTML over; the dashboard starts from an empty root.

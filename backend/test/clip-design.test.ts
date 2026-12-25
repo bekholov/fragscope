@@ -62,7 +62,7 @@ test("the design names the player, the moment and each kill", () => {
   const shown = story({ playerName: "a<b>&\"\u0001" });
   const plan = planClip(shown, 29);
   const at = (time: number, language: ClipStory["language"] = "uz") =>
-    overlaySvg({ ...shown, language }, plan, time, { width: 1280, height: 720 }, { logo: "", name: null });
+    overlaySvg({ ...shown, language }, plan, time, { width: 1280, height: 720 }, { name: null });
   assert.match(at(1.5), /a&lt;b>&amp;&quot;</);
   assert.match(at(1.5), /Devor orqali kill, AK-47\. Ancient, 10-raund/);
   assert.match(at(3.6), /TUTUN ORQALI/);
@@ -76,7 +76,7 @@ test("the design names the player, the moment and each kill", () => {
 test("the vertical clip tells the same story", () => {
   const plan = planClip(story(), 29);
   const at = (time: number) =>
-    verticalOverlaySvg(story(), plan, time, { width: 1080, height: 1920 }, { logo: "", name: null });
+    verticalOverlaySvg(story(), plan, time, { width: 1080, height: 1920 }, { name: null });
   assert.match(at(1.5), /Player \| One/);
   assert.match(at(1.5), />Devor orqali kill, AK-47</);
   assert.match(at(3.6), /TUTUN ORQALI/);
@@ -142,7 +142,7 @@ test("ffmpeg cuts the recording without changing the game's colours", {
 test("the overlay is a valid picture", async () => {
   const shown = story();
   const image = await renderAsync(
-    overlaySvg(shown, planClip(shown, 29), 1.5, { width: 1280, height: 720 }, { logo: "", name: null }),
+    overlaySvg(shown, planClip(shown, 29), 1.5, { width: 1280, height: 720 }, { name: null }),
   );
   assert.equal(image.pixels.length, 1280 * 720 * 4);
 });
