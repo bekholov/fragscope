@@ -1,5 +1,5 @@
 import { Download, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { Translations } from "../../i18n/types";
 import type { HighlightVideo } from "../../statistics/api";
 import { momentGrade } from "../../statistics/momentGrade";
@@ -28,28 +28,11 @@ function formatDuration(durationMs: number): string {
 const focusPlayer = (player: HTMLVideoElement | null) => player?.focus({ preventScroll: true });
 
 function DownloadMenu({ t, video }: Pick<VideoCardProps, "t" | "video">) {
-  const menu = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const panel = useId();
   const size = (bytes: number) =>
     `${Math.max(1, Math.round(bytes / 1_000_000))} ${t.megabytes}`;
   const wide = `${video.stream_url}?download=1`;
-
-  useEffect(() => {
-    const close = (event: Event) => {
-      const open = menu.current;
-      if (!open?.open) return;
-      if (event instanceof KeyboardEvent) {
-        if (event.key !== "Escape") return;
-        open.querySelector("summary")?.focus();
-      } else if (open.contains(event.target as Node)) return;
-      open.open = false;
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, []);
 
   if (!video.vertical_file_size_bytes) {
     return (
@@ -59,22 +42,29 @@ function DownloadMenu({ t, video }: Pick<VideoCardProps, "t" | "video">) {
       </a>
     );
   }
-  const close = () => { if (menu.current) menu.current.open = false; };
   return (
-    <details className="clip-card-menu" ref={menu}>
-      <summary className="clip-card-download">
+    <>
+      <button
+        type="button"
+        className="clip-card-download"
+        aria-expanded={open}
+        aria-controls={open ? panel : undefined}
+        onClick={() => setOpen(!open)}
+      >
         <Download size={18} aria-hidden="true" />
         {t.downloadVideo}
-      </summary>
-      <div>
-        <a href={wide} onClick={close}>
-          {t.downloadWide} <span>{size(video.file_size_bytes)}</span>
-        </a>
-        <a href={`${wide}&format=vertical`} onClick={close}>
-          {t.downloadVertical} <span>{size(video.vertical_file_size_bytes)}</span>
-        </a>
-      </div>
-    </details>
+      </button>
+      {open && (
+        <div id={panel} className="clip-card-files">
+          <a href={wide}>
+            {t.downloadWide} <span>{size(video.file_size_bytes)}</span>
+          </a>
+          <a href={`${wide}&format=vertical`}>
+            {t.downloadVertical} <span>{size(video.vertical_file_size_bytes)}</span>
+          </a>
+        </div>
+      )}
+    </>
   );
 }
 

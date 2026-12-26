@@ -123,7 +123,7 @@
 
 .clip-card dl {
   display: flex;
-  flex: 1 1 190px;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 2px 14px;
   margin: 0;
@@ -151,9 +151,11 @@
   gap: 8px;
   min-height: 44px;
   padding: 0 14px;
+  border: 0;
   border-radius: 8px;
   background: var(--line);
   color: var(--text);
+  font-family: inherit;
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -165,46 +167,38 @@
   background: #323a4e;
 }
 
-.clip-card-menu {
-  position: relative;
-}
-
-.clip-card-menu summary {
-  list-style: none;
-}
-
-.clip-card-menu summary::-webkit-details-marker {
-  display: none;
-}
-
-.clip-card-menu > div {
-  position: absolute;
-  z-index: 3;
-  right: 0;
-  bottom: calc(100% + 8px);
-  width: 230px;
-  padding: 6px;
-  border-radius: 10px;
-  background: #262e42;
-  box-shadow: 0 12px 32px rgb(0 0 0 / 55%);
-}
-
-.clip-card-menu a {
+/* Opens inside the card, under the buttons, so no screen can cut it off. */
+.clip-card-files {
+  order: 1;
   display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 8px 8px 0;
+}
+
+.clip-card-files a {
+  display: flex;
+  flex: 1 1 165px;
+  align-items: center;
   justify-content: space-between;
-  padding: 11px 12px;
-  border-radius: 7px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: #262e42;
   color: var(--text);
   font-size: 15px;
   text-decoration: none;
 }
 
-.clip-card-menu a:hover {
+.clip-card-files a:hover {
   background: #343e59;
 }
 
-.clip-card-menu a span {
+.clip-card-files a span {
   color: var(--dim);
+  white-space: nowrap;
 }
 
 .video-delete {
