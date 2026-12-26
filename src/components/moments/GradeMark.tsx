@@ -1,9 +1,5 @@
 import type { MomentGrade } from "../../statistics/momentGrade";
-import { pepperOutline } from "./pepper";
-
-const cut = "M-1 11.5C-8 11.5-11.8 6.5-11 0C-10-7.5-3-11.5.5-19C2-11.5 11-7 10.2 1.5C9.4 8 5.5 11.5-1 11.5Z";
-const inner = "M-1 7.5C-5.2 7.5-7.6 4.5-7 .5C-6.3-4-2-6.5.8-10.5C2.5-6 6.8-3.5 6.2 1.5C5.7 5.5 3 7.5-1 7.5Z";
-const pepper = `${pepperOutline}${cut}${inner}`;
+import { pepper } from "./pepper";
 
 type Pepper = { angle: number; distance: number; scale: number };
 
