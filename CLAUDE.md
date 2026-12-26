@@ -49,12 +49,13 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Production holati (2026-12-26)
 
-- `main` = `feature/highlight-pipeline` = `2d46a98`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
+- `main` = `feature/highlight-pipeline` = `18a3dbb`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
 - Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-028 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Sahifalar, `/api/ready` va Steam'ga yo'naltirish tekshirildi. Haqiqiy Steam login, bot va mini app internetda hali tasdiqlanmagan.
-- Klip kompyuteri (`clip-computer`) production bazasiga hali ulanmagan: match topish, tahlil va klip yozish ishlamaydi. Lokal bazadagi match va kliplar production'da yo'q.
+- Klip kompyuteri hozircha foydalanuvchining noutbuki, `clip-computer` yoqilgan paytdagina match topiladi va klip yoziladi. Lokal bazadagi match va kliplar production'da yo'q.
+- `src/features.ts` dagi `siteUrl` va `public/robots.txt` domen ochilguncha ataylab eski Vercel manzilida. Render yangi nusxani qo'ygach, eski nusxa botni yana 2 daqiqacha ushlab turadi.
 - `git reset --hard`, `git clean`, `git checkout .` va `git stash -u` ni foydalanuvchi ruxsatisiz ishlatmang.
 
 ## Internetdagi birinchi klip (2026-12-26)
