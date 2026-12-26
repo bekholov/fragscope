@@ -181,7 +181,7 @@ export async function runTelegramLinkWorker(settings: {
           {
             offset,
             timeout: 20,
-            allowed_updates: ["message", "callback_query", "my_chat_member"],
+            allowed_updates: ["message", "callback_query", "my_chat_member", "chat_member"],
           },
           fetcher,
           AbortSignal.any([options.signal, AbortSignal.timeout(30_000)]),

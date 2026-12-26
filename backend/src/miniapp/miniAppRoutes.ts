@@ -8,6 +8,7 @@ import {
   momentTitle,
   type AppLanguage,
 } from "../highlights/momentText.js";
+import { isChannelMember, notInChannel } from "../highlights/channelMembership.js";
 import type { TelegramApiMethod, TelegramUpload } from "../highlights/telegramApi.js";
 import {
   clipCaption,
@@ -223,6 +224,12 @@ export function registerMiniAppRoutes(
       if (vertical && !clip.hasVertical) {
         return reply.code(404).send({
           error: "Clip not found", code: "clip_not_found", message: botCopy[language].clipMissing,
+        });
+      }
+      if (!await isChannelMember(options.call, telegramUserId, () =>
+        request.log.warn({ stage: "mini_app_channel_check_failed" }))) {
+        return reply.code(403).send({
+          error: "Not in the channel", code: notInChannel, message: botCopy[language].channel.send,
         });
       }
       const fileId = vertical ? clip.verticalFileId : clip.fileId;

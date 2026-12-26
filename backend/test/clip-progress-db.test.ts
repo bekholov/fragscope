@@ -4,6 +4,7 @@ import test from "node:test";
 import { pool } from "../src/db/pool.js";
 import { listClipProgress } from "../src/highlights/clipProgress.js";
 import { TelegramBotApiError } from "../src/highlights/telegramApi.js";
+import { claimNextTelegramDelivery, keptBack } from "../src/highlights/telegramDeliveryWorker.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 import { updateProgressMessages } from "../src/highlights/telegramProgress.js";
 
@@ -124,10 +125,48 @@ test("a bot message follows its clip from the queue to the end", async (context)
     await update();
     await update();
     assert.equal(calls.length, 5);
+
+    // A clip for someone outside the channel waits, and the reason is sent once.
+    for (const person of people) {
+      const video = await pool.query<{ id: string }>(
+        `INSERT INTO highlight_videos (render_job_id, moment_id, user_id, source_provider, storage_id,
+           file_size_bytes, sha256, duration_ms, width, height, video_codec, capture_adapter_version)
+         VALUES ($1, $2, $3, 'steam', $4, 10, $5, 15000, 1280, 720, 'h264', 't') RETURNING id`,
+        [person.renderId, person.momentId, person.userId, randomUUID(), "c".repeat(64)],
+      );
+      await set(person.renderId, "status = 'completed', entitlement_reserved = FALSE");
+      await pool.query(
+        "INSERT INTO telegram_notification_preferences (user_id, clips_enabled) VALUES ($1, TRUE)",
+        [person.userId],
+      );
+      if (person === second) await telegramBotStore.queueClip(person.userId, video.rows[0].id, false);
+    }
+    let status = "left";
+    const sent: string[] = [];
+    const fetcher = (async (url: string, init: { body: string }) => {
+      const inside = url.endsWith("/getChatMember");
+      if (!inside) sent.push(init.body);
+      return Response.json({ ok: true, result: inside ? { status } : {} });
+    }) as unknown as typeof fetch;
+    const attempt = async () => {
+      const job = await claimNextTelegramDelivery("w", 60);
+      assert.equal(job?.user_id, second.userId);
+      return keptBack(job, "w", "token", fetcher);
+    };
+    assert.equal(await attempt(), true);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0], /yubormadim/);
+    assert.equal(await claimNextTelegramDelivery("w", 60), null);
+    assert.equal(await telegramBotStore.releaseHeldClips(first.telegramId), 0);
+    assert.equal(await telegramBotStore.releaseHeldClips(second.telegramId), 1);
+    status = "member";
+    assert.equal(await attempt(), false);
+    assert.equal(sent.length, 1);
   } finally {
-    for (const { userId, code } of people) {
+    for (const { userId, code, telegramId } of people) {
       await pool.query("DELETE FROM matches WHERE provider_match_id = $1", [code]);
       await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+      await pool.query("DELETE FROM telegram_bot_users WHERE telegram_user_id = $1", [telegramId]);
     }
     await pool.end();
   }

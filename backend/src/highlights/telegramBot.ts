@@ -1,6 +1,7 @@
 import { unlimitedClips } from "./subscriptions.js";
 import { fileURLToPath } from "node:url";
 import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
+import { channelName, channelScreen, isChannelMember, isInside } from "./channelMembership.js";
 import type { ClipProgress, ClipStep } from "./clipProgress.js";
 import type { TelegramApiMethod, TelegramUpload } from "./telegramApi.js";
 import {
@@ -68,6 +69,12 @@ export type TelegramUpdate = {
     from?: TelegramUser;
     new_chat_member?: { status?: unknown };
   };
+  // Someone joined or left the channel.
+  chat_member?: {
+    chat?: { username?: unknown };
+    old_chat_member?: { status?: unknown };
+    new_chat_member?: { status?: unknown; user?: TelegramUser };
+  };
 };
 
 export type Button = {
@@ -96,12 +103,18 @@ export type BotDependencies = {
 };
 
 const pageSize = 5;
+const gatedCommands = new Set(["moments", "clips", "achievements", "friends", "invite"]);
 // Failures that would only repeat, so no "try again" is offered.
 export const finalFailures = new Set([
   "demo_expired",
   "clip_boundaries_unavailable",
   "subscription_required",
   "rendering_disabled",
+]);
+// Open to people outside the channel: the language, the settings and deleting.
+const openActions = new Set([
+  "lang", "language", "help", "settings", "status", "notifications", "notify", "news",
+  "unlink", "sample", "drop", "dropyes", "home", "joined",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
 
@@ -184,6 +197,12 @@ export async function handleTelegramUpdate(
     if (id && membership.chat?.type === "private") {
       await store.setBlocked(id, membership.new_chat_member?.status === "kicked");
     }
+    return;
+  }
+
+  const change = update.chat_member;
+  if (change) {
+    await followChannel(change, deps);
     return;
   }
 
@@ -583,6 +602,9 @@ export async function handleTelegramUpdate(
     }
   };
 
+  const isMember = () => isChannelMember(call, telegramUserId, onSendError);
+  const askToJoin = async () => { await show(channelScreen("ask", language)); };
+
   const handledByAdmin = await handleAdminInput({
     telegramUserId,
     command: command?.name ?? null,
@@ -616,11 +638,14 @@ export async function handleTelegramUpdate(
         }
       }
       if (botUser.languageChosen) {
-        await showHome();
+        if (await isMember()) await showHome();
+        else await askToJoin();
         await nameAppButton();
       } else await showLanguages();
     } else if (command?.name === "id") {
       await show({ text: `${t.yourId} <code>${telegramUserId}</code>`, buttons: [] });
+    } else if (command && gatedCommands.has(command.name) && !await isMember()) {
+      await askToJoin();
     } else if (!command || !await open(command.name)) {
       const screen = homeScreen(await store.account(telegramUserId));
       await show({ text: t.unknown, buttons: screen.buttons });
@@ -628,7 +653,18 @@ export async function handleTelegramUpdate(
   } else {
     const [action, value] = typeof query.data === "string" ? query.data.split(":") : [""];
     const id = value && uuidPattern.test(value) ? value : null;
-    if (action === "lang") {
+    if (!openActions.has(action) && !await isMember()) {
+      await askToJoin();
+    } else if (action === "joined") {
+      if (await isMember()) {
+        const sent = await store.releaseHeldClips(telegramUserId);
+        notice = sent > 0 ? t.channel.released : t.channel.thanks;
+        await showHome();
+      } else {
+        notice = t.channel.notYet;
+        alert = true;
+      }
+    } else if (action === "lang") {
       const chosen = appLanguages.find((item) => item === value);
       if (chosen) {
         await store.setLanguage(telegramUserId, chosen);
@@ -639,7 +675,17 @@ export async function handleTelegramUpdate(
         notice = t.languageSaved;
         await showHome();
         // Newcomers see at once what they will get.
-        if (!botUser.languageChosen && !await store.account(telegramUserId)) await sendSample();
+        if (!botUser.languageChosen) {
+          if (!await store.account(telegramUserId)) await sendSample();
+          // The greeting stays above, so they know what they are joining for.
+          if (!await isMember()) {
+            const screen = channelScreen("ask", language);
+            await send("sendMessage", {
+              chat_id: telegramUserId, text: screen.text, parse_mode: "HTML",
+              reply_markup: keyboard(screen.buttons),
+            });
+          }
+        }
       }
     } else if (action === "notify" && (value === "on" || value === "off")) {
       await needsAccount(async (account) => {
@@ -762,6 +808,34 @@ export async function handleTelegramUpdate(
       callback_query_id: query.id,
       ...(notice ? { text: notice, show_alert: alert } : {}),
     });
+  }
+}
+
+/** Warns a person who left the channel, and sends what waited for one who came back. */
+async function followChannel(
+  change: NonNullable<TelegramUpdate["chat_member"]>,
+  { store, call, onSendError }: BotDependencies,
+): Promise<void> {
+  const user = change.new_chat_member?.user;
+  const id = safeTelegramId(user?.id);
+  if (change.chat?.username !== channelName || !id || !user || user.is_bot === true) return;
+  const inside = isInside(change.new_chat_member);
+  // Only people who connected the bot; other readers of the channel hear nothing.
+  if (inside === isInside(change.old_chat_member) || !await store.account(id)) return;
+  const { language } = await store.user(id, detectLanguage(user.language_code));
+  const screen = !inside
+    ? channelScreen("left", language)
+    : await store.releaseHeldClips(id) > 0
+      ? { text: botCopy[language].channel.released, buttons: [] }
+      : null;
+  if (!screen) return;
+  try {
+    await call("sendMessage", {
+      chat_id: id, text: screen.text, parse_mode: "HTML",
+      reply_markup: { inline_keyboard: screen.buttons },
+    });
+  } catch (error) {
+    onSendError(error);
   }
 }
 

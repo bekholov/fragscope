@@ -1,3 +1,4 @@
+import { releaseHeldClips } from "./channelMembership.js";
 import { pool } from "../db/pool.js";
 import { getAchievements, type Achievements } from "../statistics/achievements.js";
 import { listFriends, type Friend } from "../statistics/friends.js";
@@ -81,6 +82,8 @@ export type TelegramBotStore = {
   shareClip(userId: string, videoId: string): Promise<string | null>;
   unshareClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
+  /** Sends the clips kept back while the person was not in the channel. */
+  releaseHeldClips(telegramUserId: string): Promise<number>;
   /** Starts the one gift clip; false when it is not due. */
   giveWelcomeClip(userId: string): Promise<boolean>;
   achievements(userId: string): Promise<Achievements>;
@@ -338,6 +341,7 @@ export const telegramBotStore: TelegramBotStore = {
   },
 
   giveWelcomeClip,
+  releaseHeldClips,
   achievements: getAchievements,
   friends: listFriends,
   invite: getInvite,

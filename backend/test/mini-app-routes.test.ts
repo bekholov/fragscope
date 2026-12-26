@@ -44,6 +44,7 @@ function mini(options: {
   createError?: string;
   fileId?: string | null;
   telegramFails?: boolean;
+  outside?: boolean;
   moments?: unknown[];
   processing?: unknown[];
 } = {}) {
@@ -108,6 +109,7 @@ function mini(options: {
     siteUrl: null,
     store,
     call: async (method, payload) => {
+      if (method === "getChatMember") return { status: options.outside ? "left" : "member" };
       events.push(["telegram", method, payload.chat_id, payload.video]);
       if (options.telegramFails) throw new Error("file is gone");
       return {};
@@ -235,6 +237,10 @@ test("a clip goes to the person's own chat, by upload when Telegram lost it", as
   const off = await send({ account: { notificationsEnabled: false } });
   assert.equal(off.body.code, "delivery_off");
   assert.deepEqual(off.events, []);
+  const outside = await send({ fileId: "file-1", outside: true });
+  assert.equal(outside.status, 403);
+  assert.match(outside.body.message, /@nishoncs2/);
+  assert.deepEqual(outside.events, []);
   assert.equal((await send({}, randomUUID())).status, 404);
 });
 

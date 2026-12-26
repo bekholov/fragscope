@@ -100,6 +100,8 @@ function bot(options: {
   gift?: boolean;
   createResult?: string | null;
   friends?: Friend[];
+  member?: boolean;
+  held?: number;
 } = {}) {
   const calls: Array<{ method: string; payload: Payload; upload?: TelegramUpload }> = [];
   const events: unknown[][] = [];
@@ -138,6 +140,7 @@ function bot(options: {
     shareClip: async () => null,
     unshareClip: async () => false,
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
+    releaseHeldClips: async () => { events.push(["release"]); return options.held ?? 0; },
     giveWelcomeClip: async () => options.gift ?? false,
     achievements: async () => ({
       matches: options.friends ? 1 : 0, name: "Ali", bestClutch: 2,
@@ -152,6 +155,10 @@ function bot(options: {
     store,
     siteUrl: options.siteUrl ?? null,
     call: async (method: string, payload: Record<string, unknown>, upload?: TelegramUpload) => {
+      if (method === "getChatMember") {
+        if (method === options.fail) throw new Error("member list is inaccessible");
+        return { status: options.member === false ? "left" : "member" };
+      }
       calls.push({ method, payload: payload as Payload, upload });
       if (method === options.fail) throw new Error("expired");
       return method === "sendPhoto" || method === "editMessageMedia"
@@ -646,4 +653,57 @@ test("the mini app stands beside every way back to the menu", async () => {
   const local = bot();
   await local.press("moments");
   assert.doesNotMatch(JSON.stringify(local.calls), /web_app/);
+});
+
+test("clips are only for people in the channel, and the bot says why", async () => {
+  const outside = bot({ member: false });
+  for (const press of [`clip:${clip.videoId}`, `make:${moment.momentId}`, "moments"]) {
+    await outside.press(press);
+    const asked = outside.last("editMessageText");
+    assert.match(asked?.text ?? "", /@nishoncs2/);
+    assert.deepEqual(actions(asked), [undefined, "joined"]);
+  }
+  await outside.say("/start");
+  assert.match(outside.last("sendMessage")?.text ?? "", /obuna bo‘ling/);
+  assert.equal(outside.last("sendVideo"), undefined);
+  assert.deepEqual(outside.events, []);
+  await outside.press("joined");
+  assert.equal(outside.last("answerCallbackQuery")?.show_alert, true);
+  assert.deepEqual(outside.events, []);
+  // Settings and deleting stay open.
+  await outside.press("settings");
+  assert.match(outside.last("editMessageText")?.text ?? "", /Sozlamalar/);
+
+  const joined = bot({ held: 1 });
+  await joined.press("joined");
+  assert.deepEqual(joined.events, [["release"]]);
+  assert.match(joined.last("answerCallbackQuery")?.text ?? "", /yuboryapman/);
+
+  // Telegram does not answer while the bot is not an administrator there.
+  const unknown = bot({ member: false, fail: "getChatMember" });
+  await unknown.press(`clip:${clip.videoId}`);
+  assert.ok(unknown.last("sendVideo"));
+});
+
+test("leaving the channel brings a warning and coming back brings the clips", async () => {
+  const change = (from: string, to: string, username = "nishoncs2") => ({
+    chat_member: {
+      chat: { username },
+      old_chat_member: { status: from },
+      new_chat_member: { status: to, user: { id: 42, first_name: "Ali", language_code: "uz" } },
+    },
+  });
+  const chat = bot({ held: 2 });
+  await chat.update(change("member", "left"));
+  assert.match(chat.last("sendMessage")?.text ?? "", /chiqib ketdingiz/);
+  await chat.update(change("left", "member"));
+  assert.match(chat.last("sendMessage")?.text ?? "", /yuboryapman/);
+  assert.equal(chat.calls.length, 2);
+  await chat.update(change("member", "administrator"));
+  await chat.update(change("member", "left", "other"));
+  assert.equal(chat.calls.length, 2);
+
+  const stranger = bot({ account: null });
+  await stranger.update(change("member", "left"));
+  assert.equal(stranger.calls.length, 0);
 });

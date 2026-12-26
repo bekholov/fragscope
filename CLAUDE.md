@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 235 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 237 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
@@ -232,6 +232,12 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Chizma o'zgarsa yoki yangi belgi qo'shilsa: `npm run telegram-emoji` (`backend/` dan), u to'plamni yangilaydi va `telegramEmojiIds.ts` ni qayta yozadi. ID'lar almashadi, shuning uchun darrov commit va push qiling. Faqat foydalanuvchi ruxsati bilan.
 - Ilova tugmasi: "‹ Menyu" bor har xabarda yonida "Ilova" (`withAppButton`), chap pastdagi tugma nomi odamning tilida (`appMenuButton`, /start da va til almashganda yoziladi). Ekran pastiga qotiriladigan klaviatura tugmasi qilmang: undan ochilgan ilovaga Telegram `initData` bermaydi, kirish ishlamaydi.
 - Haqiqiy Telegramga sinov xabari yuborildi: 26 ta belgi va 7 ta tugma belgisi qabul qilindi. Botning ochiq tavsifi va buyruqlar menyusi (B variant) ham yozildi.
+
+## Majburiy kanal obunasi (2026-12-26)
+
+- Bot klipni faqat `@nishoncs2` kanali obunachisiga beradi (`channelMembership.ts`, `getChatMember`). Obunasiz odamga momentlar, kliplar, yutuqlar, do'stlar va klip yaratish o'rnida sababi yozilgan obuna ekrani chiqadi. Til, sozlamalar, yordam, klipni o'chirish va Telegram'ni uzish ochiq qoladi.
+- Kanaldan chiqqan odamga bot darrov ogohlantirish yuboradi (`chat_member` xabari, `followChannel`). Tayyor klip `blocked` / `channel_not_joined` bo'lib turadi (`keptBack`), odam qaytsa yoki "Obuna bo'ldim"ni bossa o'zi yuboriladi. Bu holat panelda muammo sanalmaydi.
+- Bot kanalda admin bo'lishi shart, aks holda Telegram javob bermaydi va tekshiruv hammani o'tkazib yuboradi (jurnalda xato yoziladi). Mini app'dagi "chatga yuborish" ham tekshiriladi; mini app va saytda ko'rish, yuklab olish tekshirilmaydi.
 
 ## Nishon nomi va milliy dizayn (2026-12-25)
 

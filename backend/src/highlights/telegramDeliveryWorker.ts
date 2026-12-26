@@ -2,11 +2,18 @@ import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
 import { R2Error } from "../storage/r2.js";
+import { channelScreen, holdClip, isChannelMember } from "./channelMembership.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
 import { botCopy } from "./telegramBotCopy.js";
 import { claimMatchReport, sendMatchReport } from "./matchReport.js";
 import type { AppLanguage } from "./momentText.js";
-import { logWorkerError, refusedByTelegram, telegramApiRequest } from "./telegramApi.js";
+import {
+  logWorkerError,
+  refusedByTelegram,
+  telegramApiRequest,
+  type TelegramApiMethod,
+} from "./telegramApi.js";
+import { telegramBotStore } from "./telegramBotStore.js";
 import {
   clipCaption,
   clipFailureScreen,
@@ -336,6 +343,28 @@ async function failTelegramDelivery(
   );
 }
 
+/** A person outside the channel gets the reason instead of the clip. */
+export async function keptBack(
+  job: Pick<TelegramDeliveryJob, "id" | "user_id" | "chat_id">,
+  workerId: string,
+  token: string,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const call = (method: TelegramApiMethod, payload: Record<string, unknown>) =>
+    telegramApiRequest(token, method, payload, fetcher, AbortSignal.timeout(15_000));
+  const report = (error: unknown) => logWorkerError("telegram_channel_check", error, token);
+  if (await isChannelMember(call, job.chat_id, report)) return false;
+  if (await holdClip(job, workerId)) {
+    const { language } = await telegramBotStore.user(job.chat_id, "uz");
+    const screen = channelScreen("held", language);
+    await call("sendMessage", {
+      chat_id: job.chat_id, text: screen.text, parse_mode: "HTML",
+      reply_markup: { inline_keyboard: screen.buttons },
+    }).catch(report);
+  }
+  return true;
+}
+
 async function processTelegramDelivery(
   job: TelegramDeliveryJob,
   workerId: string,
@@ -346,6 +375,7 @@ async function processTelegramDelivery(
     if (!token) {
       throw new TelegramDeliveryError("telegram_bot_not_configured", false);
     }
+    if (await keptBack(job, workerId, token)) return;
     const details = await loadDeliveryDetails(job);
     const fileId = await storage.withVerifiedFile(
       job.user_id,

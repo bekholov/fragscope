@@ -36,6 +36,7 @@ export type TelegramApiMethod =
   | "setMyShortDescription"
   | "setChatMenuButton"
   | "getMe"
+  | "getChatMember"
   | "getStickerSet"
   | "createNewStickerSet"
   | "addStickerToSet"

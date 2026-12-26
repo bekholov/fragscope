@@ -43,7 +43,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Kimlar bilan ishlaymiz",
         items: [
           "Steam: kirish, statistika va matchlarni topish uchun.",
-          "Telegram: bot orqali klip va xabar yuborish uchun.",
+          "Telegram: bot orqali klip va xabar yuborish, @nishoncs2 kanaliga obunani tekshirish uchun.",
           "Vercel va Render: sayt, server va baza shu xizmatlarda ishlaydi.",
           "Cloudflare: klip fayllari, bazaning zaxira nusxasi va siz yuklayotgan demo tekshirilguncha yopiq omborda turadi.",
           "Anthropic (Claude): faqat AI sharh tugmasini bossangiz, o‘sha momentning o‘yin faktlari yuboriladi. Ismingiz va SteamID’ingiz yuborilmaydi.",
@@ -103,7 +103,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "С кем мы работаем",
         items: [
           "Steam: вход, статистика и поиск матчей.",
-          "Telegram: отправка клипов и сообщений через бота.",
+          "Telegram: отправка клипов и сообщений через бота, проверка подписки на канал @nishoncs2.",
           "Vercel и Render: на них работают сайт, сервер и база.",
           "Cloudflare: файлы клипов, резервная копия базы и загружаемое вами демо до проверки лежат в закрытом хранилище.",
           "Anthropic (Claude): только если вы нажали кнопку AI-комментария, туда уходят игровые факты этого момента. Имя и SteamID не передаются.",
@@ -163,7 +163,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Who we work with",
         items: [
           "Steam: sign-in, statistics and finding your matches.",
-          "Telegram: sending clips and messages through the bot.",
+          "Telegram: sending clips and messages through the bot, checking membership of the @nishoncs2 channel.",
           "Vercel and Render: they run the site, the server and the database.",
           "Cloudflare: clip files, the backup copy of the database and, until it is checked, a demo you upload are kept in private storage.",
           "Anthropic (Claude): only when you press the AI caster button, the game facts of that moment are sent. Your name and SteamID are not.",

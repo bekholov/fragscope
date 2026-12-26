@@ -85,7 +85,8 @@ export const problemRows = `
     SELECT 'delivery', 'Telegram', id, user_id, error_code, updated_at
       FROM telegram_video_deliveries
       WHERE status = 'failed'
-        OR (status = 'blocked' AND error_code NOT IN ('notifications_disabled', 'telegram_account_unlinked'))
+        OR (status = 'blocked' AND error_code NOT IN (
+          'notifications_disabled', 'telegram_account_unlinked', 'channel_not_joined'))
     UNION ALL
     SELECT 'upload', 'Demo qabul qilish', id, user_id, error_code, updated_at
       FROM demo_uploads
