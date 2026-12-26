@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 234 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 235 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
@@ -230,6 +230,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Bot xabarlari va tugmalarida Nishon'ning o'z belgilari: "Rangli katak" uslubi, chizmasi `backend/src/brand/botEmoji.ts`, to'plam ochiq: `https://t.me/addemoji/nishon_by_nishoncs2_bot` (26 ta). Bot egasida Telegram Premium bo'lgandagina ko'rinadi, shart: bot faqat o'zi yuborgan xabarda ishlatadi.
 - Matnlarda oddiy emoji yoziladi, `telegramEmoji.ts` uni yuborishdan oldin almashtiradi (HTML matn va tugma boshidagi emoji). Telegram 400 qaytarsa, xabar oddiy emoji bilan qayta yuboriladi. Buyruqlar menyusi va tavsifda premium belgi mumkin emas (Bot API).
 - Chizma o'zgarsa yoki yangi belgi qo'shilsa: `npm run telegram-emoji` (`backend/` dan), u to'plamni yangilaydi va `telegramEmojiIds.ts` ni qayta yozadi. ID'lar almashadi, shuning uchun darrov commit va push qiling. Faqat foydalanuvchi ruxsati bilan.
+- Ilova tugmasi: "‹ Menyu" bor har xabarda yonida "Ilova" (`withAppButton`), chap pastdagi tugma nomi odamning tilida (`appMenuButton`, /start da va til almashganda yoziladi). Ekran pastiga qotiriladigan klaviatura tugmasi qilmang: undan ochilgan ilovaga Telegram `initData` bermaydi, kirish ishlamaydi.
 - Haqiqiy Telegramga sinov xabari yuborildi: 26 ta belgi va 7 ta tugma belgisi qabul qilindi. Botning ochiq tavsifi va buyruqlar menyusi (B variant) ham yozildi.
 
 ## Nishon nomi va milliy dizayn (2026-12-25)

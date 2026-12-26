@@ -227,8 +227,15 @@ export async function handleTelegramUpdate(
   let languageChanged = false;
 
   const keyboard = (buttons: Button[][]) => ({
-    inline_keyboard: buttons.filter((row) => row.length > 0),
+    inline_keyboard: withAppButton(buttons.filter((row) => row.length > 0), siteUrl, language),
   });
+  // The button beside the message field, in the person's own language.
+  const nameAppButton = async () => {
+    if (!siteUrl) return;
+    await send("setChatMenuButton", {
+      chat_id: telegramUserId, menu_button: appMenuButton(siteUrl, language),
+    });
+  };
   // Buttons under a match report open a new message, so the report stays.
   const keepsMessage = typeof query?.data === "string" && query.data.startsWith("new:");
   if (query && keepsMessage) query.data = String(query.data).slice("new:".length);
@@ -608,8 +615,10 @@ export async function handleTelegramUpdate(
           await send("sendMessage", { chat_id: telegramUserId, text: t.giftStarted });
         }
       }
-      if (botUser.languageChosen) await showHome();
-      else await showLanguages();
+      if (botUser.languageChosen) {
+        await showHome();
+        await nameAppButton();
+      } else await showLanguages();
     } else if (command?.name === "id") {
       await show({ text: `${t.yourId} <code>${telegramUserId}</code>`, buttons: [] });
     } else if (!command || !await open(command.name)) {
@@ -626,6 +635,7 @@ export async function handleTelegramUpdate(
         language = chosen;
         t = botCopy[language];
         languageChanged = true;
+        await nameAppButton();
         notice = t.languageSaved;
         await showHome();
         // Newcomers see at once what they will get.
@@ -754,6 +764,30 @@ export async function handleTelegramUpdate(
     });
   }
 }
+
+/** Puts the mini app beside every way back to the menu. */
+export function withAppButton(
+  buttons: Button[][],
+  siteUrl: string | null,
+  language: AppLanguage,
+): Button[][] {
+  if (!siteUrl) return buttons;
+  return buttons.flatMap((row) => {
+    const menu = row.find((item) => /^(new:)?home$/.test(item.callback_data ?? ""));
+    if (!menu) return [row];
+    const others = row.filter((item) => item !== menu);
+    return [
+      ...(others.length > 0 ? [others] : []),
+      [menu, {
+        text: `📱 ${botCopy[language].appShort}`, web_app: { url: `${siteUrl}/app.html` },
+      }],
+    ];
+  });
+}
+
+export const appMenuButton = (siteUrl: string, language: AppLanguage) => ({
+  type: "web_app", text: botCopy[language].appShort, web_app: { url: `${siteUrl}/app.html` },
+});
 
 const backToMenu = (language: AppLanguage): Button[] =>
   [{ text: botCopy[language].buttonMenu, callback_data: "home" }];

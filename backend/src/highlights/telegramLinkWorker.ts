@@ -141,7 +141,7 @@ export async function runTelegramLinkWorker(settings: {
       const signal = AbortSignal.any([options.signal, finished.signal]);
       while (!signal.aborted) {
         try {
-          await updateProgressMessages({ call, onError: onSendError, inTurn });
+          await updateProgressMessages({ call, onError: onSendError, siteUrl, inTurn });
         } catch (error) {
           logWorkerError("telegram_link_worker_progress", error, options.token);
         }

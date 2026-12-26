@@ -628,3 +628,22 @@ test("without an analysed match the achievements are only words", async () => {
   assert.equal(chat.last("sendPhoto"), undefined);
   assert.match(String(chat.last("editMessageText")?.text), /Match tahlil qilingach/);
 });
+
+test("the mini app stands beside every way back to the menu", async () => {
+  const siteUrl = "https://nishoncs.uz";
+  const chat = bot({ siteUrl });
+  await chat.press("moments");
+  const rows = () => chat.last("editMessageText")!.reply_markup.inline_keyboard;
+  const app = { text: "📱 Ilova", web_app: { url: `${siteUrl}/app.html` } };
+  assert.deepEqual(rows().at(-1), [{ text: "‹ Menyu", callback_data: "home" }, app]);
+  await chat.press("home");
+  assert.equal(rows().flat().filter((item) => item.web_app).length, 1);
+
+  await chat.press("lang:ru");
+  const button = chat.calls.find((call) => call.method === "setChatMenuButton")?.payload;
+  assert.match(JSON.stringify(button), /"text":"Приложение"/);
+
+  const local = bot();
+  await local.press("moments");
+  assert.doesNotMatch(JSON.stringify(local.calls), /web_app/);
+});

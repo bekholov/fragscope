@@ -27,6 +27,7 @@ test("a bot message follows its clip from the queue to the end", async (context)
       return true;
     },
     onError: () => {},
+    siteUrl: null,
     inTurn: (run) => run(),
   });
   const set = (id: string, change: string) =>

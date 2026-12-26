@@ -7,6 +7,7 @@ import {
   clipProgressScreen,
   clipReadyScreen,
   isUnchanged,
+  withAppButton,
   type Screen,
 } from "./telegramBot.js";
 import { telegramBotStore, type ClipFacts } from "./telegramBotStore.js";
@@ -85,6 +86,7 @@ export async function listProgressMessages(): Promise<ProgressMessage[]> {
 export type ProgressUpdateDependencies = {
   call: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<unknown>;
   onError: (error: unknown) => void;
+  siteUrl: string | null;
   // Keeps an edit from landing on a message whose button is being handled.
   inTurn: <T>(run: () => Promise<T>) => Promise<T>;
 };
@@ -113,7 +115,9 @@ export async function updateProgressMessages(deps: ProgressUpdateDependencies): 
             message_id: messageId,
             [message.isPhoto ? "caption" : "text"]: next.screen.text,
             parse_mode: "HTML",
-            reply_markup: { inline_keyboard: next.screen.buttons },
+            reply_markup: {
+              inline_keyboard: withAppButton(next.screen.buttons, deps.siteUrl, message.language),
+            },
           });
         } catch (error) {
           if (!isUnchanged(error)) {
