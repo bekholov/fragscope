@@ -137,8 +137,8 @@ const limitFailures = new Set(["monthly_highlight_limit_reached", "video_storage
 export function failurePicture(code: string | null): string {
   return limitFailures.has(code ?? "") ? failurePictures.limit : failurePictures.failed;
 }
-const sampleClip = (language: AppLanguage) =>
-  assetFile(`../../../public/media/klip-namuna-${language}.mp4`);
+const siteFilm = (name: "klip-namuna" | "steam-ulash", language: AppLanguage) =>
+  assetFile(`../../../public/media/${name}-${language}.mp4`);
 
 // Telegram refuses buttons that point at localhost, so they need a public site.
 export function telegramSiteUrl(
@@ -355,6 +355,7 @@ export async function handleTelegramUpdate(
           siteButton(t.buttonConnect, "success"),
           appButton(),
           [{ text: t.buttonSample, callback_data: "sample", style: "primary" }],
+          [{ text: t.buttonGuide, callback_data: "guide" }],
           [
             { text: t.buttonHow, callback_data: "help" },
             { text: t.buttonLanguage, callback_data: "language" },
@@ -377,6 +378,7 @@ export async function handleTelegramUpdate(
       ].join("\n"),
       buttons: [
         missing ? siteButton(t.buttonProfile, "success") : [],
+        missing ? [{ text: t.buttonGuide, callback_data: "guide" }] : [],
         appButton(missing ? undefined : "success"),
         [
           { text: t.buttonMoments, callback_data: "moments", style: "primary" },
@@ -483,23 +485,29 @@ export async function handleTelegramUpdate(
     else if (pressedMessage?.isText) await show(screen);
     else await showPicture(language, screen);
   };
-  const sendSample = async (): Promise<boolean> => {
-    const name = `sample-${language}`;
+  // Telegram keeps each film after the first time it is sent.
+  const sendFilm = async (
+    name: string, path: string, width: number, height: number, caption: string,
+  ): Promise<boolean> => {
     const known = fileIds.get(name);
     const sent = await send("sendVideo", {
       chat_id: telegramUserId,
       supports_streaming: true,
-      width: 960,
-      height: 540,
-      caption: t.sampleCaption,
+      width,
+      height,
+      caption,
       parse_mode: "HTML",
       ...(known ? { video: known } : {}),
-    }, known ? undefined : { field: "video", path: sampleClip(language), type: "video/mp4" });
+    }, known ? undefined : { field: "video", path, type: "video/mp4" });
     const fileId = uploadedFileId(sent.result);
     if (fileId) fileIds.set(name, fileId);
     if (!sent.ok) fileIds.delete(name);
     return sent.ok;
   };
+  const sendSample = () =>
+    sendFilm(`sample-${language}`, siteFilm("klip-namuna", language), 960, 540, t.sampleCaption);
+  const sendGuide = () =>
+    sendFilm(`guide-${language}`, siteFilm("steam-ulash", language), 1080, 1080, t.guideCaption);
   const showLanguages = () => showPicture("language", {
     text: languagePrompt,
     buttons: appLanguages.map((item) => [{
@@ -536,6 +544,7 @@ export async function handleTelegramUpdate(
             [{ text: t.buttonSample, callback_data: "sample" }, {
               text: t.buttonInvite, callback_data: "invite",
             }],
+            [{ text: t.buttonGuide, callback_data: "guide" }],
             [menuButton()],
           ],
         });
@@ -799,6 +808,8 @@ export async function handleTelegramUpdate(
       });
     } else if (action === "sample") {
       if (!await sendSample()) notice = t.sampleMissing;
+    } else if (action === "guide") {
+      if (!await sendGuide()) notice = t.guideMissing;
     } else {
       await open(action, value);
     }

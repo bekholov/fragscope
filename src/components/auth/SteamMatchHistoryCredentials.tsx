@@ -9,6 +9,7 @@ import {
 import { agoText } from "../../dayText";
 import type { Translations } from "../../i18n/types";
 import ConnectionRow from "./ConnectionRow";
+import SteamGuide from "./SteamGuide";
 
 type SteamMatchHistoryCredentialsProps = {
   t: Translations;
@@ -175,6 +176,7 @@ function SteamMatchHistoryCredentials({
           {t.steamMatchHistoryWhere}
         </a>
       </p>
+      {!configured || rejected ? <SteamGuide language={t.languageCode} open /> : null}
       <form
         className="steam-match-history-form"
         onSubmit={(event) => void handleSave(event)}

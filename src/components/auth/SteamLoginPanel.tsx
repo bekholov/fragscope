@@ -1,6 +1,7 @@
 import type { Translations } from "../../i18n/types";
 import type { AuthAccount, AuthSessionResponse } from "../../auth/api";
 import { resolveSteamLoginState } from "./steamLoginActions";
+import SteamGuide from "./SteamGuide";
 
 type SteamLoginPanelProps = {
   t: Translations;
@@ -68,6 +69,7 @@ function SteamLoginPanel({
           {t.steamLoginSecondary}
         </button>
       </div>
+      <SteamGuide language={t.languageCode} />
     </section>
   );
 }

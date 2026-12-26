@@ -19,7 +19,8 @@
     "test": "node --import tsx --test test/**/*.test.ts",
     "migrate": "tsx src/db/migrate.ts",
     "backup": "tsx src/background/backupNow.ts",
-    "draw-brand": "tsx src/brand/drawAssets.ts"
+    "draw-brand": "tsx src/brand/drawAssets.ts",
+    "draw-guide": "tsx src/brand/steamGuide.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

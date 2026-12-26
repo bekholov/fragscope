@@ -629,6 +629,17 @@ test("achievements, friends and the invite open from the menu", async () => {
   assert.match(String(chat.last("editMessageText")?.text), /Olgan kliplaringiz: 2/);
 });
 
+test("the film about connecting Steam is one press away", async () => {
+  const chat = bot();
+  await chat.press("help");
+  assert.ok(actions(chat.last("editMessageText")).includes("guide"));
+  await chat.press("guide");
+  const film = chat.calls.filter((call) => call.method === "sendVideo").at(-1);
+  assert.ok(film?.upload && "path" in film.upload);
+  assert.match(film.upload.path, /steam-ulash-uz\.mp4$/);
+  assert.ok(existsSync(film.upload.path));
+});
+
 test("without an analysed match the achievements are only words", async () => {
   const chat = bot();
   await chat.press("achievements");

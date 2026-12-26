@@ -11,6 +11,7 @@ import SampleVideo from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
+import SteamGuide from "../components/auth/SteamGuide";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
 import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
@@ -756,7 +757,12 @@ function Home({ me, account, t, reloadMe }: {
           <h1>{tab === "matches" ? t.matches : t.clips}</h1>
           <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
           {error && <Failure code={error} t={t} onRetry={refresh} />}
-          {tab === "matches" && !ready && <SetupCard account={account} gift={data?.matches.length === 0} t={t} />}
+          {tab === "matches" && !ready && (
+            <>
+              <SetupCard account={account} gift={data?.matches.length === 0} t={t} />
+              <SteamGuide language={me.language} />
+            </>
+          )}
           {data && (tab === "clips"
             ? (
               <ClipList

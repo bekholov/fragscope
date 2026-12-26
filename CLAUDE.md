@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 238 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 239 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
@@ -241,12 +241,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Bosh sahifada tarif va savollarda bot klipni faqat `@nishoncs2` obunachilariga yuborishi yozilgan. Botdagi obuna matnlari yumshatildi.
 - Lokal brauzerda o'ylab topilgan ma'lumot bilan 390, 800 va 1280 pikselda sinaldi. Ko'rilmagan: haqiqiy akkaunt, 3 tadan ko'p klip bilan filtrlar, profildagi admin bloki.
 
-## Do'stlar dueli (2026-12-26)
+## Do'stlar dueli va Steam video qo'llanmasi (2026-12-26)
 
 - Do'stlar bo'limi "Duel" kartasida (`FriendsPage.tsx`): ikki o'yinchi, hisob, daraja va jadval. Solishtirish birinchi matchdan ochiq, "3 match birga" sharti olib tashlandi.
 - Hisob har kimning birinchi tahlil qilingan matchidan hozirgacha: sizning matchlaringiz va do'stning o'z akkauntidagi matchlar, bir demo bir marta (`friends.ts`). Do'st Nishon'da bo'lmasa, faqat sizning matchlaringizdagi natijasi bor. Nishon'dan oldingi o'yinlar hisobga kirmaydi. Ro'yxatga baribir faqat bir jamoada o'ynaganlar chiqadi, 10 tagacha.
 - Daraja reyting bo'yicha 5 ta (`levelOf`): Shogird, Chaqqon (0,80), Usta (0,95), Polvon (1,10), Afsona (1,30). Clutch endi har matchga o'rtacha.
-- O'ylab topilgan ma'lumot bilan lokal brauzerda ko'rildi.
+- Video qo'llanma `public/media/steam-ulash-{uz,ru,en}.mp4` (o'zbekchasi 36, qolganlari 38 soniya; past musiqa `guideMusic.ts` da kod bilan yozilgan, begona huquq yo'q; o'zbekchasida foydalanuvchining o'z ovozi `backend/assets/guide/voice-uz.ogg` ("Tetik" ishlovi: 7% tez, `pace`; xom yozuv `namunalar/` da, gitda yo'q), ruscha va inglizchasida faqat musiqa: `voice-ru.ogg` qo'shilsa, `steamGuide.ts` dagi vaqtlar o'zbekcha yozuvniki, avval til bo'yicha ajrating), kod bilan chiziladi: `npm run draw-guide` (`backend/` dan, FFmpeg kerak, `-- --uz` bitta til, `-- --stills <papka>` faqat kadrlar). Saytdagi tugma nomlari yoki Steam sahifasi o'zgarsa, `steamGuide.ts` ni ham yangilang. Undagi kodlar o'ylab topilgan.
+- Video joylari: Steam orqali kirish bloki, profildagi match kodlari qatori, mini app'dagi qadamlar ostida (`SteamGuide.tsx`) va botda "Steam'ni qanday ulash" tugmasi (`guide`).
+- O'ylab topilgan ma'lumot bilan lokal brauzerda ko'rildi. Botdagi video haqiqiy Telegramga hali yuborilmagan.
 
 ## Majburiy kanal obunasi (2026-12-26)
 
