@@ -39,7 +39,7 @@ export function registerFriendRoutes(
     const userId = await options.getUserId(request);
     if (!userId) return signIn(reply);
     return reply.header("cache-control", "no-store")
-      .send({ friends: await friends(userId) });
+      .send(await friends(userId));
   });
 
   app.get("/api/player/friends/:steamId/picture", async (request, reply) => {
@@ -50,8 +50,8 @@ export function registerFriendRoutes(
     if (!params.success || !query.success) {
       return reply.code(400).send({ error: "Invalid request" });
     }
-    // Only someone the user played with, never any Steam ID.
-    const friend = (await friends(userId))
+    // Only someone on the user's own list, never any Steam ID.
+    const friend = (await friends(userId)).friends
       .find(({ steamId }) => steamId === params.data.steamId);
     if (!friend) return reply.code(404).send({ error: "Comparison not found" });
     return reply.header("cache-control", "no-store").type("image/png")

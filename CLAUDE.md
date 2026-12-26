@@ -101,8 +101,8 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 239 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 241 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 22/22 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
@@ -211,7 +211,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 ## Yutuqlar va do'stlar (2026-12-26)
 
 - "Yutuqlaringiz" asosiy sahifada (`Achievements.tsx`, ro'yxati `AchievementList.tsx`, chizmasi `backend/src/brand/badgeArt.ts`, hisobi `backend/src/statistics/achievements.ts`): 9 ta do'ppi nishoni: ACE, clutch, 4 kill, pichoq, Zeus, granata, molotov, noscope va devor orqali killar. Birorta tahlil qilingan match bo'lmasa, bo'lim chiqmaydi. Migration kerak bo'lmadi, eski matchlar ham sanaladi. Noscope va devor `killTags` dan olinadi, u yo'q eski momentlar sanalmaydi.
-- "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Do'st deb shu odam bilan bir jamoada o'ynaganlar olinadi, Steam do'stlar ro'yxati emas (`backend/src/statistics/friends.ts`). Faqat KAST va assist bor matchlar sanaladi. Hisob va daraja pastdagi "Do'stlar dueli" bo'limida.
+- "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Kimlar chiqishi pastdagi "Steam do'stlari" bo'limida. Faqat KAST va assist bor matchlar sanaladi. Hisob va daraja pastdagi "Do'stlar dueli" bo'limida.
 - "Rasm qilib yuborish": `GET /api/player/friends/:steamId/picture` (`friendsImage.ts`), telefonda ulashish oynasi, kompyuterda fayl. Shriftda yo'q belgilar rasmdagi ismdan olib tashlanadi.
 - Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi.
 - Brauzerda haqiqiy API, vaqtinchalik baza va o'ylab topilgan matchlar bilan 375 va 1280 pikselda sinaldi. Haqiqiy matchlar bilan ko'rilmagan, telefondagi ulashish oynasi ham sinalmagan.
@@ -266,6 +266,15 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Sahifa tepasiga o'tishda `behavior: "instant"` yozing: silliq aylantirish sahifa almashganda yarim yo'lda to'xtaydi.
 - Lokal brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Ko'rilmagan: 3 tadan ko'p klipda bo'sh filtr yozuvi, admin panelining ma'lumotli sahifalari, haqiqiy Steam login.
 
+## Steam do'stlari, Savollar va admin (2026-12-27)
+
+- "Do'stlar" endi Steam do'stlar ro'yxatidan (`backend/src/providers/steamFriends.ts`: `GetFriendList`, ismlar va CS2 statistikasi). Bazaga yozilmaydi, xotirada 1 soat turadi. 60 tagacha do'st so'raladi (o'yindagi va yaqinda kirganlar oldin), CS2 statistikasi yopiq yoki yo'qlari chiqmaydi, ko'pi bilan 40 ta ko'rinadi.
+- Do'st bilan bir jamoada o'ynalgan va tahlil qilingan match bo'lsa, avvalgidek Nishon matchlari bo'yicha (`source: "matches"`), bo'lmasa Steam'dagi umumiy hisob bo'yicha (`"steam"`): K/D, har raundda kill, headshot, yutilgan matchlar, MVP; daraja K/D dan. Steam'ning `total_damage_done` soni ishonchsiz (raundiga 200 dan oshadi), ADR qilib ko'rsatmang.
+- Steam ro'yxati yopiq yoki Steam javob bermasa, jamoadoshlar chiqadi va sababi yoziladi (`note`). Bot 12 tagacha do'stni ko'rsatadi.
+- "Savollar" bo'limi (`src/pages/Help/`, `#dashboard/help`): kompyuterda yon menyuda, telefonda tepadagi "?" belgisi, mini app'da Sozlamalar ostida. Savollar matni `helpCopy.ts` da, bosh sahifa ham shundan oladi. "Adminga yozish" `@nishoncs_admin` ga (`adminUrl`, `src/features.ts`).
+- "Nishon suhbat" guruhi yopildi (`t.me/nishoncs2_chat` endi ishlamaydi), bot unda admin: faqat xabar o'chirish va qadash huquqi. Murojaatlar shu guruhga boradi, bot kodi hali yozilmagan.
+- Haqiqiy akkaunt bilan so'rov sinaldi (18 do'stdan 13 tasida statistika ochiq), sahifalar lokal brauzerda o'ylab topilgan ma'lumot bilan 390 va 1280 pikselda ko'rildi.
+
 ## Majburiy kanal obunasi (2026-12-26)
 
 - Bot klipni faqat `@nishoncs2` kanali obunachisiga beradi (`channelMembership.ts`, `getChatMember`). Obunasiz odamga momentlar, kliplar, yutuqlar, do'stlar va klip yaratish o'rnida sababi yozilgan obuna ekrani chiqadi. Til, sozlamalar, yordam, klipni o'chirish va Telegram'ni uzish ochiq qoladi.
@@ -304,7 +313,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
   - `<video>` sarlavha yubora olmaydi, shuning uchun klip manzilida 3 soatlik imzolangan `?key=` bor (`clipKey.ts`). U bitta foydalanuvchining bitta klipini ochadi.
   - Botdagi "Ilovani ochish" tugmasi faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. Chatdagi menyu tugmasini `npm run telegram-setup` shu ilovaga ulaydi, u ham HTTPS manzil bilan va foydalanuvchi ruxsati bilan ishga tushiriladi.
 - Klipni o'chirish (`videoDeletion.ts`): saytda, mini app'da va botda, tasdiq bilan. Fayl va joy bo'shaydi, moment qayta klip qilinishi mumkin, oylik limit qaytmaydi. Klip manzilidagi `?key=` faqat GET/HEAD uchun, o'chirishga ruxsat bermaydi. Sayt va mini app lokal brauzerda sinaldi, botdagi tugma faqat testda.
-- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Murojaat manzili `src/features.ts` dagi `contactUrl` (`https://t.me/nishoncs2_chat`, ochiq guruh, yozuvlar hammaga ko'rinadi. Yangiliklar kanali: `https://t.me/nishoncs2`).
+- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Murojaat manzili `src/features.ts` dagi `adminUrl` (`https://t.me/nishoncs_admin`). Yangiliklar kanali: `https://t.me/nishoncs2`.
 - Umumiy kompyuter eslatmasi (`SharedComputerNote.tsx`): kirgandan keyin chiqadi, javob akkaunt bo'yicha brauzerda saqlanadi, Telegram ichida chiqmaydi.
 - `RUN_TELEGRAM_BOT=true`: bot va klip yuborish API ichida ishlaydi. Shunda `telegram-link-worker` va `telegram-worker` ni shu bot tokeni bilan boshqa joyda (shu kompyuterda ham) ishga tushirmang. Ikki nusxadan bittasi ishlashini bazadagi advisory lock ta'minlaydi, baza uzilsa o'zi qayta ulanadi (lokal sinaldi).
 - `RUN_DATABASE_BACKUP=true`: kuniga bir marta `pg_dump` nusxasi R2'dagi `backups/` ga yoziladi, oxirgi 14 tasi qoladi, xato bo'lsa adminga Telegram xabari boradi. Haqiqiy dump bo'sh bazaga tiklab sinaldi. 2026-12-24 da lokal bazaning nusxasi haqiqiy R2'ga yozildi, qayta yuklandi va `pg_restore --list` uni o'qidi. Windows'da `pg_dump` PATH'da bo'lmasa, `PG_DUMP_PATH` ga to'liq yo'lini bering (`C:/Program Files/PostgreSQL/18/bin/pg_dump.exe`), aks holda `pg_dump_not_started` chiqadi. Render'dagi `pg_dump` versiyasi bazanikidan past bo'lsa ishlamaydi, birinchi ishga tushirishda jurnalni tekshiring.

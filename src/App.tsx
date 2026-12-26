@@ -1,6 +1,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
+  CircleQuestionMark,
   Clapperboard,
   LayoutDashboard,
   Swords,
@@ -27,6 +28,7 @@ import LeaguePage from "./pages/League/LeaguePage";
 import FriendsPage from "./pages/Friends/FriendsPage";
 import { siteFriends } from "./pages/Friends/siteFriends";
 import ProfilePage from "./pages/Profile/ProfilePage";
+import HelpPage from "./pages/Help/HelpPage";
 import LandingPage from "./pages/Landing/LandingPage";
 import PrivacyPage from "./pages/Privacy/PrivacyPage";
 import type { ClipFilter } from "./types/clips";
@@ -69,6 +71,9 @@ function DashboardApp() {
 
   const siteName = auth.session.authenticated
     ? auth.session.user.accounts.find((account) => account.display_name)?.display_name ?? null
+    : null;
+  const siteAvatar = auth.session.authenticated
+    ? auth.session.user.accounts.find((account) => account.provider === "steam")?.avatar_url ?? null
     : null;
   const isOwner = auth.session.authenticated && Boolean(auth.session.user.admin);
   const problemCount = useProblemCount(isOwner);
@@ -160,6 +165,7 @@ function DashboardApp() {
   return (
     <AppShell
       menu={menu}
+      help={{ id: "help", icon: CircleQuestionMark, label: t.help }}
       active={active}
       language={language}
       session={auth.session}
@@ -219,8 +225,11 @@ function DashboardApp() {
             api={siteFriends}
             mascot="/nishoncha.svg"
             yourName={siteName}
+            yourAvatar={siteAvatar}
           />
         ) : null
+      ) : active === "help" ? (
+        <HelpPage language={language} />
       ) : active === "matches" ? (
         <MatchesPage
           t={t}

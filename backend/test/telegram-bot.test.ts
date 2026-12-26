@@ -148,7 +148,7 @@ function bot(options: {
         ace: 1, clutch: 1, quad: 0, knife: 0, zeus: 0, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
       },
     }),
-    friends: async () => options.friends ?? [],
+    friends: async () => ({ friends: options.friends ?? [], note: null }),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 2, rewarded: 1 }),
   };
   const deps = {
@@ -596,7 +596,7 @@ test("achievements, friends and the invite open from the menu", async () => {
   const mate = "76561198000000002";
   const friends: Friend[] = [
     {
-      steamId: mate, name: "Jasur", matches: 3, wins: 2,
+      steamId: mate, name: "Jasur", avatarUrl: null, source: "matches", matches: 3, wins: 2,
       comparison: {
         you: { name: "Ali", matches: 4, level: 3, score: 1 },
         friend: { name: "Jasur", matches: 9, level: 2, score: 0 },
@@ -615,7 +615,7 @@ test("achievements, friends and the invite open from the menu", async () => {
   assert.deepEqual(actions(picture.payload), ["new:friends", "new:home"]);
 
   await chat.press("friends");
-  assert.match(String(chat.last("editMessageText")?.text), /Siz: 3-daraja: Usta/);
+  assert.match(String(chat.last("editMessageText")?.text), /Do‘stingizni tanlang/);
   assert.ok(actions(chat.last("editMessageText")).includes(`friend:${mate}`));
   const before = chat.calls.filter((call) => call.method === "sendPhoto").length;
   await chat.press("friend:76561198000000003");

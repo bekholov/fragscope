@@ -51,10 +51,11 @@ export function friendsImageSvg(friend: Friend, language: AppLanguage): string {
     body(x, 512, 26, "#aab3c5", t.friendsMatches.replace("{n}", String(matches)), middle);
 
   const top = 548;
-  const step = 97;
+  // Fewer rows stand further apart, so the picture stays full.
+  const step = Math.floor(679 / Math.max(5, comparison.rows.length));
   const rows = comparison.rows.map(({ metric, you, friend: theirs, winner }, index) => {
     const line = top + index * step;
-    const base = line + 68;
+    const base = line + Math.round(step / 2) + 20;
     const pepper = (x: number, color: string) => qalampir(color, ink, `translate(${x} ${base - 13}) scale(.86)`);
     const value = (own: boolean) => {
       const wins = winner === (own ? "you" : "friend");

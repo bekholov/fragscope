@@ -28,14 +28,14 @@ import {
 import { isTelegramLinkCode } from "./telegramLinking.js";
 import { achievementCards } from "../statistics/achievementCards.js";
 import type { Achievements } from "../statistics/achievements.js";
-import type { Friend } from "../statistics/friends.js";
+import type { FriendList } from "../statistics/friends.js";
 import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import {
   clipsPerFriend,
+  friendsNotes,
   friendsPerMonth,
   friendsText,
   inviteShareUrl,
-  levelText,
 } from "../statistics/friendsText.js";
 import type { Invite } from "../statistics/invites.js";
 
@@ -796,8 +796,8 @@ export async function handleTelegramUpdate(
       });
     } else if (action === "friend" && value) {
       await needsAccount(async (account) => {
-        // Only someone they played with; any other id finds nothing.
-        const friend = (await store.friends(account.userId))
+        // Only someone on their own list; any other id finds nothing.
+        const friend = (await store.friends(account.userId)).friends
           .find((item) => item.steamId === value);
         if (!friend || !await sendPicture(
           await renderFriendsImage(friend, language), [[
@@ -892,21 +892,21 @@ function achievementsScreen(achievements: Achievements, language: AppLanguage): 
   };
 }
 
-function friendsScreen(friends: Friend[], language: AppLanguage): Screen {
+function friendsScreen({ friends, note }: FriendList, language: AppLanguage): Screen {
   const t = friendsText[language];
   return {
     text: [
       `<b>${t.friendsTitle}</b>`,
-      ...(friends.length === 0 ? [t.friendsEmpty] : [
+      ...(friends.length === 0 ? (note ? [] : [t.friendsEmpty]) : [
         t.friendsText,
         "",
-        `${t.friendsYou}: ${levelText(friends[0].comparison.you.level, t)}`,
-        "",
-        t.friendsSince,
+        t.friendsBot,
       ]),
+      ...(note ? ["", t[friendsNotes[note]]] : []),
     ].join("\n"),
     buttons: [
-      ...friends.map(({ steamId, name, comparison }) => [{
+      // A chat shows a long list badly; the app has them all.
+      ...friends.slice(0, 12).map(({ steamId, name, comparison }) => [{
         text: `${(name ?? t.friendsNoName).slice(0, 40)}, ${comparison.you.score} : ${comparison.friend.score}`,
         callback_data: `friend:${steamId}`,
       }]),

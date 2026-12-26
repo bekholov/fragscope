@@ -25,7 +25,18 @@ const uz = {
   friendsPictureError: "Rasmni tayyorlab bo‘lmadi. Qayta urinib ko‘ring.",
   friendsLoading: "Do‘stlaringiz yuklanmoqda...",
   friendsError: "Do‘stlarni yuklab bo‘lmadi.",
-  friendsEmpty: "Birinchi matchingiz tahlil qilingach, jamoadoshlaringiz shu yerda chiqadi.",
+  friendsEmpty: "Steam do‘stlaringiz orasida CS2 statistikasi ochiq odam topilmadi.",
+  friendsKillsRound: "Har raundda kill",
+  friendsWinRate: "Yutilgan matchlar",
+  friendsMvps: "MVP, har matchda",
+  friendsSteamSince: "Bu Steam’dagi umumiy hisob: hamma rejim va hamma o‘yinlar birga.",
+  friendsSearch: "Do‘stni qidirish",
+  friendsNobody: "Bunday do‘st topilmadi.",
+  friendsPrivateList: "Steam’da do‘stlar ro‘yxatingiz yopiq, shuning uchun Steam do‘stlaringiz ko‘rinmayapti. Steam’dagi maxfiylik sozlamalarida “Do‘stlar ro‘yxati”ni hammaga ochiq qiling.",
+  friendsPrivateStats: "Steam’da o‘yin ma’lumotlaringiz yopiq, shuning uchun hamma do‘stingiz bilan solishtira olmaymiz. Steam’dagi maxfiylik sozlamalarida “O‘yin ma’lumotlari”ni hammaga ochiq qiling.",
+  friendsUnavailable: "Steam hozir javob bermayapti, do‘stlaringizning hammasi ko‘rinmasligi mumkin. Birozdan keyin qayta kirib ko‘ring.",
+  friendsOpenSteam: "Steam sozlamalarini ochish",
+  friendsBot: "Do‘stingizni tanlang, solishtirish rasmini yuboraman.",
   achievementsTitle: "Yutuqlaringiz",
   achievementsText: "Tahlil qilingan matchlar: {n}",
   achievementTimes: "{n} marta",
@@ -83,7 +94,18 @@ const ru: FriendsText = {
   friendsPictureError: "Не удалось подготовить картинку. Попробуйте ещё раз.",
   friendsLoading: "Загружаем друзей...",
   friendsError: "Не удалось загрузить друзей.",
-  friendsEmpty: "Когда разберём ваш первый матч, здесь появятся ваши тиммейты.",
+  friendsEmpty: "Среди ваших друзей Steam не нашлось никого с открытой статистикой CS2.",
+  friendsKillsRound: "Убийств за раунд",
+  friendsWinRate: "Выигранные матчи",
+  friendsMvps: "MVP за матч",
+  friendsSteamSince: "Это общий счёт Steam: все режимы и все игры вместе.",
+  friendsSearch: "Найти друга",
+  friendsNobody: "Такого друга не нашлось.",
+  friendsPrivateList: "Ваш список друзей в Steam скрыт, поэтому друзей из Steam здесь нет. Откройте «Список друзей» для всех в настройках приватности Steam.",
+  friendsPrivateStats: "Ваши игровые данные в Steam скрыты, поэтому сравнить вас со всеми друзьями нельзя. Откройте «Доступ к игровой информации» для всех в настройках приватности Steam.",
+  friendsUnavailable: "Steam сейчас не отвечает, здесь могут быть не все друзья. Зайдите чуть позже.",
+  friendsOpenSteam: "Открыть настройки Steam",
+  friendsBot: "Выберите друга, и я пришлю картинку со сравнением.",
   achievementsTitle: "Ваши достижения",
   achievementsText: "Разобрано матчей: {n}",
   achievementTimes: "×{n}",
@@ -139,7 +161,18 @@ const en: FriendsText = {
   friendsPictureError: "The picture could not be made. Try again.",
   friendsLoading: "Loading your friends...",
   friendsError: "Your friends could not be loaded.",
-  friendsEmpty: "Once your first match is analysed, your teammates appear here.",
+  friendsEmpty: "None of your Steam friends has open CS2 statistics.",
+  friendsKillsRound: "Kills per round",
+  friendsWinRate: "Matches won",
+  friendsMvps: "MVPs per match",
+  friendsSteamSince: "These are Steam’s overall numbers: every mode and every game together.",
+  friendsSearch: "Find a friend",
+  friendsNobody: "No such friend.",
+  friendsPrivateList: "Your friends list is hidden on Steam, so your Steam friends are missing here. Set “Friends List” to public in Steam’s privacy settings.",
+  friendsPrivateStats: "Your game details are hidden on Steam, so we cannot compare you with every friend. Set “Game details” to public in Steam’s privacy settings.",
+  friendsUnavailable: "Steam is not answering now, so some friends may be missing. Try again a little later.",
+  friendsOpenSteam: "Open Steam settings",
+  friendsBot: "Pick a friend and I will send the comparison as a picture.",
   achievementsTitle: "Your achievements",
   achievementsText: "Analysed matches: {n}",
   achievementTimes: "×{n}",
@@ -182,16 +215,25 @@ export const friendsText: Record<AppLanguage, FriendsText> = { uz, ru, en };
 export const metricLabels = {
   rating: "friendsRating", adr: "friendsAdr", kd: "friendsKd", kast: "friendsKast",
   headshots: "friendsHeadshots", openings: "friendsOpenings", clutches: "friendsClutches",
+  killsRound: "friendsKillsRound", winRate: "friendsWinRate", mvps: "friendsMvps",
 } as const satisfies Record<string, keyof FriendsText>;
+
+export const friendsNotes = {
+  private_list: "friendsPrivateList", private_stats: "friendsPrivateStats",
+  unavailable: "friendsUnavailable",
+} as const satisfies Record<string, keyof FriendsText>;
+/** The page of Steam where a person opens their lists. */
+export const steamPrivacyUrl = "https://steamcommunity.com/my/edit/settings";
 
 export const levelText = (level: number, t: FriendsText) =>
   t.friendsLevel.replace("{n}", String(level)).replace("{name}", t.friendsLevels[level - 1]);
 
 export function metricText(metric: keyof typeof metricLabels, value: number | null): string {
   if (value === null) return "—";
-  if (metric === "rating" || metric === "kd") return value.toFixed(2);
   if (metric === "adr") return value.toFixed(1);
-  return metric === "clutches" ? value.toFixed(2) : `${value}%`;
+  return ["rating", "kd", "clutches", "killsRound", "mvps"].includes(metric)
+    ? value.toFixed(2)
+    : `${value}%`;
 }
 
 export const inviteShareUrl = (url: string, language: AppLanguage) =>

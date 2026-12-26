@@ -13,6 +13,9 @@ import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import NoMatchCode from "../components/auth/NoMatchCode";
 import SteamGuide from "../components/auth/SteamGuide";
+import HelpList from "../pages/Help/HelpList";
+import type { Language } from "../types/language";
+import { adminUrl } from "../features";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
 import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
@@ -566,6 +569,14 @@ function SettingsPage({ me, account, t, onSave }: {
         </div>
       </dl>
       <button type="button" className="quiet" onClick={openSite}>{t.openSite}</button>
+
+      <HelpList
+        language={me.language.toUpperCase() as Language}
+        onAdmin={() => {
+          if (hasModernTelegram()) WebApp.openTelegramLink(adminUrl);
+          else window.open(adminUrl, "_blank", "noopener");
+        }}
+      />
     </main>
   );
 }

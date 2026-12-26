@@ -1,3 +1,4 @@
+import { faqCopy, type Question } from "../Help/helpCopy";
 import type { Language } from "../../types/language";
 import type { MomentGrade } from "../../statistics/momentGrade";
 
@@ -57,7 +58,7 @@ export type LandingCopy = {
   pricePoints: string[];
   priceLater: string;
   faqTitle: string;
-  faq: Array<{ question: string; answer: string }>;
+  faq: Question[];
   finalTitle: string;
   finalCta: string;
   footerNote: string;
@@ -138,15 +139,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     pricePoints: ["Oyiga 5 ta klip va bitta sovg‘a klip", "1080p gacha, 60 fps", "Telegram’ga yuborish: @nishoncs2 kanali obunachilariga", "Barcha momentlar darajasi bilan"],
     priceLater: "Oyiga ko‘proq klip beradigan pullik tariflar keyinroq chiqadi. Narxini oldindan e’lon qilamiz.",
     faqTitle: "Savollar",
-    faq: [
-      { question: "CS2 highlight qanday olinadi?", answer: "nishoncs.uz ga Steam orqali kiring va match kodlarini bir marta kiriting. Keyingi matchlaringizni Nishon o‘zi topadi, demodan eng zo‘r momentlarni ajratadi. Yoqqanini tanlaysiz va tayyor CS2 klipni saytda yoki Telegram’da olasiz. Bot klipni @nishoncs2 kanaliga obuna bo‘lganlarga yuboradi." },
-      { question: "O‘yin paytida ekranni yozib borish kerakmi?", answer: "Yo‘q. Klip match demosidan yoziladi, kompyuteringizga dastur o‘rnatish ham shart emas." },
-      { question: "Steam parolimni kiritishim kerakmi?", answer: "Yo‘q. Siz Steam’ning o‘z sahifasida kirasiz, bizga faqat ochiq SteamID keladi. Match tarixi kodlari faqat matchlarni topish uchun ishlatiladi, ularni istagan payt o‘chirasiz." },
-      { question: "Qaysi matchlar hisobga olinadi?", answer: "Competitive va Premier matchlar. Hozirgacha Competitive demolar bilan sinaganmiz, Premier sinovi davom etyapti." },
-      { question: "FACEIT matchidan klip olsa bo‘ladimi?", answer: "Bu qism sinovda: demoni FACEIT’dan yuklab olib, saytga fayl qilib qo‘yasiz. Matchlarni avtomatik qo‘shish uchun FACEIT’ning rasmiy ruxsati kerak." },
-      { question: "Klip qancha vaqtda tayyor bo‘ladi?", answer: "Sinovlarda klip odatda besh daqiqagacha tayyor bo‘ldi. Navbat bo‘lsa ko‘proq vaqt ketadi." },
-      { question: "Eski matchdan klip olsa bo‘ladimi?", answer: "Steam demolarni cheklangan vaqt saqlaydi. Demo hali mavjud bo‘lsa, bo‘ladi." },
-    ],
+    faq: faqCopy.UZ,
     finalTitle: "Keyingi ACE yo‘qolib ketmasin",
     finalCta: "Steam bilan boshlash",
     footerNote: "Nishon mustaqil loyiha. Valve, Steam va FACEIT bilan rasmiy aloqasi yo‘q.",
@@ -225,15 +218,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     pricePoints: ["5 клипов в месяц и один клип в подарок", "До 1080p, 60 fps", "Отправка в Telegram: для подписчиков канала @nishoncs2", "Все моменты с редкостью"],
     priceLater: "Платные тарифы с большим числом клипов появятся позже. Цены объявим заранее.",
     faqTitle: "Вопросы",
-    faq: [
-      { question: "Как получить хайлайты CS2?", answer: "Войдите на nishoncs.uz через Steam и один раз введите коды матчей. Новые матчи Nishon находит сам и выбирает из демо лучшие моменты. Вы отмечаете понравившийся и получаете готовый клип на сайте или в Telegram. Бот отправляет клипы подписчикам канала @nishoncs2." },
-      { question: "Нужно ли записывать экран во время игры?", answer: "Нет. Клип записывается из демо матча, устанавливать программы на компьютер тоже не нужно." },
-      { question: "Нужно ли вводить пароль Steam?", answer: "Нет. Вы входите на странице самого Steam, к нам приходит только открытый SteamID. Коды истории матчей нужны лишь для поиска матчей, удалить их можно в любой момент." },
-      { question: "Какие матчи учитываются?", answer: "Competitive и Premier. Пока мы проверили работу на демо Competitive, проверка Premier продолжается." },
-      { question: "Можно ли сделать клип из матча FACEIT?", answer: "Эта часть проверяется: вы скачиваете демо с FACEIT и загружаете файл на сайт. Чтобы добавлять матчи автоматически, нужно официальное разрешение FACEIT." },
-      { question: "Сколько ждать клип?", answer: "В тестах клип обычно был готов в пределах пяти минут. Если есть очередь, дольше." },
-      { question: "Можно ли сделать клип из старого матча?", answer: "Steam хранит демо ограниченное время. Если демо ещё доступно, можно." },
-    ],
+    faq: faqCopy.RU,
     finalTitle: "Следующий эйс не потеряется",
     finalCta: "Начать со Steam",
     footerNote: "Nishon: независимый проект, не связанный официально с Valve, Steam и FACEIT.",
@@ -312,15 +297,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     pricePoints: ["5 clips a month and one gift clip", "Up to 1080p, 60 fps", "Telegram delivery for @nishoncs2 channel subscribers", "Every moment with its grade"],
     priceLater: "Paid plans with more clips come later. We will announce prices in advance.",
     faqTitle: "Questions",
-    faq: [
-      { question: "How do I get CS2 highlights?", answer: "Sign in to nishoncs.uz with Steam and enter your match codes once. Nishon finds your new matches itself and picks the best moments from the demo. You choose the one you like and get the finished clip on the site or in Telegram. The bot sends clips to subscribers of the @nishoncs2 channel." },
-      { question: "Do I need to record my screen while playing?", answer: "No. The clip is recorded from the match demo, and there is nothing to install on your computer." },
-      { question: "Do I have to enter my Steam password?", answer: "No. You sign in on Steam’s own page and we only receive your public SteamID. The match history codes are used only to find matches, and you can delete them at any time." },
-      { question: "Which matches count?", answer: "Competitive and Premier. So far we have tested with Competitive demos; Premier testing continues." },
-      { question: "Can I clip a FACEIT match?", answer: "This part is being tested: you download the demo from FACEIT and upload the file here. Adding matches automatically needs official permission from FACEIT." },
-      { question: "How long does a clip take?", answer: "In our tests a clip was usually ready within five minutes. It takes longer when there is a queue." },
-      { question: "Can I clip an old match?", answer: "Steam keeps demos for a limited time. If the demo is still available, yes." },
-    ],
+    faq: faqCopy.EN,
     finalTitle: "Don’t lose your next ace",
     finalCta: "Start with Steam",
     footerNote: "Nishon is an independent project with no official ties to Valve, Steam or FACEIT.",

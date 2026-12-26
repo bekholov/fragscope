@@ -3596,6 +3596,19 @@ a.sidebar-bottom {
   }
 }
 
+.topbar-help {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: -4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 .topbar-brand {
   display: none;
   padding: 6px;
@@ -3609,6 +3622,10 @@ a.sidebar-bottom {
 @media (max-width: 700px) {
   .topbar-brand {
     display: block;
+  }
+
+  .topbar-help {
+    display: flex;
   }
 
   /* The bar has no room for this text, and the page says it with a button. */

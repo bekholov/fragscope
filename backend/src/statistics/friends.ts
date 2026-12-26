@@ -1,12 +1,20 @@
+import { config } from "../config.js";
 import { planned } from "../db/pool.js";
 import { kastPercent, nishonRating, type MatchTotals } from "../highlights/playerRating.js";
+import { steamCircle, type SteamCircle, type SteamTotals } from "../providers/steamFriends.js";
 
-const mostFriends = 10;
+/** Without the Steam list, the people played with most stand in for friends. */
+const mostTeammates = 10;
+const mostFriends = 40;
 
 export const comparedMetrics = [
   "rating", "adr", "kd", "kast", "headshots", "openings", "clutches",
 ] as const;
-export type ComparedMetric = (typeof comparedMetrics)[number];
+/** Steam's damage is left out: it counts far above 100 health a kill. */
+export const steamMetrics = ["kd", "killsRound", "headshots", "winRate", "mvps"] as const;
+type MatchMetric = (typeof comparedMetrics)[number];
+type SteamMetric = (typeof steamMetrics)[number];
+export type ComparedMetric = MatchMetric | SteamMetric;
 
 export type ComparisonRow = {
   metric: ComparedMetric;
@@ -15,11 +23,11 @@ export type ComparisonRow = {
   friend: number | null;
   winner: "you" | "friend" | null;
 };
-/** One of the two, over all their analysed matches. */
+/** One of the two, over all matches of the source. */
 export type Player = {
   name: string | null;
   matches: number;
-  /** 1 to 5, by the rating. */
+  /** 1 to 5, by the rating, or by K/D when the numbers are Steam's. */
   level: number;
   /** In how many of the rows they are ahead. */
   score: number;
@@ -27,11 +35,17 @@ export type Player = {
 export type Friend = {
   steamId: string;
   name: string | null;
-  /** Together on one side, and how many of those were won. */
+  avatarUrl: string | null;
+  /** Matches Nishon analysed, or the whole history Steam shows to everyone. */
+  source: "matches" | "steam";
+  /** Together on one side in analysed matches, and how many of those were won. */
   matches: number;
   wins: number;
   comparison: { you: Player; friend: Player; rows: ComparisonRow[] };
 };
+/** Why some friends are missing: something is hidden, or Steam does not answer. */
+export type FriendsNote = "private_list" | "private_stats" | "unavailable";
+export type FriendList = { friends: Friend[]; note: FriendsNote | null };
 
 /** One player's totals in one match. */
 export type SharedMatchRow = {
@@ -73,7 +87,7 @@ function sum(rows: SharedMatchRow[]): Totals {
   };
 }
 
-function shown(totals: Totals, matches: number): Record<ComparedMetric, number | null> {
+function shown(totals: Totals, matches: number): Record<MatchMetric, number | null> {
   const { rounds, kills, deaths } = totals;
   const share = (part: number, whole: number) =>
     whole > 0 ? Math.round(part / whole * 100) : null;
@@ -93,27 +107,58 @@ const levelsFrom = [0.8, 0.95, 1.1, 1.3];
 export const levelOf = (rating: number): number =>
   1 + levelsFrom.filter((from) => rating >= from).length;
 
-export function compare(own: SharedMatchRow[], theirs: SharedMatchRow[]) {
-  const you = shown(sum(own), own.length);
-  const friend = shown(sum(theirs), theirs.length);
-  const rows = comparedMetrics.map((metric): ComparisonRow => {
-    const [left, right] = [you[metric], friend[metric]];
+type Side = { name: string | null; matches: number; strength: number | null };
+
+function duel<Metric extends ComparedMetric>(
+  metrics: readonly Metric[],
+  own: Side & { shown: Record<Metric, number | null> },
+  theirs: Side & { shown: Record<Metric, number | null> },
+): Friend["comparison"] {
+  const rows = metrics.map((metric): ComparisonRow => {
+    const [left, right] = [own.shown[metric], theirs.shown[metric]];
     const winner = left === null || right === null || left === right
       ? null
       : left > right ? "you" : "friend";
     return { metric, you: left, friend: right, winner };
   });
-  const player = (side: "you" | "friend", matches: SharedMatchRow[], rating: number | null) => ({
-    name: matches[0].player_name,
-    matches: matches.length,
-    level: levelOf(rating ?? 0),
+  const player = (side: "you" | "friend", { name, matches, strength }: Side): Player => ({
+    name, matches,
+    level: levelOf(strength ?? 0),
     score: rows.filter((row) => row.winner === side).length,
   });
-  return {
-    you: player("you", own, you.rating),
-    friend: player("friend", theirs, friend.rating),
-    rows,
+  return { you: player("you", own), friend: player("friend", theirs), rows };
+}
+
+export function compare(own: SharedMatchRow[], theirs: SharedMatchRow[]) {
+  const side = (rows: SharedMatchRow[]) => {
+    const numbers = shown(sum(rows), rows.length);
+    return {
+      name: rows[0].player_name, matches: rows.length, strength: numbers.rating, shown: numbers,
+    };
   };
+  return duel(comparedMetrics, side(own), side(theirs));
+}
+
+const hundredths = (value: number) => Math.round(value * 100) / 100;
+
+export function compareSteam(
+  own: { name: string | null; stats: SteamTotals },
+  theirs: { name: string | null; stats: SteamTotals },
+) {
+  const side = ({ name, stats }: typeof own) => {
+    const kd = hundredths(stats.kills / stats.deaths);
+    return {
+      name, matches: stats.matches, strength: kd,
+      shown: {
+        kd,
+        killsRound: hundredths(stats.kills / stats.rounds),
+        headshots: Math.round(stats.headshots / stats.kills * 100),
+        winRate: Math.round(stats.wins / stats.matches * 100),
+        mvps: hundredths(stats.mvps / stats.matches),
+      },
+    };
+  };
+  return duel(steamMetrics, side(own), side(theirs));
 }
 
 /** The rows come with the latest match first. */
@@ -130,21 +175,46 @@ export function groupFriends(rows: SharedMatchRow[]): Friend[] {
     return {
       steamId,
       name: theirs[0].player_name,
+      avatarUrl: null,
+      source: "matches",
       matches: together.length,
       wins: together
         .filter((row) => row.rounds_won !== null && row.rounds_won * 2 > row.round_count).length,
       comparison: compare(own, theirs),
     };
   }).filter((friend) => friend.matches > 0)
-    .sort((left, right) => right.matches - left.matches)
-    .slice(0, mostFriends);
+    .sort((left, right) => right.matches - left.matches);
+}
+
+/** Friends from Steam: the ones played with first, the rest by Steam's numbers. */
+export function mergeFriends(
+  played: Friend[],
+  { you, friends }: Extract<SteamCircle, { status: "ok" }>,
+): FriendList {
+  const own = you.stats;
+  const people = new Map(friends.map((person) => [person.steamId, person]));
+  const together = played.filter(({ steamId }) => people.has(steamId)).map((friend) => {
+    const person = people.get(friend.steamId)!;
+    return { ...friend, name: person.name ?? friend.name, avatarUrl: person.avatarUrl };
+  });
+  const met = new Set(together.map(({ steamId }) => steamId));
+  const others = own === null ? [] : friends.flatMap(({ steamId, name, avatarUrl, stats }): Friend[] =>
+    stats === null || met.has(steamId) ? [] : [{
+      steamId, name, avatarUrl, source: "steam", matches: 0, wins: 0,
+      comparison: compareSteam({ name: you.name, stats: own }, { name, stats }),
+    }]);
+  return {
+    friends: [...together, ...others].slice(0, mostFriends),
+    note: own === null && friends.length > met.size ? "private_stats" : null,
+  };
 }
 
 /**
  * People the user played with on the same side, each with all their matches
  * Nishon knows: those of the user, and those of the friend's own account.
+ * With `among`, only these Steam accounts.
  */
-export async function listFriends(userId: string): Promise<Friend[]> {
+async function listTeammates(userId: string, among: string[] | null): Promise<Friend[]> {
   const { rows } = await planned.query(
     `WITH accounts AS (
        SELECT account.user_id, account.provider_user_id AS steam_id
@@ -166,6 +236,8 @@ export async function listFriends(userId: string): Promise<Friend[]> {
        FROM mine
        JOIN faceit_demo_players player
          ON player.parse_id = mine.parse_id AND player.team_number = mine.team_number
+       WHERE $3::text[] IS NULL OR player.steam_id = mine.steam_id
+          OR player.steam_id = ANY($3::text[])
        GROUP BY player.steam_id, player.steam_id = mine.steam_id
        ORDER BY is_own DESC, COUNT(*) DESC, player.steam_id
        LIMIT $2
@@ -218,7 +290,33 @@ export async function listFriends(userId: string): Promise<Friend[]> {
        AND player.damage IS NOT NULL AND player.assists IS NOT NULL
        AND player.kast_rounds IS NOT NULL
      ORDER BY games.parsed_at DESC, games.parse_id, games.steam_id`,
-    [userId, mostFriends + 1],
+    [userId, (among ? mostFriends : mostTeammates) + 1, among],
   );
   return groupFriends(rows as SharedMatchRow[]);
+}
+
+/** The user's Steam friends; without that list, the people they play with. */
+export async function listFriends(
+  userId: string,
+  circleOf: (steamId: string) => Promise<SteamCircle> =
+    (steamId) => steamCircle(steamId, config.STEAM_API_KEY),
+): Promise<FriendList> {
+  const { rows } = await planned.query(
+    `SELECT provider_user_id AS steam_id FROM provider_accounts
+     WHERE user_id = $1 AND provider = 'steam'
+       AND (linkage_status = 'verified' OR verified_at IS NOT NULL)`,
+    [userId],
+  );
+  if (rows.length === 0) return { friends: [], note: null };
+  const circle = await circleOf(String(rows[0].steam_id));
+  if (circle.status !== "ok") {
+    return {
+      friends: await listTeammates(userId, null),
+      note: circle.status === "private" ? "private_list" : "unavailable",
+    };
+  }
+  return mergeFriends(
+    await listTeammates(userId, circle.friends.map(({ steamId }) => steamId)),
+    circle,
+  );
 }

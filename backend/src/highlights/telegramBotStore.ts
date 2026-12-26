@@ -1,7 +1,7 @@
 import { releaseHeldClips } from "./channelMembership.js";
 import { pool } from "../db/pool.js";
 import { getAchievements, type Achievements } from "../statistics/achievements.js";
-import { listFriends, type Friend } from "../statistics/friends.js";
+import { listFriends, type FriendList } from "../statistics/friends.js";
 import { getInvite, type Invite } from "../statistics/invites.js";
 import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
@@ -87,7 +87,7 @@ export type TelegramBotStore = {
   /** Starts the one gift clip; false when it is not due. */
   giveWelcomeClip(userId: string): Promise<boolean>;
   achievements(userId: string): Promise<Achievements>;
-  friends(userId: string): Promise<Friend[]>;
+  friends(userId: string): Promise<FriendList>;
   invite(userId: string): Promise<Invite>;
 };
 

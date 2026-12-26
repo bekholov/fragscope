@@ -91,16 +91,16 @@ function mini(options: {
         ace: 1, clutch: 0, quad: 0, knife: 0, zeus: 1, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
       },
     }),
-    friends: async () => [
+    friends: async () => ({ note: null, friends: [
       {
-        steamId: "76561198000000003", name: "Olim", matches: 3, wins: 1,
+        steamId: "76561198000000003", name: "Olim", avatarUrl: null, source: "matches", matches: 3, wins: 1,
         comparison: {
           you: { name: "Ali", matches: 3, level: 1, score: 0 },
           friend: { name: "Olim", matches: 3, level: 1, score: 0 },
           rows: [],
         },
       },
-    ],
+    ] }),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 0, rewarded: 0 }),
     setLanguage: log("language"),
     setNews: log("news"),

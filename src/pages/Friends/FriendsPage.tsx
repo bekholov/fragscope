@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
 import {
+  friendsNotes,
   friendsText,
   metricLabels,
   metricText,
+  steamPrivacyUrl,
   type FriendsText,
 } from "../../../backend/src/statistics/friendsText";
 import InviteCard from "../../components/invite/InviteCard";
 import { pepper } from "../../components/moments/pepper";
 import type { AppLanguage } from "../../miniapp/api";
-import type { Friend, FriendPlayer, Invite } from "../../statistics/api";
+import type { Friend, FriendList, FriendPlayer, Invite } from "../../statistics/api";
 import "./friends.css";
 
 /** The site and the mini app ask the server in different ways. */
 export type FriendsApi = {
-  friends: () => Promise<{ friends: Friend[] }>;
+  friends: () => Promise<FriendList>;
   invite: () => Promise<Invite>;
   /** Shares the comparison; true when the picture went to the bot's chat. */
   picture: (friend: Friend, language: AppLanguage) => Promise<boolean>;
@@ -30,17 +32,21 @@ const Pepper = ({ className }: { className: string }) => (
   </svg>
 );
 
-function Fighter({ t, name, label, player, side }: {
+const Face = ({ name, avatarUrl }: { name: string | null; avatarUrl?: string | null }) =>
+  avatarUrl ? <img src={avatarUrl} alt="" /> : initial(name);
+
+function Fighter({ t, name, label, avatarUrl, player, side }: {
   t: FriendsText;
   name: string | null;
   label: string;
+  avatarUrl?: string | null;
   player?: FriendPlayer;
   side: "you" | "friend";
 }) {
   return (
     <div className={`duel-player is-${side}`}>
       <span className={`friends-face${player ? "" : " is-empty"}`} aria-hidden="true">
-        {player || side === "you" ? initial(name) : "?"}
+        {player || side === "you" ? <Face name={name} avatarUrl={avatarUrl} /> : "?"}
       </span>
       <b>{label}</b>
       {player ? (
@@ -98,9 +104,13 @@ function Comparison({ t, friend, language, api }: {
         </tbody>
       </table>
       <p className="friends-together">
-        {t.friendsSince}{" "}
-        {t.friendsTogether.replace("{n}", String(friend.matches))
-          .replace("{wins}", String(friend.wins))}.
+        {friend.source === "steam" ? t.friendsSteamSince : (
+          <>
+            {t.friendsSince}{" "}
+            {t.friendsTogether.replace("{n}", String(friend.matches))
+              .replace("{wins}", String(friend.wins))}.
+          </>
+        )}
       </p>
       <button
         type="button"
@@ -119,24 +129,33 @@ function Comparison({ t, friend, language, api }: {
   );
 }
 
-function FriendsPage({ language, api, mascot, yourName }: {
+/** With more friends than this, a search field helps. */
+const searchFrom = 8;
+
+function FriendsPage({ language, api, mascot, yourName, yourAvatar }: {
   language: AppLanguage;
   api: FriendsApi;
   mascot: string;
   yourName: string | null;
+  yourAvatar?: string | null;
 }) {
   const t = friendsText[language];
   const [state, setState] = useState<
-    { status: "loading" | "error" } | { status: "ready"; friends: Friend[] }
+    { status: "loading" | "error" } | ({ status: "ready" } & FriendList)
   >({ status: "loading" });
+  const [search, setSearch] = useState("");
   const [chosen, setChosen] = useState<string | null>(null);
   const load = useCallback(() => api.friends().then(
-    ({ friends }) => setState({ status: "ready", friends }),
+    (list) => setState({ status: "ready", ...list }),
     () => setState({ status: "error" }),
   ), [api]);
   useEffect(() => { void load(); }, [load]);
 
   const friends = state.status === "ready" ? state.friends : [];
+  const note = state.status === "ready" ? state.note : null;
+  const wanted = search.trim().toLowerCase();
+  const found = friends.filter(({ name }) =>
+    (name ?? t.friendsNoName).toLowerCase().includes(wanted));
   const open = friends.find((friend) => friend.steamId === chosen) ?? friends[0];
   const comparison = open?.comparison;
 
@@ -153,6 +172,7 @@ function FriendsPage({ language, api, mascot, yourName }: {
             side="you"
             name={comparison?.you.name ?? yourName}
             label={t.friendsYou}
+            avatarUrl={yourAvatar}
             player={comparison?.you}
           />
           {comparison ? (
@@ -167,6 +187,7 @@ function FriendsPage({ language, api, mascot, yourName }: {
             side="friend"
             name={open?.name ?? null}
             label={open?.name ?? t.friendsNoName}
+            avatarUrl={open?.avatarUrl}
             player={comparison?.friend}
           />
         </div>
@@ -179,17 +200,39 @@ function FriendsPage({ language, api, mascot, yourName }: {
               {t.friendsRetry}
             </button>
           </p>
-        ) : !open ? <p className="duel-note">{t.friendsEmpty}</p> : null}
+        ) : !open && !note ? <p className="duel-note">{t.friendsEmpty}</p> : null}
+        {note ? (
+          <div className="friends-note">
+            <p>{t[friendsNotes[note]]}</p>
+            {note === "unavailable" ? null : (
+              <a href={steamPrivacyUrl} target="_blank" rel="noreferrer">{t.friendsOpenSteam}</a>
+            )}
+          </div>
+        ) : null}
+        {friends.length > searchFrom ? (
+          <input
+            className="friends-search"
+            type="search"
+            value={search}
+            placeholder={t.friendsSearch}
+            aria-label={t.friendsSearch}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        ) : null}
         {friends.length > 1 ? (
           <div className="friends-list" role="group" aria-label={t.friendsTitle}>
-            {friends.map((friend) => (
+            {found.length === 0 ? <p>{t.friendsNobody}</p> : null}
+            {found.map((friend) => (
               <button
                 key={friend.steamId}
                 type="button"
                 aria-pressed={friend === open}
                 onClick={() => setChosen(friend.steamId)}
               >
-                {friend.name ?? t.friendsNoName}
+                <span className="friends-chip" aria-hidden="true">
+                  <Face name={friend.name} avatarUrl={friend.avatarUrl} />
+                </span>
+                <span>{friend.name ?? t.friendsNoName}</span>
               </button>
             ))}
           </div>

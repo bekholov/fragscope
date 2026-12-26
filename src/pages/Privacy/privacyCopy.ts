@@ -15,7 +15,7 @@ type PrivacyCopy = {
 export const privacyCopy: Record<Language, PrivacyCopy> = {
   UZ: {
     title: "Maxfiylik siyosati",
-    updated: "Yangilangan sana: 26-dekabr, 2026",
+    updated: "Yangilangan sana: 27-dekabr, 2026",
     intro: "Nishon siz haqingizda nimani saqlaydi, kimga beradi va buni qanday o‘chirasiz.",
     home: "Bosh sahifa",
     sections: [
@@ -28,7 +28,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Matchlar: o‘yin yozuvi (demo) va undan olingan raundlar, kill va momentlar. Demoda matchdagi boshqa o‘yinchilarning ismi va SteamID’si ham bo‘ladi.",
           "Siz yaratgan yoki avtomatik yozilgan kliplar.",
           "Do‘st taklifi: sizni kim taklif qilgani va kimlarni taklif qilganingiz. Do‘stingiz qo‘shilib, birinchi matchi tahlil qilinsa, sizga uning Steam’dagi ismini yozamiz.",
-          "Do‘stlar bo‘limi: siz bilan bir jamoada o‘ynaganlarning Nishon’da tahlil qilingan matchlari bo‘yicha umumiy ko‘rsatkichlari, matchlari soni va darajasi sizga solishtirib ko‘rsatiladi. Siz ham ularga shunday ko‘rinasiz.",
+          "Do‘stlar bo‘limi: Steam’dagi ochiq do‘stlar ro‘yxatingiz va do‘stlaringizning ochiq CS2 statistikasi Steam’dan olinadi va bazaga yozilmaydi. Do‘stingiz bilan bir jamoada o‘ynagan bo‘lsangiz, uning Nishon’da tahlil qilingan matchlari bo‘yicha umumiy ko‘rsatkichlari, matchlari soni va darajasi solishtiriladi. Steam ro‘yxatingiz yopiq bo‘lsa, siz bilan bir jamoada o‘ynaganlar chiqadi. Siz ham ularga shunday ko‘rinasiz.",
           "Kirish ma’lumoti: brauzer nomi va IP manzilning xeshi. IP manzilning o‘zi bazaga yozilmaydi, lekin server jurnallarida ko‘rinishi mumkin.",
         ],
       },
@@ -70,12 +70,12 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Savollar",
-    contactText: "Savolingiz bo‘lsa yoki akkauntni o‘chira olmasangiz, Telegram guruhimizga yozing. Guruhdagi xabarlar hammaga ko‘rinadi, shuning uchun u yerga shaxsiy ma’lumot yozmang.",
+    contactText: "Savolingiz bo‘lsa yoki akkauntni o‘chira olmasangiz, Telegram’da adminga yozing. Steam parolingiz va match kodlaringizni yubormang.",
     contactLink: "Bizga yozish",
   },
   RU: {
     title: "Политика конфиденциальности",
-    updated: "Обновлено 26 декабря 2026 года",
+    updated: "Обновлено 27 декабря 2026 года",
     intro: "Что Nishon хранит о вас, кому передаёт и как это удалить.",
     home: "Главная",
     sections: [
@@ -88,7 +88,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Матчи: запись игры (демо) и полученные из неё раунды, убийства и моменты. В демо есть имена и SteamID других игроков матча.",
           "Клипы, которые вы создали или которые записались автоматически.",
           "Приглашения: кто пригласил вас и кого пригласили вы. Когда первый матч друга разобран, мы сообщаем вам его имя в Steam.",
-          "Раздел «Друзья»: вам показывается сравнение с теми, кто играл с вами в одной команде: общие показатели, число матчей и уровень по всем их матчам, разобранным в Nishon. Так же и они видят вас.",
+          "Раздел «Друзья»: ваш открытый список друзей и открытая статистика CS2 друзей берутся из Steam и в базу не записываются. Если вы играли с другом в одной команде, сравниваются общие показатели, число матчей и уровень по его матчам, разобранным в Nishon. Если список в Steam скрыт, показываем тех, кто играл с вами в одной команде. Так же и они видят вас.",
           "Данные входа: название браузера и хеш IP-адреса. Сам IP-адрес в базу не записывается, но может быть виден в журналах сервера.",
         ],
       },
@@ -130,12 +130,12 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Вопросы",
-    contactText: "Если есть вопросы или не получается удалить аккаунт, напишите в нашу группу в Telegram. Сообщения в группе видны всем, поэтому не пишите там личные данные.",
+    contactText: "Если есть вопросы или не получается удалить аккаунт, напишите админу в Telegram. Не отправляйте пароль Steam и коды матчей.",
     contactLink: "Написать нам",
   },
   EN: {
     title: "Privacy policy",
-    updated: "Updated 26 December 2026",
+    updated: "Updated 27 December 2026",
     intro: "What Nishon stores about you, who receives it and how to delete it.",
     home: "Home",
     sections: [
@@ -148,7 +148,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
           "Matches: the game recording (demo) and the rounds, kills and moments taken from it. A demo also holds the names and SteamIDs of the other players in the match.",
           "Clips you created or that were recorded automatically.",
           "Invites: who invited you and whom you invited. When a friend’s first match is analysed, we tell you their Steam name.",
-          "Friends page: you see a comparison with people who played on your team: their totals, number of matches and level over all their matches analysed by Nishon. They see you the same way.",
+          "Friends page: your public friends list and your friends’ public CS2 statistics are read from Steam and not written to the database. For a friend who played on your team, we compare totals, number of matches and level over their matches analysed by Nishon. If your Steam list is hidden, we show people who played on your team. They see you the same way.",
           "Sign-in details: your browser's name and a hash of your IP address. The IP address itself is not written to the database, but it can appear in server logs.",
         ],
       },
@@ -190,7 +190,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
       },
     ],
     contactTitle: "Questions",
-    contactText: "If you have a question or cannot delete your account, write in our Telegram group. Everyone can see messages there, so don’t post personal details.",
+    contactText: "If you have a question or cannot delete your account, message the admin on Telegram. Don’t send your Steam password or match codes.",
     contactLink: "Contact us",
   },
 };

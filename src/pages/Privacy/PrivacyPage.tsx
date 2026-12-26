@@ -1,5 +1,5 @@
 import { useSignedIn } from "../../auth/signedIn";
-import { contactUrl } from "../../features";
+import { adminUrl } from "../../features";
 import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
 import { landingCopy } from "../Landing/landingCopy";
@@ -50,12 +50,10 @@ function PrivacyPage({ language }: { language: Language }) {
             <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>
           </section>
         ))}
-        {contactUrl ? (
-          <section>
-            <h2>{copy.contactTitle}</h2>
-            <p>{copy.contactText} <a href={contactUrl}>{copy.contactLink}</a></p>
-          </section>
-        ) : null}
+        <section>
+          <h2>{copy.contactTitle}</h2>
+          <p>{copy.contactText} <a href={adminUrl}>{copy.contactLink}</a></p>
+        </section>
         <a href={languagePaths[language]}>{copy.home}</a>
       </main>
     </div>

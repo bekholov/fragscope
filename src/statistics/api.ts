@@ -628,9 +628,10 @@ export type Invite = {
 };
 
 export type FriendMetric =
-  "rating" | "adr" | "kd" | "kast" | "headshots" | "openings" | "clutches";
+  | "rating" | "adr" | "kd" | "kast" | "headshots" | "openings" | "clutches"
+  | "killsRound" | "winRate" | "mvps";
 
-/** One of the two, over all their analysed matches. */
+/** One of the two, over all matches of the source. */
 export type FriendPlayer = {
   name: string | null;
   matches: number;
@@ -641,6 +642,9 @@ export type FriendPlayer = {
 export type Friend = {
   steamId: string;
   name: string | null;
+  avatarUrl: string | null;
+  /** Matches Nishon analysed, or the whole history Steam shows to everyone. */
+  source: "matches" | "steam";
   matches: number;
   wins: number;
   comparison: {
@@ -653,6 +657,11 @@ export type Friend = {
       winner: "you" | "friend" | null;
     }>;
   };
+};
+
+export type FriendList = {
+  friends: Friend[];
+  note: "private_list" | "private_stats" | "unavailable" | null;
 };
 
 async function readOwn(path: string): Promise<Response> {
@@ -668,9 +677,7 @@ export const getInvite = async () =>
   await (await readOwn("/api/player/invite")).json() as Invite;
 
 export const getFriends = async () =>
-  await (await readOwn("/api/player/friends")).json() as {
-    friends: Friend[];
-  };
+  await (await readOwn("/api/player/friends")).json() as FriendList;
 
 export const getFriendsPicture = async (steamId: string, language: string) =>
   (await readOwn(

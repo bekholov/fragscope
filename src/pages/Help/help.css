@@ -1,0 +1,64 @@
+.help { max-width: 760px; }
+
+.help-group h2,
+#app .help-group h2 {
+  margin: 0 0 6px;
+}
+
+#app .help-group { margin-top: 26px; }
+
+.help-group details { border-bottom: 1px solid var(--line); }
+
+.help-group summary {
+  padding: 16px 0;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.help-group details p,
+#app .help-group details p {
+  margin: 0;
+  padding: 0 0 18px;
+  color: #aab3c5;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.help-admin,
+#app .help-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+#app .help-admin { margin-top: 28px; }
+
+.help-admin div { flex: 1 1 260px; }
+
+.help-admin p,
+#app .help-admin p {
+  margin: 6px 0 0;
+  color: #aab3c5;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.help-admin a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}

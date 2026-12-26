@@ -301,6 +301,7 @@ export type Translations = {
   soonLabel: string;
   friends: string;
   friendsText: string;
+  help: string;
   homeSubtitle: string;
   setupTitle: string;
   setupSteam: string;

@@ -4,7 +4,7 @@ import type {
   ClipProgress,
   FaceitDemoMomentType,
   FaceitDemoProcessing,
-  Friend,
+  FriendList,
   Invite,
 } from "../statistics/api";
 
@@ -88,7 +88,7 @@ export const miniApi = {
     }),
   achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
-  friends: () => request<{ friends: Friend[] }>("/friends"),
+  friends: () => request<FriendList>("/friends"),
   invite: () => request<Invite>("/invite"),
   sendFriend: (steamId: string) =>
     request<{ status: string }>(`/friends/${encodeURIComponent(steamId)}/send`, { method: "POST" }),

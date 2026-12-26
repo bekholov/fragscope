@@ -2,6 +2,7 @@ import LanguageSelector from "../navigation/LanguageSelector";
 import type { Language } from "../../types/language";
 import type { AuthSessionResponse } from "../../auth/api";
 import type { Translations } from "../../i18n/types";
+import type { NavigationItem } from "../../types/navigation";
 import { CircleUserRound } from "lucide-react";
 
 type TopbarProps = {
@@ -11,6 +12,8 @@ type TopbarProps = {
   apiHealth: "checking" | "online" | "unavailable";
   t: Translations;
   onLanguageChange: (language: Language) => void;
+  help: NavigationItem;
+  onHelpClick: () => void;
   onHomeClick: () => void;
   onProfileClick: () => void;
 };
@@ -22,6 +25,8 @@ function Topbar({
   apiHealth,
   t,
   onLanguageChange,
+  help,
+  onHelpClick,
   onHomeClick,
   onProfileClick,
 }: TopbarProps) {
@@ -54,6 +59,9 @@ function Topbar({
             {t.apiStatusUnavailable}
           </div>
         ) : null}
+        <button type="button" className="topbar-help" onClick={onHelpClick} aria-label={help.label}>
+          <help.icon size={21} strokeWidth={1.8} aria-hidden="true" />
+        </button>
         <LanguageSelector
           language={language}
           onLanguageChange={onLanguageChange}

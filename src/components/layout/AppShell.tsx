@@ -14,6 +14,8 @@ import Topbar from "./Topbar";
 
 type AppShellProps = {
   menu: NavigationItem[];
+  // In the side menu, and at the top on phones, where the menu is full.
+  help: NavigationItem;
   active: NavigationId;
   language: Language;
   session: AuthSessionResponse;
@@ -31,6 +33,7 @@ type AppShellProps = {
 
 function AppShell({
   menu,
+  help,
   active,
   language,
   session,
@@ -48,7 +51,7 @@ function AppShell({
   return (
     <div className="app">
       <Sidebar
-        menu={menu}
+        menu={[...menu, help]}
         active={active}
         sectionLabel={t.navigationSection}
         homeLabel={t.home}
@@ -63,11 +66,13 @@ function AppShell({
       <main className="main">
         <Topbar
           language={language}
-          activeLabel={menu.find((item) => item.id === active)?.label ?? t.home}
+          activeLabel={[...menu, help].find((item) => item.id === active)?.label ?? t.home}
           session={session}
           apiHealth={apiHealth}
           t={t}
           onLanguageChange={onLanguageChange}
+          help={help}
+          onHelpClick={() => onNavigate("help")}
           onHomeClick={() => onNavigate("home")}
           onProfileClick={() => onNavigate("profile")}
         />

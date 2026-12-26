@@ -87,7 +87,10 @@ test("achievements and friends are counted from the user's own matches", async (
     );
     await addMatch(1, "a".repeat(64));
     await addMatch(2, "b".repeat(64));
-    const [early] = await listFriends(userId);
+    // Steam does not show the list, so teammates stand in.
+    const teammates = async (id: string) =>
+      (await listFriends(id, async () => ({ status: "private" }))).friends;
+    const [early] = await teammates(userId);
     assert.deepEqual([early.matches, early.comparison.friend.matches], [2, 2]);
     await addMatch(3, "c".repeat(64));
     await addMatch(4, "c".repeat(64));
@@ -98,7 +101,7 @@ test("achievements and friends are counted from the user's own matches", async (
         ace: 3, clutch: 3, quad: 3, knife: 3, zeus: 3, grenade: 3, fire: 3, noscope: 0, wallbang: 3,
       },
     });
-    const friends = await listFriends(userId);
+    const friends = await teammates(userId);
     assert.equal(friends.length, 1, "opponents are not friends");
     assert.deepEqual(
       [friends[0].steamId, friends[0].name, friends[0].matches, friends[0].wins],
@@ -120,15 +123,22 @@ test("achievements and friends are counted from the user's own matches", async (
     );
     await addMatch(5, "d".repeat(64), mateId, stranger);
     await addMatch(6, "a".repeat(64), mateId);
-    const [grown] = await listFriends(userId);
+    const [grown] = await teammates(userId);
     assert.deepEqual(
       [grown.matches, grown.comparison.you.matches, grown.comparison.friend.matches], [3, 3, 4],
     );
     assert.deepEqual(
-      (await listFriends(mateId)).map(({ steamId, matches }) => [steamId, matches]),
+      (await teammates(mateId)).map(({ steamId, matches }) => [steamId, matches]),
       [[me, 1], [stranger, 1]],
     );
-    assert.deepEqual(await listFriends(randomUUID()), []);
+    assert.deepEqual(await listFriends(randomUUID()), { friends: [], note: null });
+    const person = (steamId: string) => ({ steamId, name: "Steam", avatarUrl: null, stats: null });
+    assert.deepEqual(
+      (await listFriends(mateId, async (steamId) => ({
+        status: "ok", you: person(steamId), friends: [person(stranger)],
+      }))).friends.map(({ steamId, name }) => [steamId, name]),
+      [[stranger, "Steam"]],
+    );
   } finally {
     await pool.query("DELETE FROM matches WHERE provider_match_id = ANY($1)", [codes]);
     await pool.query("DELETE FROM users WHERE id = ANY($1)", [[userId, mateId]]);
