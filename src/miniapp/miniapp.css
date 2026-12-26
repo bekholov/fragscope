@@ -155,6 +155,10 @@ body {
   margin: 10px 0 12px;
 }
 
+.game .match-totals dd {
+  text-align: left;
+}
+
 .game .match-totals div {
   display: block;
   padding: 0;
