@@ -49,10 +49,11 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Production holati (2026-12-26)
 
-- `main` = `feature/highlight-pipeline` = `18a3dbb`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-028 qo'llangan.
+- `main` = `feature/highlight-pipeline` = `617a476`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-029 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
+- Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
 - Sahifalar, `/api/ready` va Steam'ga yo'naltirish tekshirildi. Haqiqiy Steam login, bot va mini app internetda hali tasdiqlanmagan.
 - Klip kompyuteri hozircha foydalanuvchining noutbuki, `clip-computer` yoqilgan paytdagina match topiladi va klip yoziladi. Lokal bazadagi match va kliplar production'da yo'q.
 - `src/features.ts` dagi `siteUrl` va `public/robots.txt` domen ochilguncha ataylab eski Vercel manzilida. Render yangi nusxani qo'ygach, eski nusxa botni yana 2 daqiqacha ushlab turadi.
@@ -65,7 +66,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
 - `nishoncs.uz` hali `.uz` zonasida ko'rinmaydi. Ochilgach: Render'dagi 4 manzil, push, Vercel'da eski manzildan yo'naltirish, bot tugmasi, kanal posti (`namunalar/kanal/`).
 
-## Sovg'a klip (2026-12-26, migration 029, hali production'da emas)
+## Sovg'a klip (2026-12-26, migration 029, production'da)
 
 - Avtomatik klip endi har matchdan emas: to'liq ro'yxatdan o'tgan odamga (Steam, match kodlari, Telegram va klip yuborish yoqilgan) bir marta sovg'a (`welcomeClip.ts`, `db/welcomeClips.ts`). Oylik limitga kirmaydi: o'sha oyga `bonus_highlights` ga 1 qo'shiladi. Pastdagi "avtomatik klip" haqidagi eski yozuvlar o'z kuchini yo'qotgan.
 - Sovg'a match tahlilidan keyin yoki, match avval tahlil qilingan bo'lsa, Telegram ulanganda beriladi. Olgani Steam ID xeshi bilan `welcome_clips` da qoladi (akkaunt o'chirilsa ham, `SESSION_SECRET` ga bog'liq). Avval avtomatik klip olganlarga berilmaydi. Chiqmasa, odamga xabar va "Qayta urinish" boradi.
@@ -77,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-029. 028 gacha production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-029. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
