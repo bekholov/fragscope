@@ -63,9 +63,9 @@ export type LandingCopy = {
 
 export const landingCopy: Record<Language, LandingCopy> = {
   UZ: {
-    metaTitle: "Nishon: CS2 matchingizdan tayyor kliplar",
+    metaTitle: "Nishon: CS2 highlight va kliplar, o‘z matchingizdan",
     metaDescription:
-      "Steam’ni ulang, CS2 o‘ynang. Nishon demodan ace, clutch va multi-kill momentlarini topadi, klip qiladi va Telegram’ga yuboradi. Oyiga 5 ta klip bepul.",
+      "CS2 highlight yozib o‘tirmang. Nishon matchingiz demosidan ace, clutch va multi-kill momentlarini topadi, klip qiladi va Telegram’ga yuboradi. Oyiga 5 ta klip bepul.",
     skip: "Asosiy qismga o‘tish",
     navLabel: "Asosiy menyu",
     languageLabel: "Til",
@@ -136,6 +136,8 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceLater: "Oyiga ko‘proq klip beradigan pullik tariflar keyinroq chiqadi. Narxini oldindan e’lon qilamiz.",
     faqTitle: "Savollar",
     faq: [
+      { question: "CS2 highlight qanday olinadi?", answer: "nishoncs.uz ga Steam orqali kiring va match kodlarini bir marta kiriting. Keyingi matchlaringizni Nishon o‘zi topadi, demodan eng zo‘r momentlarni ajratadi. Yoqqanini tanlaysiz va tayyor CS2 klipni saytda yoki Telegram’da olasiz." },
+      { question: "O‘yin paytida ekranni yozib borish kerakmi?", answer: "Yo‘q. Klip match demosidan yoziladi, kompyuteringizga dastur o‘rnatish ham shart emas." },
       { question: "Steam parolimni kiritishim kerakmi?", answer: "Yo‘q. Siz Steam’ning o‘z sahifasida kirasiz, bizga faqat ochiq SteamID keladi. Match tarixi kodlari faqat matchlarni topish uchun ishlatiladi, ularni istagan payt o‘chirasiz." },
       { question: "Qaysi matchlar hisobga olinadi?", answer: "Competitive va Premier matchlar. Hozirgacha Competitive demolar bilan sinaganmiz, Premier sinovi davom etyapti." },
       { question: "FACEIT matchidan klip olsa bo‘ladimi?", answer: "Bu qism sinovda: demoni FACEIT’dan yuklab olib, saytga fayl qilib qo‘yasiz. Matchlarni avtomatik qo‘shish uchun FACEIT’ning rasmiy ruxsati kerak." },
@@ -147,9 +149,9 @@ export const landingCopy: Record<Language, LandingCopy> = {
     footerNote: "Nishon mustaqil loyiha. Valve, Steam va FACEIT bilan rasmiy aloqasi yo‘q.",
   },
   RU: {
-    metaTitle: "Nishon: готовые клипы из ваших матчей CS2",
+    metaTitle: "Nishon: хайлайты и клипы CS2 из ваших матчей",
     metaDescription:
-      "Подключите Steam и играйте в CS2. Nishon находит в демо эйсы, клатчи и мультикиллы, делает клип и отправляет его в Telegram. 5 клипов в месяц бесплатно.",
+      "Хайлайты CS2 без записи экрана. Nishon находит в демо ваших матчей эйсы, клатчи и мультикиллы, делает клип и отправляет его в Telegram. 5 клипов в месяц бесплатно.",
     skip: "Перейти к содержанию",
     navLabel: "Главное меню",
     languageLabel: "Язык",
@@ -220,6 +222,8 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceLater: "Платные тарифы с большим числом клипов появятся позже. Цены объявим заранее.",
     faqTitle: "Вопросы",
     faq: [
+      { question: "Как получить хайлайты CS2?", answer: "Войдите на nishoncs.uz через Steam и один раз введите коды матчей. Новые матчи Nishon находит сам и выбирает из демо лучшие моменты. Вы отмечаете понравившийся и получаете готовый клип на сайте или в Telegram." },
+      { question: "Нужно ли записывать экран во время игры?", answer: "Нет. Клип записывается из демо матча, устанавливать программы на компьютер тоже не нужно." },
       { question: "Нужно ли вводить пароль Steam?", answer: "Нет. Вы входите на странице самого Steam, к нам приходит только открытый SteamID. Коды истории матчей нужны лишь для поиска матчей, удалить их можно в любой момент." },
       { question: "Какие матчи учитываются?", answer: "Competitive и Premier. Пока мы проверили работу на демо Competitive, проверка Premier продолжается." },
       { question: "Можно ли сделать клип из матча FACEIT?", answer: "Эта часть проверяется: вы скачиваете демо с FACEIT и загружаете файл на сайт. Чтобы добавлять матчи автоматически, нужно официальное разрешение FACEIT." },
@@ -231,9 +235,9 @@ export const landingCopy: Record<Language, LandingCopy> = {
     footerNote: "Nishon: независимый проект, не связанный официально с Valve, Steam и FACEIT.",
   },
   EN: {
-    metaTitle: "Nishon: ready-made clips from your CS2 matches",
+    metaTitle: "Nishon: CS2 highlights and clips from your matches",
     metaDescription:
-      "Connect Steam and play CS2. Nishon finds the aces, clutches and multi-kills in your demo, turns them into clips and sends them to Telegram. 5 free clips a month.",
+      "CS2 highlights without screen recording. Nishon finds the aces, clutches and multi-kills in your match demo, turns them into clips and sends them to Telegram. 5 free clips a month.",
     skip: "Skip to content",
     navLabel: "Main menu",
     languageLabel: "Language",
@@ -304,6 +308,8 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceLater: "Paid plans with more clips come later. We will announce prices in advance.",
     faqTitle: "Questions",
     faq: [
+      { question: "How do I get CS2 highlights?", answer: "Sign in to nishoncs.uz with Steam and enter your match codes once. Nishon finds your new matches itself and picks the best moments from the demo. You choose the one you like and get the finished clip on the site or in Telegram." },
+      { question: "Do I need to record my screen while playing?", answer: "No. The clip is recorded from the match demo, and there is nothing to install on your computer." },
       { question: "Do I have to enter my Steam password?", answer: "No. You sign in on Steam’s own page and we only receive your public SteamID. The match history codes are used only to find matches, and you can delete them at any time." },
       { question: "Which matches count?", answer: "Competitive and Premier. So far we have tested with Competitive demos; Premier testing continues." },
       { question: "Can I clip a FACEIT match?", answer: "This part is being tested: you download the demo from FACEIT and upload the file here. Adding matches automatically needs official permission from FACEIT." },

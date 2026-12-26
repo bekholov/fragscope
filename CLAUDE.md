@@ -136,7 +136,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 20. `.env` o'zgarsa, API va workerlarni qayta ishga tushiring: `tsx watch` `.env` ni kuzatmaydi. `render-worker` ning kirish fayli `videoWorker.ts`, `renderWorker.ts` emas.
 21. Steam orqali topilgan matchda `matches.map` bo'sh qoladi (xarita faqat `faceit_demo_parses.map_name` da bor).
 
-22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`). Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
+22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`). Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Istisno: bosh sahifaning qidiruv sarlavhasi, tavsifi va "Savollar" bo'limi, chunki odamlar "CS2 highlight" deb qidiradi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
 
 ## FACEIT demosini fayl bilan yuklash (2026-12-26)
 
