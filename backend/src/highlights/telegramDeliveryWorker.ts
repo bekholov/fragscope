@@ -381,8 +381,9 @@ async function processTelegramDelivery(
 export function telegramDeliveryOptions() {
   return {
     pollMs: config.VIDEO_WORKER_POLL_MS,
-    // Longer than the upload timeout, or another worker sends the clip twice.
-    leaseSeconds: Math.max(120, config.DEMO_JOB_LEASE_SECONDS),
+    // Longer than fetching the clip from the storage and uploading it together,
+    // or another worker sends it twice. On a slow line that took 140 seconds.
+    leaseSeconds: Math.max(300, config.DEMO_JOB_LEASE_SECONDS),
     retryBaseSeconds: config.DEMO_RETRY_BASE_SECONDS,
   };
 }

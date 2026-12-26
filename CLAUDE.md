@@ -148,7 +148,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - `backend/scripts/clip-computer-autostart.ps1` uni Windows'ga kirilganda yonadigan qiladi (`-Check`, `-Remove`). Bu kompyuterda yoqilmagan. Yo'riqnoma: `KLIP-KOMPYUTER.md`.
 - Akkauntni o'chirish: Profil sahifasida, "NISHON" deb yozib tasdiqlanadi (`accountDeletion.ts`, `DELETE /api/account`). Avval fayllar, keyin baza: ombor javob bermasa, akkaunt qoladi. Boshqa odam bilan umumiy match o'chmaydi. Foydalanuvchi ma'lumoti `user_id` siz yangi jadvalda saqlansa, uni shu faylga ham qo'shing. Bot va mini app'da bu tugma yo'q.
 - Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
-- Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Sinalmagan: haqiqiy klipning Steam ochilishini kutishi, yopiq Steam'ni o'zi ochishi, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
+- Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Haqiqiy klip bilan ham (Inferno, 10,2 soniya): Steam yopiq paytda `capture_steam_not_running` bilan 0 urinishda kutdi, `clip-computer` Steam'ni 8 soniyada ochdi, klip birinchi urinishda 245 soniyada yozildi va Telegramga ketdi (Bot API qabul qildi, 140 soniya, internet sekin edi; shundan keyin yuborish muddati 300 soniyaga uzaytirildi). Sinalmagan: Steam akkauntdan chiqib ketgan holat, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
 
 ## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26, faqat lokal, commit qilinmagan)
 
