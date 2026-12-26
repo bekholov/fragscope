@@ -53,10 +53,11 @@ test("achievements and friends are counted from the user's own matches", async (
       [parse],
     );
     // An ace, then four kills after the mate's opening one.
+    const weapons = ["knife_karambit", "taser", "hegrenade", "inferno"];
     const kills = [
       ...Array.from({ length: 5 }, () => ({ round: 1, killer: me, weapon: "ak47" })),
       { round: 2, killer: mate, weapon: "awp" },
-      ...Array.from({ length: 4 }, (_, kill) => ({ round: 2, killer: me, weapon: kill ? "ak47" : "knife_karambit" })),
+      ...Array.from({ length: 4 }, (_, kill) => ({ round: 2, killer: me, weapon: weapons[kill] })),
     ];
     for (const [event, { round, killer, weapon }] of kills.entries()) {
       await pool.query(
@@ -91,8 +92,10 @@ test("achievements and friends are counted from the user's own matches", async (
     await addMatch(4, "c".repeat(64));
 
     assert.deepEqual(await getAchievements(userId), {
-      matches: 3, aces: 3, quads: 3, clutches: 3, bestClutch: 3,
-      knives: 3, noscopes: 0, wallbangs: 3,
+      matches: 3, name: "Me", bestClutch: 3,
+      counts: {
+        ace: 3, clutch: 3, quad: 3, knife: 3, zeus: 3, grenade: 3, fire: 3, noscope: 0, wallbang: 3,
+      },
     });
     const friends = await listFriends(userId);
     assert.equal(friends.length, 1, "opponents are not friends");

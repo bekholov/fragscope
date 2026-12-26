@@ -2,7 +2,7 @@ import { clipLimitText } from "../clipLimit";
 import type { AppLanguage } from "./api";
 
 const uz = {
-  matches: "Matchlar", clips: "Kliplar", settings: "Sozlamalar", sections: "Bo‘limlar",
+  matches: "Matchlar", clips: "Kliplar", achievements: "Yutuqlar", settings: "Sozlamalar", sections: "Bo‘limlar",
   usage: (used: number, limit: number | null) =>
     limit === null ? `Shu oyda ${used} ta klip` : `Shu oyda ${used} / ${clipLimitText(limit)} klip`,
   unknownMap: "Noma’lum xarita", newMatch: "Yangi match",
@@ -79,7 +79,7 @@ const ruPlural = (n: number, one: string, few: string, many: string) => {
 };
 
 const ru: Copy = {
-  matches: "Матчи", clips: "Клипы", settings: "Настройки", sections: "Разделы",
+  matches: "Матчи", clips: "Клипы", achievements: "Награды", settings: "Настройки", sections: "Разделы",
   usage: (used, limit) =>
     limit === null ? `Клипов за месяц: ${used}` : `Клипы за месяц: ${used} из ${clipLimitText(limit)}`,
   unknownMap: "Неизвестная карта", newMatch: "Новый матч",
@@ -151,7 +151,7 @@ const ru: Copy = {
 const enPlural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const en: Copy = {
-  matches: "Matches", clips: "Clips", settings: "Settings", sections: "Sections",
+  matches: "Matches", clips: "Clips", achievements: "Awards", settings: "Settings", sections: "Sections",
   usage: (used, limit) =>
     limit === null ? `${enPlural(used, "clip")} this month` : `${used} of ${clipLimitText(limit)} clips this month`,
   unknownMap: "Unknown map", newMatch: "New match",

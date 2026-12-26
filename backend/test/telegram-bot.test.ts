@@ -1,3 +1,4 @@
+import type { Friend } from "../src/statistics/friends.js";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
@@ -98,6 +99,7 @@ function bot(options: {
   admin?: boolean;
   gift?: boolean;
   createResult?: string | null;
+  friends?: Friend[];
 } = {}) {
   const calls: Array<{ method: string; payload: Payload; upload?: TelegramUpload }> = [];
   const events: unknown[][] = [];
@@ -137,6 +139,14 @@ function bot(options: {
     unshareClip: async () => false,
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
     giveWelcomeClip: async () => options.gift ?? false,
+    achievements: async () => ({
+      matches: options.friends ? 1 : 0, name: "Ali", bestClutch: 2,
+      counts: {
+        ace: 1, clutch: 1, quad: 0, knife: 0, zeus: 0, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
+      },
+    }),
+    friends: async () => options.friends ?? [],
+    invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 2, rewarded: 1 }),
   };
   const deps = {
     store,
@@ -573,4 +583,48 @@ test("buttons under a match report leave the report in place", async () => {
   await chat.press("new:clips", "photo");
   assert.equal(chat.last("editMessageCaption"), undefined);
   assert.ok(chat.last("sendMessage"));
+});
+
+test("achievements, friends and the invite open from the menu", async () => {
+  const mate = "76561198000000002";
+  const friends: Friend[] = [
+    {
+      steamId: mate, name: "Jasur", matches: 3, wins: 2,
+      comparison: {
+        yourName: "Ali", you: 1, friend: 0,
+        rows: [{ metric: "adr", you: 90, friend: 80, winner: "you" }],
+      },
+    },
+    { steamId: "76561198000000003", name: "<b>x", matches: 1, wins: 0, comparison: null },
+  ];
+  const chat = bot({ friends });
+  await chat.say("/start");
+  for (const name of ["achievements", "friends", "invite"]) {
+    assert.ok(actions(chat.last("sendPhoto") ?? chat.last("sendMessage")).includes(name));
+  }
+  await chat.press("achievements");
+  const picture = chat.calls.filter((call) => call.method === "sendPhoto").at(-1);
+  assert.ok(picture?.upload && "data" in picture.upload);
+  assert.deepEqual(actions(picture.payload), ["new:friends", "new:home"]);
+
+  await chat.press("friends");
+  assert.match(String(chat.last("editMessageText")?.text), /&lt;b&gt;x: Yana 2 ta match kerak/);
+  assert.ok(actions(chat.last("editMessageText")).includes(`friend:${mate}`));
+  const before = chat.calls.filter((call) => call.method === "sendPhoto").length;
+  await chat.press("friend:76561198000000003");
+  await chat.press("friend:1");
+  assert.equal(chat.calls.filter((call) => call.method === "sendPhoto").length, before);
+  await chat.press(`friend:${mate}`);
+  assert.equal(chat.calls.filter((call) => call.method === "sendPhoto").length, before + 1);
+
+  await chat.press("invite");
+  assert.match(String(chat.last("editMessageText")?.text), /invite=abcdefgh/);
+  assert.match(String(chat.last("editMessageText")?.text), /Olgan kliplaringiz: 2/);
+});
+
+test("without an analysed match the achievements are only words", async () => {
+  const chat = bot();
+  await chat.press("achievements");
+  assert.equal(chat.last("sendPhoto"), undefined);
+  assert.match(String(chat.last("editMessageText")?.text), /Match tahlil qilingach/);
 });

@@ -38,3 +38,13 @@ it("counts the totals and leaves out what Steam did not send", () => {
   expect(summary.headshotPercent).toBe(30);
   expect(summary).toMatchObject({ winPercent: null, mvps: null, weapons: [], best: null });
 });
+
+it("counts the Zeus and grenades among the weapons, never as the best gun", () => {
+  const { weapons, best } = summarizeSteamStats([
+    ...gun("ak47", 100, 2000, 400), ...gun("taser", 90, 100, 0),
+    { name: "total_kills_hegrenade", value: 40 }, { name: "total_kills_molotov", value: 30 },
+  ]);
+  expect(weapons.map((weapon) => weapon.name)).toEqual(["AK-47", "Zeus x27", "HE Grenade", "Molotov"]);
+  expect(weapons[1].accuracy).toBeNull();
+  expect(best?.name).toBe("AK-47");
+});

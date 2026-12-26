@@ -4,6 +4,7 @@ import SampleVideo from "../../components/clips/SampleVideo";
 import { samplePicture, type SampleLanguage } from "../../components/clips/samplePicture";
 import GradeMark from "../../components/moments/GradeMark";
 import MatchTimeline from "../../components/moments/MatchTimeline";
+import InviteNotice from "../../components/invite/InviteNotice";
 import { telegramBotUrl } from "../../features";
 import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
@@ -62,6 +63,7 @@ function LandingPage({ language }: { language: Language }) {
           <div className="hero-copy">
             <h1>{copy.heroTitle}</h1>
             <p>{copy.heroText}</p>
+            <InviteNotice language={sampleLanguage} />
             <div className="hero-actions">
               <a className="landing-button" href="#dashboard">
                 {copy.heroCta}<ArrowRight size={18} aria-hidden="true" />

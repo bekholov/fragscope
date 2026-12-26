@@ -2,27 +2,11 @@ import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
 import { doppiRim, nishonMark, qalampir } from "../brand/brandArt.js";
 import type { AppLanguage } from "../highlights/momentText.js";
-import type { ComparedMetric, Friend } from "./friends.js";
-
-const words: Record<AppLanguage, Record<ComparedMetric, string> & {
-  player: string; friend: string; together: (count: number) => string;
-}> = {
-  uz: {
-    rating: "Reyting", adr: "ADR", kd: "K/D", kast: "KAST", headshots: "Headshot",
-    openings: "Birinchi kill", clutches: "Yutilgan clutch",
-    player: "O‘yinchi", friend: "Do‘sti", together: (count) => `Birga ${count} match`,
-  },
-  ru: {
-    rating: "Рейтинг", adr: "ADR", kd: "K/D", kast: "KAST", headshots: "Хедшоты",
-    openings: "Первое убийство", clutches: "Выиграно клатчей",
-    player: "Игрок", friend: "Друг", together: (count) => `Матчей вместе: ${count}`,
-  },
-  en: {
-    rating: "Rating", adr: "ADR", kd: "K/D", kast: "KAST", headshots: "Headshots",
-    openings: "First kill", clutches: "Clutches won",
-    player: "Player", friend: "Friend", together: (count) => `Matches together: ${count}`,
-  },
-};
+import { badgeArt } from "../brand/badgeArt.js";
+import { achievementCards } from "./achievementCards.js";
+import type { Achievements } from "./achievements.js";
+import type { Friend } from "./friends.js";
+import { friendsText, metricLabels, metricText } from "./friendsText.js";
 
 const font = (name: string) =>
   fileURLToPath(new URL(`../../assets/fonts/${name}`, import.meta.url));
@@ -39,6 +23,12 @@ const height = 1350;
 const escapeXml = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
+const body = (x: number, y: number, size: number, fill: string, text: string, more = "") =>
+  `<text x="${x}" y="${y}" font-family="Onest" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
+const display = (x: number, y: number, size: number, fill: string, text: string, more = "") =>
+  `<text x="${x}" y="${y}" font-family="Sofia Sans Extra Condensed" font-weight="800" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
+const middle = 'text-anchor="middle"';
+
 /** Our fonts know Latin and Cyrillic; other signs would come out as boxes. */
 export function printableName(name: string | null, otherwise: string): string {
   const known = (name ?? "").replace(/[^\u0020-\u007e\u00a0-\u017f\u0400-\u045f]/g, "")
@@ -47,22 +37,10 @@ export function printableName(name: string | null, otherwise: string): string {
   return known.length > 16 ? `${known.slice(0, 15).trimEnd()}…` : known;
 }
 
-export function metricText(metric: ComparedMetric, value: number | null): string {
-  if (value === null) return "—";
-  if (metric === "rating" || metric === "kd") return value.toFixed(2);
-  if (metric === "adr") return value.toFixed(1);
-  return metric === "clutches" ? String(value) : `${value}%`;
-}
-
 export function friendsImageSvg(friend: Friend, language: AppLanguage): string {
   const { comparison } = friend;
   if (!comparison) throw new Error("not_enough_matches");
-  const t = words[language];
-  const body = (x: number, y: number, size: number, fill: string, text: string, more = "") =>
-    `<text x="${x}" y="${y}" font-family="Onest" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
-  const display = (x: number, y: number, size: number, fill: string, text: string, more = "") =>
-    `<text x="${x}" y="${y}" font-family="Sofia Sans Extra Condensed" font-weight="800" font-size="${size}" fill="${fill}" ${more}>${escapeXml(text)}</text>`;
-  const middle = 'text-anchor="middle"';
+  const t = friendsText[language];
   const face = (x: number, name: string, color: string) =>
     `<circle cx="${x}" cy="260" r="100" fill="#181d2a" stroke="${color}" stroke-width="7"/>` +
     display(x, 297, 110, color, name[0].toUpperCase(), middle) +
@@ -83,29 +61,57 @@ export function friendsImageSvg(friend: Friend, language: AppLanguage): string {
       );
     };
     return `<rect x="64" y="${line}" width="${width - 128}" height="2" fill="#262c3b"/>` +
-      value(true) + body(width / 2, base - 6, 32, "#aab3c5", t[metric], middle) + value(false);
+      value(true) + body(width / 2, base - 6, 32, "#aab3c5", t[metricLabels[metric]], middle) + value(false);
   }).join("\n");
   const end = top + comparison.rows.length * step;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <rect width="${width}" height="${height}" fill="${ink}"/>
 ${doppiRim(width, 1.5)}
-${face(220, printableName(comparison.yourName, t.player), yourColor)}
-${face(width - 220, printableName(friend.name, t.friend), friendColor)}
+${face(220, printableName(comparison.yourName, t.friendsPlayer), yourColor)}
+${face(width - 220, printableName(friend.name, t.friendsNoName), friendColor)}
 ${display(width / 2 - 36, 345, 270, yourColor, String(comparison.you), 'text-anchor="end"')}
 <circle cx="${width / 2}" cy="223" r="17" fill="#59627a"/><circle cx="${width / 2}" cy="321" r="17" fill="#59627a"/>
 ${display(width / 2 + 36, 345, 270, friendColor, String(comparison.friend))}
 ${rows}
 <rect x="64" y="${end}" width="${width - 128}" height="2" fill="#262c3b"/>
-${body(64, end + 77, 32, "#aab3c5", t.together(friend.matches))}
+${body(64, end + 77, 32, "#aab3c5", t.friendsTogetherPicture.replace("{n}", String(friend.matches)))}
 ${body(width - 64, end + 77, 34, "#eef1f7", "nishoncs.uz", 'text-anchor="end" font-weight="700"')}
 ${nishonMark(width - 320, end + 65, 62)}
 </svg>`;
 }
 
-export async function renderFriendsImage(friend: Friend, language: AppLanguage): Promise<Buffer> {
-  const image = await renderAsync(friendsImageSvg(friend, language), {
+export function achievementsImageSvg(achievements: Achievements, language: AppLanguage): string {
+  const t = friendsText[language];
+  const cells = achievementCards(achievements, language).map(({ kind, count, times, label }, index) => {
+    const x = 64 + 317 * (index % 3) + 158;
+    const y = 372 + 322 * Math.floor(index / 3);
+    return `<g transform="translate(${x} ${y}) scale(1)">${
+      badgeArt(kind, count > 0, Math.max(1, achievements.bestClutch))
+    }</g>` +
+      display(x, y + 158, 58, count > 0 ? "#ffffff" : "#8a94a8", times, middle) +
+      body(x, y + 192, 24, "#aab3c5", label, middle);
+  }).join("\n");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<rect width="${width}" height="${height}" fill="${ink}"/>
+${doppiRim(width, 1.5)}
+${display(64, 180, 100, "#eef1f7", printableName(achievements.name, t.achievementsTitle))}
+${body(64, 228, 30, "#aab3c5", t.achievementsText.replace("{n}", String(achievements.matches)))}
+${cells}
+${body(width - 64, 1306, 34, "#eef1f7", "nishoncs.uz", 'text-anchor="end" font-weight="700"')}
+${nishonMark(width - 320, 1294, 62)}
+</svg>`;
+}
+
+async function draw(svg: string): Promise<Buffer> {
+  const image = await renderAsync(svg, {
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Onest" },
   });
   return image.asPng();
 }
+
+export const renderFriendsImage = (friend: Friend, language: AppLanguage) =>
+  draw(friendsImageSvg(friend, language));
+
+export const renderAchievementsImage = (achievements: Achievements, language: AppLanguage) =>
+  draw(achievementsImageSvg(achievements, language));

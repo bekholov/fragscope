@@ -63,6 +63,8 @@ import { registerDemoUploadRoutes } from "./highlights/demoUploadRoutes.js";
 import { registerDemoRoutes } from "./highlights/demoRoutes.js";
 import { registerHighlightMomentRoutes } from "./highlights/momentRoutes.js";
 import { registerSubscriptionRoutes } from "./highlights/subscriptionRoutes.js";
+import type { FastifyReply, FastifyRequest } from "fastify";
+import { inviteCookieName, recordInvite } from "./statistics/invites.js";
 import { registerFriendRoutes } from "./statistics/friendRoutes.js";
 import { registerHighlightVideoRoutes } from "./highlights/videoRoutes.js";
 import { registerClipSharingRoutes } from "./highlights/clipSharingRoutes.js";
@@ -164,8 +166,9 @@ app.get("/api/notice", async () => {
 registerMiniAppRoutes(app, {
   botToken: config.TELEGRAM_BOT_TOKEN,
   siteUrl: telegramSiteUrl(config),
-  call: (method, payload) => telegramApiRequest(
-    config.TELEGRAM_BOT_TOKEN ?? "", method, payload, fetch, AbortSignal.timeout(15_000),
+  call: (method, payload, upload) => telegramApiRequest(
+    config.TELEGRAM_BOT_TOKEN ?? "", method, payload, fetch,
+    AbortSignal.timeout(upload ? 60_000 : 15_000), upload,
   ),
 });
 
@@ -413,6 +416,7 @@ app.post("/api/auth/telegram", async (request, reply) => {
         telegramDisplayName,
         telegram.user.photo_url ?? null,
       );
+      await keepInvite(request, reply, userId);
     } catch (error) {
       if (!(error instanceof SignInRefused)) throw error;
       return reply.code(403).send({ error: "Sign-in refused", code: error.message });
@@ -422,6 +426,16 @@ app.post("/api/auth/telegram", async (request, reply) => {
   await createSession(reply, userId, request);
   return reply.send({ authenticated: true, userId });
 });
+
+/** An invite never stands in the way of signing in. */
+async function keepInvite(request: FastifyRequest, reply: FastifyReply, userId: string) {
+  const code = request.cookies[inviteCookieName];
+  if (!code) return;
+  reply.clearCookie(inviteCookieName, { path: "/" });
+  await recordInvite(userId, code).catch((error: unknown) => {
+    request.log.error({ err: error, stage: "invite" }, "Invite was not recorded");
+  });
+}
 
 app.get("/api/auth/steam/start", async (request, reply) => {
   const session = await getSession(request);
@@ -571,6 +585,7 @@ app.get("/api/auth/steam/callback", async (request, reply) => {
         profile?.personaName ?? null,
         profile?.avatarUrl ?? null,
       );
+      await keepInvite(request, reply, userId);
     } catch (error) {
       if (!(error instanceof SignInRefused)) throw error;
       // The site explains it in the person's language.

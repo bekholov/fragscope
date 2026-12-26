@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useState } from "react";
 import { Send } from "lucide-react";
-import { pepper } from "../../components/moments/pepper";
-import type { Translations } from "../../i18n/types";
-import { telegramShareUrl } from "../../shareLink";
 import {
-  getFriends,
-  getFriendsPicture,
-  type Friend,
-  type FriendMetric,
-} from "../../statistics/api";
-import { initial, metricText, splitFriends } from "../../statistics/friends";
+  friendsText,
+  metricLabels,
+  metricText,
+  type FriendsText,
+} from "../../../backend/src/statistics/friendsText";
+import InviteCard from "../../components/invite/InviteCard";
+import { pepper } from "../../components/moments/pepper";
+import type { AppLanguage } from "../../miniapp/api";
+import type { Friend, Invite } from "../../statistics/api";
 import "./friends.css";
 
-const metricLabel = {
-  rating: "friendsRating", adr: "friendsAdr", kd: "friendsKd", kast: "friendsKast",
-  headshots: "friendsHeadshots", openings: "friendsOpenings", clutches: "friendsClutches",
-} as const satisfies Record<FriendMetric, keyof Translations>;
+/** The site and the mini app ask the server in different ways. */
+export type FriendsApi = {
+  friends: () => Promise<{ friends: Friend[]; matchesToCompare: number }>;
+  invite: () => Promise<Invite>;
+  /** Shares the comparison; true when the picture went to the bot's chat. */
+  picture: (friend: Friend, language: AppLanguage) => Promise<boolean>;
+  picturesGoToChat: boolean;
+};
+
+const initial = (name: string | null): string =>
+  ([...(name ?? "")].find((sign) => /[\p{L}\p{N}]/u.test(sign)) ?? "?").toUpperCase();
 
 const Pepper = ({ className }: { className: string }) => (
   <svg className={`friends-pepper ${className}`} viewBox="-18 -34 38 52" aria-hidden="true">
@@ -27,38 +34,20 @@ const Face = ({ name, side }: { name: string | null; side: "you" | "friend" }) =
   <span className={`friends-face is-${side}`} aria-hidden="true">{initial(name)}</span>
 );
 
-/** The phone's own share sheet, or a saved file where there is none. */
-async function sharePicture(friend: Friend, language: Translations["languageCode"]) {
-  const file = new File(
-    [await getFriendsPicture(friend.steamId, language)], "nishon.png", { type: "image/png" },
-  );
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return;
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      // Some browsers forget the click while the picture loads: save it instead.
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
-function Comparison({ t, friend }: { t: Translations; friend: Friend }) {
-  const [picture, setPicture] = useState<"idle" | "working" | "error">("idle");
+function Comparison({ t, friend, language, api }: {
+  t: FriendsText;
+  friend: Friend;
+  language: AppLanguage;
+  api: FriendsApi;
+}) {
+  const [picture, setPicture] = useState<"idle" | "working" | "error" | "sent">("idle");
   const { comparison } = friend;
   if (!comparison) return null;
   const name = friend.name ?? t.friendsNoName;
   const share = async () => {
     setPicture("working");
     try {
-      await sharePicture(friend, t.languageCode);
-      setPicture("idle");
+      setPicture(await api.picture(friend, language) ? "sent" : "idle");
     } catch {
       setPicture("error");
     }
@@ -86,7 +75,7 @@ function Comparison({ t, friend }: { t: Translations; friend: Friend }) {
                 {winner === "you" ? <Pepper className="is-you" /> : null}
                 {metricText(metric, you)}
               </td>
-              <th scope="row">{t[metricLabel[metric]]}</th>
+              <th scope="row">{t[metricLabels[metric]]}</th>
               <td className={winner === "friend" ? "is-best" : ""}>
                 {metricText(metric, theirs)}
                 {winner === "friend" ? <Pepper className="is-friend" /> : null}
@@ -106,32 +95,42 @@ function Comparison({ t, friend }: { t: Translations; friend: Friend }) {
         onClick={() => void share()}
       >
         <Send size={17} aria-hidden="true" />
-        {picture === "working" ? t.friendsPictureWorking : t.friendsPicture}
+        {picture === "working"
+          ? t.friendsPictureWorking
+          : api.picturesGoToChat ? t.friendsToChat : t.friendsPicture}
       </button>
+      {picture === "sent" ? <p className="friends-sent" role="status">{t.friendsInChat}</p> : null}
       {picture === "error" ? <p className="friends-error" role="alert">{t.friendsPictureError}</p> : null}
     </section>
   );
 }
 
-function FriendsPage({ t }: { t: Translations }) {
+function FriendsPage({ language, api, mascot }: {
+  language: AppLanguage;
+  api: FriendsApi;
+  mascot: string;
+}) {
+  const t = friendsText[language];
   const [state, setState] = useState<
     { status: "loading" | "error" } | { status: "ready"; friends: Friend[]; needed: number }
   >({ status: "loading" });
   const [chosen, setChosen] = useState<string | null>(null);
-  const load = useCallback(() => getFriends().then(
+  const load = useCallback(() => api.friends().then(
     ({ friends, matchesToCompare }) =>
       setState({ status: "ready", friends, needed: matchesToCompare }),
     () => setState({ status: "error" }),
-  ), []);
+  ), [api]);
   useEffect(() => { void load(); }, [load]);
 
-  const { compared, waiting } = splitFriends(state.status === "ready" ? state.friends : []);
+  const friends = state.status === "ready" ? state.friends : [];
+  const compared = friends.filter((friend) => friend.comparison !== null);
+  const waiting = friends.filter((friend) => friend.comparison === null);
   const open = compared.find((friend) => friend.steamId === chosen) ?? compared[0];
 
   return (
     <div className="dash friends">
       <header className="dash-head">
-        <h1>{t.friends}</h1>
+        <h1>{t.friendsTitle}</h1>
         <p>{t.friendsText}</p>
       </header>
 
@@ -141,18 +140,17 @@ function FriendsPage({ t }: { t: Translations }) {
         <div className="inline-alert" role="alert">
           {t.friendsError}{" "}
           <button type="button" className="text-button" onClick={() => void load()}>
-            {t.steamStatsRefresh}
+            {t.friendsRetry}
           </button>
         </div>
       ) : state.status === "ready" && state.friends.length === 0 ? (
         <div className="dash-empty">
-          <img src="/nishoncha.svg" alt="" width={144} height={136} />
           {t.friendsEmpty}
         </div>
       ) : null}
 
       {compared.length > 1 ? (
-        <div className="friends-list" role="group" aria-label={t.friends}>
+        <div className="friends-list" role="group" aria-label={t.friendsTitle}>
           {compared.map((friend) => (
             <button
               key={friend.steamId}
@@ -169,7 +167,11 @@ function FriendsPage({ t }: { t: Translations }) {
           ))}
         </div>
       ) : null}
-      {open ? <Comparison key={open.steamId} t={t} friend={open} /> : null}
+      {open ? (
+        <Comparison key={open.steamId} t={t} friend={open} language={language} api={api} />
+      ) : null}
+
+      <InviteCard language={language} load={api.invite} mascot={mascot} />
 
       {waiting.length > 0 && state.status === "ready" ? (
         <section className="dash-section">
@@ -196,17 +198,6 @@ function FriendsPage({ t }: { t: Translations }) {
             ))}
           </ul>
         </section>
-      ) : null}
-
-      {state.status === "ready" ? (
-        <a
-          className="friends-invite"
-          href={telegramShareUrl("/")}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {t.friendsInvite}
-        </a>
       ) : null}
     </div>
   );

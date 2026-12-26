@@ -668,3 +668,47 @@ dd {
   margin: 0 0 20px;
   padding: 12px 14px;
 }
+
+/* The friends page is the site's own; these undo this page's resets for it. */
+
+#app .wide {
+  width: 100%;
+  margin: 16px 0 8px;
+}
+
+#app .achievements {
+  margin-top: 16px;
+}
+
+#app .dash {
+  gap: 26px;
+}
+
+#app .dash-head p {
+  margin-top: 8px;
+}
+
+#app .friends-list button {
+  padding: 7px 14px 7px 8px;
+  background: var(--panel);
+}
+
+#app .friends-list button[aria-pressed="true"] {
+  background: var(--panel-raised);
+}
+
+#app .friends-duel .moment-main {
+  padding: 0 16px;
+  background: #3f5be8;
+}
+
+#app .friends-together {
+  margin-bottom: 16px;
+  padding-top: 14px;
+}
+
+#app .invite-actions button {
+  min-height: 48px;
+  padding: 0 14px;
+  background: #343d59;
+}

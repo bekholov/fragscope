@@ -1,0 +1,94 @@
+.invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px 8px;
+  padding: 20px 18px 44px;
+  border-radius: 16px;
+  background: #20263a url("/rim.svg") 0 100% / 18px repeat-x;
+}
+
+.invite > :not(h2, img) {
+  grid-column: 1 / -1;
+}
+
+.dash .invite h2,
+#app .invite h2 {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.invite h2 strong {
+  color: var(--grade-rare);
+  font: 800 clamp(58px, 17vw, 84px)/0.86 var(--display);
+}
+
+.invite > img {
+  align-self: end;
+  margin-right: -6px;
+}
+
+.invite p {
+  margin: 0;
+  color: #d3d9e6;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.invite-actions a,
+.invite .invite-actions button {
+  display: inline-flex;
+  flex: 1 1 170px;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--grade-rare);
+  color: #17130a;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.invite .invite-actions button {
+  background: #343d59;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.invite .invite-link {
+  color: #aab3c5;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.invite .invite-counts {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.invite small {
+  color: #aab3c5;
+  font-size: 13px;
+}
+
+.landing .hero .invite-notice {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--grade-rare) 14%, var(--panel));
+  color: var(--text);
+  font-size: 16px;
+}

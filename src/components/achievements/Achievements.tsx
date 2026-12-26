@@ -1,35 +1,21 @@
 import { useEffect, useState } from "react";
-import type { Translations } from "../../i18n/types";
-import { getAchievements, type AchievementCounts } from "../../statistics/api";
-import AchievementBadge, { type AchievementKind } from "./AchievementBadge";
-import "./achievements.css";
+import { friendsText } from "../../../backend/src/statistics/friendsText";
+import type { AppLanguage } from "../../miniapp/api";
+import { getAchievements, type Achievements as Data } from "../../statistics/api";
+import AchievementList from "./AchievementList";
 
 /** Hidden until a match is analysed; a request that fails leaves the page as it was. */
-function Achievements({ t }: { t: Translations }) {
-  const [counts, setCounts] = useState<AchievementCounts | null>(null);
+function Achievements({ language }: { language: AppLanguage }) {
+  const [data, setData] = useState<Data | null>(null);
   useEffect(() => {
     let active = true;
     void getAchievements().then((result) => {
-      if (active) setCounts(result);
+      if (active) setData(result);
     }).catch(() => {});
     return () => { active = false; };
   }, []);
-  if (!counts || counts.matches === 0) return null;
-
-  const badges: Array<{ kind: AchievementKind; count: number; label: string }> = [
-    { kind: "ace", count: counts.aces, label: "ACE" },
-    {
-      kind: "clutch",
-      count: counts.clutches,
-      label: counts.bestClutch > 0
-        ? t.achievementClutchBest.replace("{n}", String(counts.bestClutch))
-        : t.achievementClutch,
-    },
-    { kind: "quad", count: counts.quads, label: t.achievementQuad },
-    { kind: "knife", count: counts.knives, label: t.achievementKnife },
-    { kind: "noscope", count: counts.noscopes, label: t.achievementNoscope },
-    { kind: "wallbang", count: counts.wallbangs, label: t.achievementWallbang },
-  ];
+  if (!data || data.matches === 0) return null;
+  const t = friendsText[language];
 
   return (
     <section className="dash-section">
@@ -37,19 +23,9 @@ function Achievements({ t }: { t: Translations }) {
         <h2>{t.achievementsTitle}</h2>
       </div>
       <p className="achievements-lead">
-        {t.achievementsText.replace("{n}", String(counts.matches))}
+        {t.achievementsText.replace("{n}", String(data.matches))}
       </p>
-      <ul className="achievements">
-        {badges.map(({ kind, count, label }) => (
-          <li key={kind} className={count === 0 ? "is-missing" : ""}>
-            <AchievementBadge kind={kind} opponents={Math.max(1, counts.bestClutch)} />
-            <strong>
-              {count === 0 ? t.achievementMissing : t.achievementTimes.replace("{n}", String(count))}
-            </strong>
-            <span>{label}</span>
-          </li>
-        ))}
-      </ul>
+      <AchievementList data={data} language={language} />
     </section>
   );
 }

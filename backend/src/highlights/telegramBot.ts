@@ -25,6 +25,17 @@ import {
   type AppLanguage,
 } from "./momentText.js";
 import { isTelegramLinkCode } from "./telegramLinking.js";
+import { achievementCards } from "../statistics/achievementCards.js";
+import type { Achievements } from "../statistics/achievements.js";
+import { matchesToCompare, type Friend } from "../statistics/friends.js";
+import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
+import {
+  clipsPerFriend,
+  friendsPerMonth,
+  friendsText,
+  inviteShareUrl,
+} from "../statistics/friendsText.js";
+import type { Invite } from "../statistics/invites.js";
 
 type TelegramUser = {
   id?: unknown;
@@ -93,7 +104,6 @@ export const finalFailures = new Set([
   "rendering_disabled",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
-const botUrl = "https://t.me/nishoncs2_bot";
 
 const assetFile = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 const pictures = {
@@ -346,6 +356,11 @@ export async function handleTelegramUpdate(
           { text: t.buttonClips, callback_data: "clips", style: "primary" },
         ],
         [
+          { text: t.buttonAchievements, callback_data: "achievements" },
+          { text: t.buttonFriends, callback_data: "friends" },
+        ],
+        [{ text: t.buttonInvite, callback_data: "invite" }],
+        [
           { text: t.buttonSettings, callback_data: "settings" },
           { text: t.buttonHelp, callback_data: "help" },
         ],
@@ -427,6 +442,13 @@ export async function handleTelegramUpdate(
     }
   };
 
+  // Drawn for this person, so it is always a new message and is never kept.
+  const sendPicture = async (picture: Uint8Array, buttons: Button[][]) => (await send(
+    "sendPhoto",
+    { chat_id: telegramUserId, reply_markup: keyboard(buttons) },
+    { field: "photo", type: "image/png", data: picture, name: "nishon.png" },
+  )).ok;
+
   const showHome = async () => {
     const screen = homeScreen(await store.account(telegramUserId));
     // Under its picture the menu only needs new words.
@@ -485,8 +507,7 @@ export async function handleTelegramUpdate(
           text: t.help,
           buttons: [
             [{ text: t.buttonSample, callback_data: "sample" }, {
-              text: t.buttonInvite,
-              url: `https://t.me/share/url?url=${encodeURIComponent(botUrl)}&text=${encodeURIComponent(t.inviteText)}`,
+              text: t.buttonInvite, callback_data: "invite",
             }],
             [menuButton()],
           ],
@@ -527,6 +548,27 @@ export async function handleTelegramUpdate(
               [{ text: t.buttonMoments, callback_data: "moments" }, menuButton()],
             ],
           });
+        });
+        return true;
+      case "achievements":
+        await needsAccount(async (account) => {
+          const achievements = await store.achievements(account.userId);
+          if (achievements.matches === 0 || !await sendPicture(
+            await renderAchievementsImage(achievements, language), [[
+              { text: t.buttonFriends, callback_data: "new:friends" },
+              { text: t.buttonMenu, callback_data: "new:home" },
+            ]],
+          )) await show(achievementsScreen(achievements, language));
+        });
+        return true;
+      case "friends":
+        await needsAccount(async (account) => {
+          await show(friendsScreen(await store.friends(account.userId), language));
+        });
+        return true;
+      case "invite":
+        await needsAccount(async (account) => {
+          await show(inviteScreen(await store.invite(account.userId), language));
         });
         return true;
       default:
@@ -686,6 +728,18 @@ export async function handleTelegramUpdate(
         notice = await store.deleteClip(account.userId, id) ? t.clipDeleted : t.clipMissing;
         await open("clips");
       });
+    } else if (action === "friend" && value) {
+      await needsAccount(async (account) => {
+        // Only someone they played with; any other id finds nothing.
+        const friend = (await store.friends(account.userId))
+          .find((item) => item.steamId === value);
+        if (!friend?.comparison || !await sendPicture(
+          await renderFriendsImage(friend, language), [[
+            { text: t.buttonFriends, callback_data: "new:friends" },
+            { text: t.buttonMenu, callback_data: "new:home" },
+          ]],
+        )) notice = friendsText[language].friendsError;
+      });
     } else if (action === "sample") {
       if (!await sendSample()) notice = t.sampleMissing;
     } else {
@@ -699,6 +753,75 @@ export async function handleTelegramUpdate(
       ...(notice ? { text: notice, show_alert: alert } : {}),
     });
   }
+}
+
+const backToMenu = (language: AppLanguage): Button[] =>
+  [{ text: botCopy[language].buttonMenu, callback_data: "home" }];
+
+/** The achievements in words, when there is no picture. */
+function achievementsScreen(achievements: Achievements, language: AppLanguage): Screen {
+  const t = friendsText[language];
+  return {
+    text: [
+      `<b>${t.achievementsTitle}</b>`,
+      ...(achievements.matches === 0
+        ? [t.achievementsEmpty]
+        : achievementCards(achievements, language).map(({ label, times }) => `${label}: ${times}`)),
+    ].join("\n"),
+    buttons: [backToMenu(language)],
+  };
+}
+
+function friendsScreen(friends: Friend[], language: AppLanguage): Screen {
+  const t = friendsText[language];
+  const compared = friends.filter((friend) => friend.comparison);
+  const waiting = friends.filter((friend) => !friend.comparison);
+  return {
+    text: [
+      `<b>${t.friendsTitle}</b>`,
+      friends.length === 0 ? t.friendsEmpty : t.friendsText,
+      ...(waiting.length > 0
+        ? [
+            "",
+            `<b>${t.friendsWaiting}</b>`,
+            t.friendsWaitingText.replace("{n}", String(matchesToCompare)),
+            ...waiting.map(({ name, matches }) =>
+              `▫️ ${escapeTelegramHtml((name ?? t.friendsNoName).slice(0, 64))}: ${
+                t.friendsMore.replace("{n}", String(matchesToCompare - matches))
+              }`),
+          ]
+        : []),
+    ].join("\n"),
+    buttons: [
+      ...compared.map(({ steamId, name, comparison }) => [{
+        text: `${(name ?? t.friendsNoName).slice(0, 40)}, ${comparison!.you} : ${comparison!.friend}`,
+        callback_data: `friend:${steamId}`,
+      }]),
+      [{ text: botCopy[language].buttonInvite, callback_data: "invite", style: "success" }],
+      backToMenu(language),
+    ],
+  };
+}
+
+function inviteScreen({ url, joined, rewarded }: Invite, language: AppLanguage): Screen {
+  const t = friendsText[language];
+  const clips = String(clipsPerFriend);
+  return {
+    text: [
+      `🎁 <b>${t.inviteTitle} ${t.inviteReward.replace("{n}", clips)}</b>`,
+      t.inviteTextLong.replace("{n}", clips),
+      "",
+      t.inviteLimit.replace("{n}", String(friendsPerMonth)),
+      t.inviteCounts.replace("{joined}", String(joined))
+        .replace("{clips}", String(rewarded * clipsPerFriend)),
+      "",
+      `<code>${escapeTelegramHtml(url)}</code>`,
+    ].join("\n"),
+    buttons: [
+      [{ text: t.inviteSend, url: inviteShareUrl(url, language), style: "success" }],
+      backToMenu(language),
+    ],
+  };
 }
 
 export function clipCaption(

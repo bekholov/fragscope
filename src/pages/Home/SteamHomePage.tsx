@@ -183,7 +183,7 @@ function SteamHomePage({
         )}
       </section>
 
-      {steam ? <Achievements t={t} /> : null}
+      {steam ? <Achievements language={t.languageCode} /> : null}
 
       <FaceitSoon t={t} />
 

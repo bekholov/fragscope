@@ -1,3 +1,4 @@
+import type { AchievementKind } from "../../backend/src/brand/badgeArt";
 export type PlayerMatch = {
   provider_match_id: string;
   map: string | null;
@@ -609,16 +610,19 @@ export async function getSubscriptionOverview(): Promise<SubscriptionOverview> {
   return await response.json() as SubscriptionOverview;
 }
 
-export type AchievementCounts = {
+export type Achievements = {
   matches: number;
-  aces: number;
-  quads: number;
-  clutches: number;
   /** Opponents in the hardest clutch won. */
   bestClutch: number;
-  knives: number;
-  noscopes: number;
-  wallbangs: number;
+  counts: Record<AchievementKind, number>;
+};
+
+export type Invite = {
+  url: string;
+  /** Friends who signed up with the link. */
+  joined: number;
+  /** Those who already brought clips. */
+  rewarded: number;
 };
 
 export type FriendMetric =
@@ -650,7 +654,10 @@ async function readOwn(path: string): Promise<Response> {
 }
 
 export const getAchievements = async () =>
-  await (await readOwn("/api/player/achievements")).json() as AchievementCounts;
+  await (await readOwn("/api/player/achievements")).json() as Achievements;
+
+export const getInvite = async () =>
+  await (await readOwn("/api/player/invite")).json() as Invite;
 
 export const getFriends = async () =>
   await (await readOwn("/api/player/friends")).json() as {

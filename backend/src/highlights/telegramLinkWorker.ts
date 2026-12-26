@@ -19,6 +19,7 @@ import {
   telegramSiteUrl,
   type TelegramUpdate,
 } from "./telegramBot.js";
+import { rewardInvites, tellInviters } from "../statistics/invites.js";
 import { updateProgressMessages } from "./telegramProgress.js";
 import { telegramBotStore } from "./telegramBotStore.js";
 
@@ -135,6 +136,7 @@ export async function runTelegramLinkWorker(settings: {
     };
     launchBroadcast(() => adminStore.unfinishedBroadcast());
     const inTurn = oneAtATime();
+    let nextInvitesAt = 0;
     const keepProgressCurrent = async () => {
       const signal = AbortSignal.any([options.signal, finished.signal]);
       while (!signal.aborted) {
@@ -142,6 +144,15 @@ export async function runTelegramLinkWorker(settings: {
           await updateProgressMessages({ call, onError: onSendError, inTurn });
         } catch (error) {
           logWorkerError("telegram_link_worker_progress", error, options.token);
+        }
+        if (Date.now() >= nextInvitesAt) {
+          nextInvitesAt = Date.now() + 60_000;
+          try {
+            await rewardInvites();
+            await tellInviters(call, onSendError);
+          } catch (error) {
+            logWorkerError("telegram_link_worker_invites", error, options.token);
+          }
         }
         await delay(progressPollMs, signal);
       }

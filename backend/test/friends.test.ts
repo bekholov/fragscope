@@ -53,14 +53,18 @@ test("the comparison belongs to the signed-in user", async () => {
   registerFriendRoutes(app, {
     getUserId: async (request) => request.headers.authorization ? "user" : null,
     achievements: async () => ({
-      matches: 1, aces: 1, quads: 0, clutches: 0, bestClutch: 0, knives: 0, noscopes: 0, wallbangs: 0,
+      matches: 1, name: "Ali", bestClutch: 0,
+      counts: {
+        ace: 1, clutch: 0, quad: 0, knife: 0, zeus: 0, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
+      },
     }),
     friends: async () => groupFriends(rows),
+    invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 1, rewarded: 0 }),
   });
   const get = (url: string, signedIn = true) =>
     app.inject({ url, headers: signedIn ? { authorization: "yes" } : {} });
   try {
-    for (const url of ["achievements", "friends", `friends/${mate}/picture`]) {
+    for (const url of ["achievements", "invite", "friends", `friends/${mate}/picture`]) {
       assert.equal((await get(`/api/player/${url}`, false)).statusCode, 401);
     }
     assert.equal((await get("/api/player/friends")).json().friends.length, 2);

@@ -84,6 +84,20 @@ function mini(options: {
       events.push(["unshare", userId, id]);
       return id === clipId;
     },
+    achievements: async (userId: string) => ({
+      matches: userId === "user-1" ? 1 : 0, name: "Ali", bestClutch: 0,
+      counts: {
+        ace: 1, clutch: 0, quad: 0, knife: 0, zeus: 1, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
+      },
+    }),
+    friends: async () => [
+      { steamId: "76561198000000002", name: "Jasur", matches: 1, wins: 0, comparison: null },
+      {
+        steamId: "76561198000000003", name: "Olim", matches: 3, wins: 1,
+        comparison: { yourName: "Ali", you: 0, friend: 0, rows: [] },
+      },
+    ],
+    invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 0, rewarded: 0 }),
     setLanguage: log("language"),
     setNews: log("news"),
     setNotifications: log("delivery"),
@@ -117,7 +131,9 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
     ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
     ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
     ["POST", `/api/app/clips/${clipId}/delete`], ["POST", `/api/app/clips/${clipId}/share`],
-    ["POST", "/api/app/settings"],
+    ["POST", "/api/app/settings"], ["GET", "/api/app/achievements"], ["GET", "/api/app/friends"],
+    ["GET", "/api/app/invite"], ["POST", "/api/app/achievements/send"],
+    ["POST", "/api/app/friends/76561198000000003/send"],
   ] as const;
   for (const [method, url] of routes) {
     for (const authorization of [
@@ -285,4 +301,29 @@ test("the mini app API needs no CSRF cookie but refuses other sites", () => {
   assert.equal(post("/api/app/settings"), null);
   assert.equal(post("/api/app/settings", "https://evil.test"), "Invalid request origin");
   assert.equal(post("/api/application"), "Invalid CSRF token");
+});
+
+test("pictures of achievements and friends go to the person's own chat", async () => {
+  const { app, events } = mini();
+  const post = (url: string) => app.inject({ method: "POST", url: `/api/app${url}`, headers });
+  assert.equal((await app.inject({ url: "/api/app/friends", headers })).json().matchesToCompare, 3);
+  assert.equal((await app.inject({ url: "/api/app/achievements", headers })).json().counts.zeus, 1);
+  assert.match((await app.inject({ url: "/api/app/invite", headers })).json().url, /abcdefgh$/);
+  assert.equal((await post("/achievements/send")).statusCode, 200);
+  assert.equal((await post("/friends/76561198000000003/send")).statusCode, 200);
+  assert.equal((await post("/friends/76561198000000002/send")).statusCode, 404);
+  assert.equal((await post("/friends/1/send")).statusCode, 404);
+  const sent = events.filter(([name]) => name === "telegram");
+  assert.deepEqual(sent.map(([, method, chat]) => [method, chat]), [
+    ["sendPhoto", "42"], ["sendPhoto", "42"],
+  ]);
+  await app.close();
+
+  const broken = mini({ telegramFails: true });
+  const failed = await broken.app.inject({
+    method: "POST", url: "/api/app/achievements/send", headers,
+  });
+  assert.equal(failed.statusCode, 502);
+  assert.match(failed.json().message, /Rasmni tayyorlab/);
+  await broken.app.close();
 });

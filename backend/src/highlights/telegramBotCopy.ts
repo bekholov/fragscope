@@ -23,8 +23,7 @@ const uz = {
   buttonProfile: "Profilni ochish", buttonSite: "Saytni ochish", buttonApp: "📱 Ilovani ochish",
   round: (n: number) => `${n}-raund`,
   buttonNext: "Keyingi ›", buttonPrevious: "‹ Oldingi",
-  buttonMenu: "‹ Menyu", buttonBack: "‹ Orqaga", buttonInvite: "Do‘stga ulashish",
-  inviteText: "CS2 matchlaringizdan tayyor kliplar",
+  buttonMenu: "‹ Menyu", buttonBack: "‹ Orqaga", buttonInvite: "🎁 Do‘st uchun +2 klip", buttonFriends: "👥 Do‘stlar", buttonAchievements: "🏅 Yutuqlar",
   link: {
     linked: "✅ Telegram ulandi. Tayyor kliplar shu yerga keladi.",
     already_linked: "✅ Bu Telegram akkauntingizga allaqachon ulangan.",
@@ -117,6 +116,7 @@ const uz = {
   yourId: "Telegram ID raqamingiz:",
   commands: {
     start: "Bosh menyu", moments: "Momentlarim, klip yaratish", clips: "Tayyor kliplarim",
+    achievements: "Yutuqlarim", friends: "Do‘stlar bilan solishtirish", invite: "Do‘st taklif qilish, sovg‘a",
     settings: "Sozlamalar va til", help: "Qanday ishlaydi",
   },
   privateOnly: "Men faqat shaxsiy chatda ishlayman.",
@@ -147,8 +147,7 @@ const ru: BotCopy = {
   buttonProfile: "Открыть профиль", buttonSite: "Открыть сайт", buttonApp: "📱 Открыть приложение",
   round: (n) => `раунд ${n}`,
   buttonNext: "Дальше ›", buttonPrevious: "‹ Раньше",
-  buttonMenu: "‹ Меню", buttonBack: "‹ Назад", buttonInvite: "Поделиться с другом",
-  inviteText: "Готовые клипы из ваших матчей CS2",
+  buttonMenu: "‹ Меню", buttonBack: "‹ Назад", buttonInvite: "🎁 +2 клипа за друга", buttonFriends: "👥 Друзья", buttonAchievements: "🏅 Достижения",
   link: {
     linked: "✅ Telegram подключён. Готовые клипы будут приходить сюда.",
     already_linked: "✅ Этот Telegram уже подключён к вашему аккаунту.",
@@ -240,6 +239,7 @@ const ru: BotCopy = {
   yourId: "Ваш Telegram ID:",
   commands: {
     start: "Главное меню", moments: "Мои моменты, создать клип", clips: "Готовые клипы",
+    achievements: "Мои достижения", friends: "Сравнение с друзьями", invite: "Пригласить друга, подарок",
     settings: "Настройки и язык", help: "Как это работает",
   },
   privateOnly: "Я работаю только в личном чате.",
@@ -268,8 +268,7 @@ const en: BotCopy = {
   buttonProfile: "Open Profile", buttonSite: "Open the site", buttonApp: "📱 Open the app",
   round: (n) => `round ${n}`,
   buttonNext: "Next ›", buttonPrevious: "‹ Previous",
-  buttonMenu: "‹ Menu", buttonBack: "‹ Back", buttonInvite: "Share with a friend",
-  inviteText: "Finished clips from your CS2 matches",
+  buttonMenu: "‹ Menu", buttonBack: "‹ Back", buttonInvite: "🎁 +2 clips for a friend", buttonFriends: "👥 Friends", buttonAchievements: "🏅 Achievements",
   link: {
     linked: "✅ Telegram connected. Finished clips will arrive here.",
     already_linked: "✅ This Telegram is already connected to your account.",
@@ -361,6 +360,7 @@ const en: BotCopy = {
   yourId: "Your Telegram ID:",
   commands: {
     start: "Main menu", moments: "My moments, create a clip", clips: "My finished clips",
+    achievements: "My achievements", friends: "Compare with friends", invite: "Invite a friend, get a gift",
     settings: "Settings and language", help: "How it works",
   },
   privateOnly: "I only work in a private chat.",

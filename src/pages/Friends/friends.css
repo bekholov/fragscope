@@ -210,10 +210,8 @@
   margin-left: auto;
 }
 
-.friends-invite {
-  display: inline-block;
-  justify-self: start;
-  padding: 6px 0;
-  color: var(--blue-text);
-  font-size: 15px;
+.friends-sent {
+  margin: 12px 0 0;
+  color: var(--ok, #65d69a);
+  font-size: 14px;
 }

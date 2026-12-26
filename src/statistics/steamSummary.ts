@@ -7,7 +7,7 @@ export type SteamWeapon = {
   name: string;
   kills: number;
   shots: number;
-  /** Share of bullets that hit, in percent. Null for shotguns, where one shot hits many times. */
+  /** Share of bullets that hit, in percent. Null for shotguns, where one shot hits many times, and for grenades. */
   accuracy: number | null;
   /** How many kills a hundred bullets bring. */
   killsPer100Shots: number | null;
@@ -21,24 +21,27 @@ export type SteamSummary = {
   bombsPlanted: number | null;
   bombsDefused: number | null;
   knifeKills: number | null;
-  /** Guns with at least one kill, most kills first. */
+  /** Everything with at least one kill, most kills first. */
   weapons: SteamWeapon[];
   /** The gun that brings most kills for its bullets, see bestWeapon. */
   best: SteamWeapon | null;
 };
 
-const guns = [
+const weaponIds = [
   "ak47", "m4a1", "galilar", "famas", "aug", "sg556", "awp", "ssg08", "g3sg1", "scar20",
   "glock", "hkp2000", "p250", "deagle", "elite", "fiveseven", "tec9",
   "mac10", "mp7", "mp9", "ump45", "p90", "bizon",
   "xm1014", "nova", "mag7", "sawedoff", "m249", "negev",
+  "taser", "hegrenade", "molotov",
 ];
 const shotguns = new Set(["xm1014", "nova", "mag7", "sawedoff"]);
+const noBullets = new Set(["taser", "hegrenade", "molotov"]);
 const snipers = new Set(["awp", "ssg08", "g3sg1", "scar20"]);
 // Steam counts both guns of the same slot together.
 const sharedNames: Record<string, string> = {
   m4a1: "M4A4 / M4A1-S",
   hkp2000: "USP-S / P2000",
+  hegrenade: "HE Grenade",
 };
 
 const percent = (part: number | null, whole: number | null) =>
@@ -52,7 +55,7 @@ function bestWeapon(weapons: SteamWeapon[]): SteamWeapon | null {
   const all = weapons.reduce((sum, weapon) => sum + weapon.kills, 0);
   return weapons
     .filter((weapon) =>
-      !snipers.has(weapon.id) && !shotguns.has(weapon.id) &&
+      !snipers.has(weapon.id) && !shotguns.has(weapon.id) && !noBullets.has(weapon.id) &&
       weapon.killsPer100Shots !== null &&
       weapon.kills >= Math.max(30, all * 0.05)
     )
@@ -65,7 +68,7 @@ export function summarizeSteamStats(stats: SteamStat[]): SteamSummary {
     const value = values.get(name);
     return value !== undefined && Number.isFinite(value) && value >= 0 ? value : null;
   };
-  const weapons = guns.flatMap((id): SteamWeapon[] => {
+  const weapons = weaponIds.flatMap((id): SteamWeapon[] => {
     const kills = read(`total_kills_${id}`) ?? 0;
     if (kills === 0) return [];
     const shots = read(`total_shots_${id}`) ?? 0;
@@ -74,7 +77,7 @@ export function summarizeSteamStats(stats: SteamStat[]): SteamSummary {
       name: sharedNames[id] ?? formatWeaponName(id),
       kills,
       shots,
-      accuracy: shotguns.has(id) ? null : percent(read(`total_hits_${id}`), shots),
+      accuracy: shotguns.has(id) || noBullets.has(id) ? null : percent(read(`total_hits_${id}`), shots),
       killsPer100Shots: shots > 0 ? kills / shots * 100 : null,
     }];
   }).sort((left, right) => right.kills - left.kills);

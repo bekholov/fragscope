@@ -1,4 +1,7 @@
 import { pool } from "../db/pool.js";
+import { getAchievements, type Achievements } from "../statistics/achievements.js";
+import { listFriends, type Friend } from "../statistics/friends.js";
+import { getInvite, type Invite } from "../statistics/invites.js";
 import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 import type { AppLanguage } from "./momentText.js";
@@ -80,6 +83,9 @@ export type TelegramBotStore = {
   setNotifications(userId: string, enabled: boolean): Promise<void>;
   /** Starts the one gift clip; false when it is not due. */
   giveWelcomeClip(userId: string): Promise<boolean>;
+  achievements(userId: string): Promise<Achievements>;
+  friends(userId: string): Promise<Friend[]>;
+  invite(userId: string): Promise<Invite>;
 };
 
 const clipColumns = `video.id AS "videoId", moment.moment_type AS "momentType",
@@ -332,4 +338,7 @@ export const telegramBotStore: TelegramBotStore = {
   },
 
   giveWelcomeClip,
+  achievements: getAchievements,
+  friends: listFriends,
+  invite: getInvite,
 };

@@ -6,8 +6,8 @@
 
 .achievements {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -17,7 +17,7 @@
   display: grid;
   align-content: start;
   justify-items: center;
-  padding: 14px 8px 16px;
+  padding: 12px 6px 14px;
   border-radius: 14px;
   background: var(--panel);
   text-align: center;
@@ -34,8 +34,9 @@
 .achievements span {
   margin-top: 4px;
   color: var(--dim);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 
 .achievements .is-missing strong {
@@ -43,25 +44,13 @@
 }
 
 .badge {
-  width: 118px;
-  height: 118px;
+  width: 100%;
+  max-width: 118px;
+  height: auto;
 }
 
-.badge-ace { color: #ff6b62; }
-.badge-clutch { color: var(--grade-rare); }
-.badge-quad { color: #ee6bff; }
-.badge-knife { color: #2fcdb2; }
-.badge-noscope { color: #a676ff; }
-.badge-wallbang { color: #6f88ff; }
-
-.is-missing .badge {
-  filter: grayscale(1);
-  opacity: 0.32;
+@media (min-width: 1180px) {
+  .achievements {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
 }
-
-.badge-ground { fill: #141927; }
-.badge-thread { fill: var(--thread); stroke: none; }
-.badge-stitch { fill: none; stroke: #141927; stroke-width: 2; stroke-dasharray: 3 6; }
-.badge-rim { fill: none; stroke: var(--thread); stroke-width: 2.5; }
-.badge-rim g { stroke-width: 3.6; }
-.badge-cut { fill: none; stroke: #141927; stroke-width: 3.5; }

@@ -1,5 +1,12 @@
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
-import type { ClipProgress, FaceitDemoMomentType, FaceitDemoProcessing } from "../statistics/api";
+import type {
+  Achievements,
+  ClipProgress,
+  FaceitDemoMomentType,
+  FaceitDemoProcessing,
+  Friend,
+  Invite,
+} from "../statistics/api";
 
 export type AppLanguage = "uz" | "ru" | "en";
 
@@ -79,6 +86,12 @@ export const miniApi = {
     request<{ sharePath: string | null }>(`/clips/${clipId}/share`, {
       method: "POST", body: { open },
     }),
+  achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
+  sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
+  friends: () => request<{ friends: Friend[]; matchesToCompare: number }>("/friends"),
+  invite: () => request<Invite>("/invite"),
+  sendFriend: (steamId: string) =>
+    request<{ status: string }>(`/friends/${encodeURIComponent(steamId)}/send`, { method: "POST" }),
   save: (settings: Partial<Settings>) =>
     request<{ status: string }>("/settings", { method: "POST", body: settings }),
 };

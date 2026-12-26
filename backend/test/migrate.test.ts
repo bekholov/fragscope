@@ -35,6 +35,7 @@ const migrationNames = [
   "027_clip_sharing.sql",
   "028_match_rating.sql",
   "029_welcome_clip.sql",
+  "030_invites.sql",
 ];
 
 type Scenario = {

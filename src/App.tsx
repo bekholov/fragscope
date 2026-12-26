@@ -25,6 +25,7 @@ import SteamLoginPanel from "./components/auth/SteamLoginPanel";
 import SteamMatchesPage from "./pages/Matches/SteamMatchesPage";
 import LeaguePage from "./pages/League/LeaguePage";
 import FriendsPage from "./pages/Friends/FriendsPage";
+import { siteFriends } from "./pages/Friends/siteFriends";
 import ProfilePage from "./pages/Profile/ProfilePage";
 import LandingPage from "./pages/Landing/LandingPage";
 import PrivacyPage from "./pages/Privacy/PrivacyPage";
@@ -183,7 +184,7 @@ function DashboardApp() {
           onNavigate={navigate}
         />
       ) : active === "friends" ? (
-        auth.status === "authenticated" ? <FriendsPage t={t} /> : null
+        auth.status === "authenticated" ? <FriendsPage language={t.languageCode} api={siteFriends} mascot="/nishoncha.svg" /> : null
       ) : active === "matches" ? (
         <MatchesPage
           t={t}

@@ -1,12 +1,17 @@
 import { SiteNotice } from "../notice/SiteNotice";
 import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
-import { Check, Clapperboard, Gift, Play, Settings2, Swords } from "lucide-react";
+import {
+  Award, Check, Clapperboard, Gift, Play, Settings2, Swords, UsersRound,
+} from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { friendsText } from "../../backend/src/statistics/friendsText";
+import AchievementList from "../components/achievements/AchievementList";
 import SampleVideo from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
+import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
 import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
 import { formatWeaponName } from "../statistics/weaponName";
@@ -27,7 +32,7 @@ import {
 } from "./api";
 import { copy, dayText, guessLanguage, languageNames, type Copy } from "./copy";
 
-type Tab = "matches" | "clips" | "settings";
+type Tab = "matches" | "clips" | "achievements" | "friends" | "settings";
 
 const shownMoments = 3;
 
@@ -562,6 +567,60 @@ function SettingsPage({ me, account, t, onSave }: {
   );
 }
 
+const chatFriends: FriendsApi = {
+  friends: miniApi.friends,
+  invite: miniApi.invite,
+  picture: async (friend) => {
+    await miniApi.sendFriend(friend.steamId);
+    feel("success");
+    return true;
+  },
+  picturesGoToChat: true,
+};
+
+function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
+  const words = friendsText[language];
+  const { data, error, loading, reload } = useLoad(miniApi.achievements);
+  const [picture, setPicture] = useState<"idle" | "working" | "sent" | "error">("idle");
+  const send = async () => {
+    setPicture("working");
+    try {
+      await miniApi.sendAchievements();
+      setPicture("sent");
+      feel("success");
+    } catch {
+      setPicture("error");
+      feel("error");
+    }
+  };
+  return (
+    <main aria-busy={loading}>
+      <h1>{words.achievementsTitle}</h1>
+      {error && <Failure code={error} t={t} onRetry={reload} />}
+      {data && (data.matches === 0 ? (
+        <HostCard title={words.achievementMissing} text={words.achievementsEmpty} />
+      ) : (
+        <>
+          <p className="usage">{words.achievementsText.replace("{n}", String(data.matches))}</p>
+          <AchievementList data={data} language={language} />
+          <button
+            type="button"
+            className="main wide"
+            disabled={picture === "working"}
+            onClick={() => void send()}
+          >
+            {picture === "working" ? words.friendsPictureWorking : words.friendsToChat}
+          </button>
+          {picture === "sent" && <p className="done" role="status">{words.friendsInChat}</p>}
+          {picture === "error" && (
+            <p className="problem" role="alert">{words.friendsPictureError}</p>
+          )}
+        </>
+      ))}
+    </main>
+  );
+}
+
 function Welcome({ t, language, onConnected }: {
   t: Copy;
   language: AppLanguage;
@@ -647,6 +706,8 @@ function Home({ me, account, t, reloadMe }: {
   const tabs = [
     { id: "matches", label: t.matches, icon: Swords },
     { id: "clips", label: t.clips, icon: Clapperboard },
+    { id: "achievements", label: t.achievements, icon: Award },
+    { id: "friends", label: friendsText[me.language].friendsTitle, icon: UsersRound },
     { id: "settings", label: t.settings, icon: Settings2 },
   ] as const;
 
@@ -668,6 +729,12 @@ function Home({ me, account, t, reloadMe }: {
             }}
           />
         </>
+      ) : tab === "achievements" ? (
+        <AchievementsPage t={t} language={me.language} />
+      ) : tab === "friends" ? (
+        <main>
+          <FriendsPage language={me.language} api={chatFriends} mascot="/qoplon.svg" />
+        </main>
       ) : tab === "settings" ? (
         <SettingsPage
           me={me}

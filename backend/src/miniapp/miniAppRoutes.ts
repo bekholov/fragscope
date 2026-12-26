@@ -8,7 +8,7 @@ import {
   momentTitle,
   type AppLanguage,
 } from "../highlights/momentText.js";
-import type { TelegramApiMethod } from "../highlights/telegramApi.js";
+import type { TelegramApiMethod, TelegramUpload } from "../highlights/telegramApi.js";
 import {
   clipCaption,
   clipKeyboard,
@@ -24,6 +24,9 @@ import {
   type TelegramBotStore,
 } from "../highlights/telegramBotStore.js";
 import { listUserHighlightVideos } from "../highlights/videoService.js";
+import { matchesToCompare } from "../statistics/friends.js";
+import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
+import { friendsText } from "../statistics/friendsText.js";
 import { createClipKey } from "./clipKey.js";
 
 const matchLimit = 30;
@@ -54,7 +57,11 @@ export function registerMiniAppRoutes(
   options: {
     botToken: string | undefined;
     siteUrl: string | null;
-    call: (method: TelegramApiMethod, payload: Record<string, unknown>) => Promise<unknown>;
+    call: (
+      method: TelegramApiMethod,
+      payload: Record<string, unknown>,
+      upload?: TelegramUpload,
+    ) => Promise<unknown>;
     store?: TelegramBotStore;
     listMatches?: typeof listUserFaceitDemoMoments;
     listVideos?: typeof listUserHighlightVideos;
@@ -290,6 +297,62 @@ export function registerMiniAppRoutes(
         });
       }
       return { sharePath: open ? path : null };
+    });
+
+    mini.get("/achievements", async (request, reply) => {
+      const linked = await account(request);
+      return linked ? store.achievements(linked.userId) : reply.code(409).send(notLinked);
+    });
+
+    mini.get("/friends", async (request, reply) => {
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      return { matchesToCompare, friends: await store.friends(linked.userId) };
+    });
+
+    mini.get("/invite", async (request, reply) => {
+      const linked = await account(request);
+      return linked ? store.invite(linked.userId) : reply.code(409).send(notLinked);
+    });
+
+    // A web page inside Telegram cannot share a file everywhere, but a picture
+    // in the bot's chat can always be forwarded.
+    const sendPicture = async (request: FastifyRequest, picture: Uint8Array | null) => {
+      const failed = { error: "Picture was not sent", code: "picture_not_sent" };
+      if (!picture) return { status: 404, body: failed };
+      const { language, telegramUserId } = person(request);
+      try {
+        await options.call("sendPhoto", { chat_id: telegramUserId }, {
+          field: "photo", type: "image/png", data: picture, name: "nishon.png",
+        });
+        return { status: 200, body: { status: "sent" } };
+      } catch {
+        request.log.warn({ stage: "mini_app_picture_failed" });
+        return {
+          status: 502, body: { ...failed, message: friendsText[language].friendsPictureError },
+        };
+      }
+    };
+
+    mini.post("/achievements/send", async (request, reply) => {
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      const achievements = await store.achievements(linked.userId);
+      const { status, body } = await sendPicture(request, achievements.matches === 0
+        ? null
+        : await renderAchievementsImage(achievements, person(request).language));
+      return reply.code(status).send(body);
+    });
+
+    mini.post("/friends/:steamId/send", async (request, reply) => {
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      const { steamId } = request.params as { steamId: string };
+      const friend = (await store.friends(linked.userId)).find((item) => item.steamId === steamId);
+      const { status, body } = await sendPicture(request, friend?.comparison
+        ? await renderFriendsImage(friend, person(request).language)
+        : null);
+      return reply.code(status).send(body);
     });
 
     mini.post("/settings", async (request, reply) => {

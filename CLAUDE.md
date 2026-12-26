@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-029. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-030. 030 hali production'da yo'q (push bilan qo'llanadi). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -101,9 +101,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 228 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 21/21 o'tdi |
-| Migration 001-028, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 231 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
+| Migration 001-030, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -210,11 +210,20 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 ## Yutuqlar va do'stlar (2026-12-26)
 
-- "Yutuqlaringiz" asosiy sahifada (`Achievements.tsx`, chizmasi `AchievementBadge.tsx`, hisobi `backend/src/statistics/achievements.ts`): do'ppi nishonlari ACE, clutch, 4 kill, pichoq, noscope va devor orqali killar uchun. Birorta tahlil qilingan match bo'lmasa, bo'lim chiqmaydi. Migration kerak bo'lmadi, eski matchlar ham sanaladi. Noscope va devor `killTags` dan olinadi, u yo'q eski momentlar sanalmaydi.
+- "Yutuqlaringiz" asosiy sahifada (`Achievements.tsx`, ro'yxati `AchievementList.tsx`, chizmasi `backend/src/brand/badgeArt.ts`, hisobi `backend/src/statistics/achievements.ts`): 9 ta do'ppi nishoni: ACE, clutch, 4 kill, pichoq, Zeus, granata, molotov, noscope va devor orqali killar. Birorta tahlil qilingan match bo'lmasa, bo'lim chiqmaydi. Migration kerak bo'lmadi, eski matchlar ham sanaladi. Noscope va devor `killTags` dan olinadi, u yo'q eski momentlar sanalmaydi.
 - "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Do'st deb shu odam bilan bir jamoada o'ynaganlar olinadi, Steam do'stlar ro'yxati emas (`backend/src/statistics/friends.ts`). Solishtirish birga 3 match bo'lganda ochiladi (`matchesToCompare`), faqat ikkalasida KAST va assist bor matchlar sanaladi. Clutch foiz emas, soni: urinishlar bazada yo'q.
 - "Rasm qilib yuborish": `GET /api/player/friends/:steamId/picture` (`friendsImage.ts`), telefonda ulashish oynasi, kompyuterda fayl. Shriftda yo'q belgilar rasmdagi ismdan olib tashlanadi.
-- Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi. Mini app va botda bu ikki bo'lim yo'q.
+- Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi.
 - Brauzerda haqiqiy API, vaqtinchalik baza va o'ylab topilgan matchlar bilan 375 va 1280 pikselda sinaldi. Haqiqiy matchlar bilan ko'rilmagan, telefondagi ulashish oynasi ham sinalmagan.
+
+## Taklif sovg'asi, mini app va botdagi yangi bo'limlar (2026-12-26, migration 030)
+
+- Do'st taklif qilish (`backend/src/statistics/invites.ts`, `InviteCard.tsx`): har odamning o'z havolasi `/?invite=<kod>`. Kod brauzerda `nishon_invite` cookie'sida 30 kun turadi (`src/invite.ts`), yangi akkaunt ochilganda server uni yozib oladi va o'chiradi. Do'st match kodlarini kiritib, birinchi matchi tahlil qilingach, taklif qilganga shu oyga +2 klip (`bonus_highlights`) qo'shiladi va bot xabar beradi. Oyiga 5 ta do'stgacha, qolgani keyingi oyga o'tadi. Soni `friendsText.ts` dagi `clipsPerFriend` va `friendsPerMonth`.
+- Mukofotni serverdagi bot jarayoni har daqiqada tekshiradi (`telegramLinkWorker.ts`). Bitta Steam akkaunt bir marta sanaladi: xeshi `invite_rewards` da akkaunt o'chirilsa ham qoladi (`SESSION_SECRET` ga bog'liq).
+- Mini app'da "Yutuqlar" va "Do'stlar" bo'limlari, botda `/achievements`, `/friends`, `/invite` va tugmalari bor. Rasm Telegram chatga yuboriladi (`achievementsImageSvg`, `friendsImageSvg`). Botning buyruqlar menyusi `npm run telegram-setup` dan keyin yangilanadi.
+- Sayt `backend/src` dagi uchta sof faylni import qiladi: `badgeArt.ts`, `friendsText.ts`, `achievementCards.ts`. Ularga Node yoki baza kodini import qilmang: Vercel saytni `backend/node_modules` siz yig'adi (shu holatda build tekshirildi).
+- Steam statistikasidagi qurollar ro'yxatiga Zeus, HE granata va Molotov qo'shildi, "eng yaxshi natija" ga kirmaydi.
+- Sinaldi: vaqtinchalik baza va o'ylab topilgan ma'lumot bilan brauzerda (mini app 375, sayt 1280 piksel), taklif kodi Telegram orqali kirishda API'da, mukofot DB testida. Sinalmagan: haqiqiy Telegramdagi ko'rinish va rasm yuborish, Steam orqali kirgan taklif, molotov killining haqiqiy demodagi nomi (`inferno` deb olingan).
 
 ## Nishon nomi va milliy dizayn (2026-12-25)
 
