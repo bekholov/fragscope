@@ -17,6 +17,11 @@ const longText = 3000;
 
 export type SupportProblem = "clip" | "match" | "steam";
 
+const helpButton: Button = { text: "🙋 Yordam kerak", callback_data: "sup:help" };
+const doneButton: Button = { text: "Javob shart emas", callback_data: "sup:done" };
+/** A reply that starts like this is for the other administrators only. */
+const internalNote = /^\s*\/\//;
+
 type Send = (
   method: TelegramApiMethod,
   payload: Record<string, unknown>,
@@ -192,8 +197,8 @@ export async function passQuestion(
     reply_markup: {
       inline_keyboard: [[
         ...(asker.username ? [{ text: "Profiliga yozish", url: `https://t.me/${asker.username}` }] : []),
-        { text: "Javob shart emas", callback_data: "sup:done" },
-      ]],
+        doneButton,
+      ], [helpButton]],
     },
   })).result);
   if (card !== null) groupMessageIds.push(card);
@@ -211,11 +216,31 @@ export async function passQuestion(
 type GroupMessage = {
   message_id?: unknown;
   text?: unknown;
+  caption?: unknown;
+  reply_markup?: { inline_keyboard?: Button[][] };
   chat?: { id?: unknown; type?: unknown; username?: unknown };
   from?: { id?: unknown; is_bot?: unknown };
   sender_chat?: { id?: unknown };
   reply_to_message?: { message_id?: unknown; from?: { is_bot?: unknown } };
 };
+
+type Administrator = {
+  user?: { id?: unknown; is_bot?: unknown; first_name?: unknown };
+  is_anonymous?: unknown;
+};
+
+/** Names the other administrators, so that Telegram notifies them. */
+async function callOthers(send: Send, chatId: string, callerId: unknown): Promise<string> {
+  const { result } = await send("getChatAdministrators", { chat_id: chatId });
+  const names = (Array.isArray(result) ? result as Administrator[] : [])
+    // Someone who hides behind the group's name is not named here either.
+    .filter(({ user, is_anonymous }) => typeof user?.id === "number" && user.is_bot !== true &&
+      user.id !== callerId && is_anonymous !== true)
+    .slice(0, 10)
+    .map(({ user }) =>
+      `<a href="tg://user?id=${user?.id}">${escapeTelegramHtml(String(user?.first_name || "Admin"))}</a>`);
+  return names.length > 0 ? names.join(", ") : "Adminlar";
+}
 
 /** Everything that happens in the admin's group. True when it was dealt with. */
 export async function handleSupportGroup(
@@ -239,15 +264,27 @@ export async function handleSupportGroup(
     reply_parameters: { message_id: message.message_id, allow_sending_without_reply: true },
   });
 
+  // Telegram hides who writes under the group's name. Such a message counts as the
+  // owner's only in a group the owner created: anyone can add the bot to their own.
+  const fromOwner = async () => {
+    if (ownerIds.has(String(personId))) return true;
+    if (message.sender_chat?.id !== chat.id) return false;
+    for (const ownerId of ownerIds) {
+      const member = await send("getChatMember", { chat_id: chatId, user_id: Number(ownerId) });
+      if ((member.result as { status?: unknown } | undefined)?.status === "creator") return true;
+    }
+    return false;
+  };
+
   // Only the owner decides where people's questions go.
   if (!query && typeof message.text === "string" && /^\/support(@\w+)?\s*$/i.test(message.text) &&
-    ownerIds.has(String(personId))) {
+    await fromOwner()) {
     if (chat.username) {
       await reply("Bu guruh ochiq, savollarni hamma ko‘radi. Avval guruhni yoping, keyin /support ni qayta yozing.");
       return true;
     }
     await store.setGroup(chatId);
-    await reply("Tayyor. Odamlarning savollari shu guruhga keladi. Javob berish uchun savolga Reply qiling.");
+    await reply("Tayyor. Odamlarning savollari shu guruhga keladi. Javob berish uchun savolga Reply qiling, buni guruhning har bir admini qila oladi.\n\nHal bo‘lmasa, savol ostidagi “Yordam kerak”ni bosing. // bilan boshlangan Reply odamga yuborilmaydi, faqat adminlar ko‘radi.");
     return true;
   }
   if (await store.group() !== chatId) return false;
@@ -272,6 +309,32 @@ export async function handleSupportGroup(
         await send("editMessageReplyMarkup", { chat_id: chatId, message_id: message.message_id });
         notice = "Yopildi.";
       }
+    } else if (query.data === "sup:help" && typeof message.message_id === "number") {
+      const thread = await store.thread(chatId, message.message_id);
+      if (!await mayAnswer()) notice = "Buni faqat guruh adminlari qila oladi.";
+      else if (thread) {
+        // The button moves to the call, so that one question does not call twice.
+        const moved = await send("editMessageReplyMarkup", {
+          chat_id: chatId, message_id: message.message_id,
+          reply_markup: {
+            inline_keyboard: (message.reply_markup?.inline_keyboard ?? [[doneButton]])
+              .map((row) => row.filter((button) => button.callback_data !== "sup:help"))
+              .filter((row) => row.length > 0),
+          },
+        });
+        const call = moved.ok ? idOf((await send("sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          text: `🙋 ${await callOthers(send, chatId, personId)}, bu savolga yordam kerak. Javobni shu xabarga yoki savolning o‘ziga Reply qiling.`,
+          reply_parameters: { message_id: message.message_id, allow_sending_without_reply: true },
+          reply_markup: { inline_keyboard: [[doneButton], [helpButton]] },
+        })).result) : null;
+        // Saved like a new question: it waits for an answer again.
+        if (call !== null) {
+          await store.save({ chatId, groupMessageIds: [call], ...thread });
+          notice = "Boshqa adminlar chaqirildi.";
+        }
+      }
     }
     await send("answerCallbackQuery", { callback_query_id: query.id, text: notice });
     return true;
@@ -284,6 +347,14 @@ export async function handleSupportGroup(
   if (!thread) return true;
   if (!await mayAnswer()) {
     await reply("Faqat guruh adminlari javob bera oladi.");
+    return true;
+  }
+  const words = typeof message.text === "string" ? message.text : message.caption;
+  if (typeof words === "string" && internalNote.test(words)) {
+    await send("setMessageReaction", {
+      chat_id: chatId, message_id: message.message_id,
+      reaction: [{ type: "emoji", emoji: "✍" }],
+    });
     return true;
   }
   const s = supportCopy[thread.language];

@@ -57,6 +57,12 @@ function bot(options: { group?: string | null; member?: string; fail?: string } 
       calls.push({ method, payload: payload as Payload });
       if (method === options.fail) throw new Error("refused");
       if (method === "getChatMember") return { status: options.member ?? "member" };
+      if (method === "getChatAdministrators") return [
+        { status: "creator", user: { id: 7, is_bot: false, first_name: "Ega" } },
+        { status: "administrator", user: { id: 9, is_bot: false, first_name: "Sardor <b>" } },
+        { status: "administrator", is_anonymous: true, user: { id: 10, is_bot: false, first_name: "Yashirin" } },
+        { status: "administrator", user: { id: 11, is_bot: true, first_name: "Bot" } },
+      ];
       return method === "sendMessage" || method === "copyMessage" ? { message_id: nextId++ } : true;
     },
     onSendError: () => {},
@@ -81,9 +87,9 @@ function bot(options: { group?: string | null; member?: string; fail?: string } 
     inGroup: (message: object, personId = 7, chat: object = group) => handleTelegramUpdate({
       message: { message_id: 900, chat, from: { id: personId }, ...message },
     }, deps),
-    pressInGroup: (messageId: number, personId = 7) => handleTelegramUpdate({
+    pressInGroup: (messageId: number, personId = 7, data = "sup:done") => handleTelegramUpdate({
       callback_query: {
-        id: "q", data: "sup:done", from: { id: personId }, message: { message_id: messageId, chat: group },
+        id: "q", data, from: { id: personId }, message: { message_id: messageId, chat: group },
       },
     }, deps),
   };
@@ -171,6 +177,69 @@ test("only the owner names the group, and never a public one", async () => {
   await chat.inGroup({ text: "/support@nishoncs2_bot" });
   await chat.press("ask");
   assert.equal(chat.isAsking(), true);
+});
+
+test("the owner may write under the name of a group they created", async () => {
+  for (const [member, allowed] of [["creator", true], ["administrator", false], ["left", false]] as const) {
+    const chat = bot({ group: null, member });
+    await chat.inGroup({ text: "/support", sender_chat: { id: group.id } }, 1087968824);
+    assert.equal(chat.of("sendMessage").length, allowed ? 1 : 0);
+    await chat.press("ask");
+    assert.equal(chat.isAsking(), allowed);
+  }
+  // Another channel's name says nothing about the group.
+  const other = bot({ group: null, member: "creator" });
+  await other.inGroup({ text: "/support", sender_chat: { id: -1002 } }, 136817688);
+  assert.equal(other.calls.length, 0);
+});
+
+test("an administrator who is stuck calls the others", async () => {
+  const chat = bot();
+  await chat.press("ask");
+  await chat.say({ text: "savol" });
+  await chat.inGroup({ text: "Hozir ko‘ramiz", reply_to_message: { message_id: 500 } });
+  await chat.pressInGroup(500, 7, "sup:help");
+  const call = chat.of("sendMessage").at(-1)?.payload;
+  assert.equal(call?.chat_id, "-1001");
+  assert.equal(call?.reply_parameters.message_id, 500);
+  assert.match(call?.text ?? "", /tg:\/\/user\?id=9">Sardor &lt;b&gt;<\/a>, bu savolga/);
+  assert.doesNotMatch(call?.text ?? "", /Ega|Yashirin|Bot/);
+  assert.doesNotMatch(JSON.stringify(chat.of("editMessageReplyMarkup").at(-1)?.payload), /sup:help/);
+
+  // A reply to the call reaches the same person.
+  const callId = 500 + chat.of("sendMessage").length - 1;
+  await chat.inGroup({ text: "Mana yechimi", reply_to_message: { message_id: callId } }, 7);
+  const answer = chat.of("sendMessage").at(-1)?.payload;
+  assert.equal(answer?.chat_id, "42");
+  assert.equal(answer?.reply_parameters.message_id, 70);
+
+  const member = bot({ member: "member" });
+  await member.press("ask");
+  await member.say({ text: "savol" });
+  const before = member.of("sendMessage").length;
+  await member.pressInGroup(500, 12, "sup:help");
+  assert.equal(member.of("sendMessage").length, before);
+
+  // The button is already gone: somebody else has just called.
+  const twice = bot({ fail: "editMessageReplyMarkup" });
+  await twice.press("ask");
+  await twice.say({ text: "savol" });
+  await twice.pressInGroup(500, 7, "sup:help");
+  assert.equal(twice.of("getChatAdministrators").length, 0);
+});
+
+test("a note for the other administrators stays in the group", async () => {
+  const chat = bot();
+  await chat.press("ask");
+  await chat.say({ text: "savol" });
+  const before = chat.of("sendMessage").length;
+  await chat.inGroup({ text: "// buni sen ko‘rchi", reply_to_message: { message_id: 500 } });
+  await chat.inGroup({ photo: [{}], caption: "//rasm", reply_to_message: { message_id: 500 } });
+  assert.equal(chat.of("sendMessage").length, before);
+  assert.equal(chat.of("copyMessage").length, 0);
+  assert.deepEqual(chat.answered, []);
+  await chat.inGroup({ text: "https://nishoncs.uz", reply_to_message: { message_id: 500 } });
+  assert.equal(chat.of("sendMessage").at(-1)?.payload.chat_id, "42");
 });
 
 test("only the group's administrators answer", async () => {

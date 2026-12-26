@@ -37,6 +37,10 @@ test("questions to the admin are counted, found again and forgotten", async (con
     assert.equal(await supportStore.thread("-1", 12), null);
     await supportStore.setAnswered(person);
     assert.equal(await waiting(), before);
+    // A call for help puts the question back among those that wait.
+    await supportStore.save({ chatId, groupMessageIds: [13], telegramUserId: person, userMessageId: 5 });
+    assert.equal(await waiting(), before + 1);
+    await supportStore.setAnswered(person);
 
     await pool.query(
       "UPDATE support_messages SET created_at = NOW() - INTERVAL '91 days' WHERE telegram_user_id = $1",

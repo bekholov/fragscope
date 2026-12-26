@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-030 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-032 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -61,7 +61,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Internetdagi birinchi klip (2026-12-26)
 
-- Shu noutbuk internetdagi bazaga `backend/.env.online` bilan ulanadi (gitga kirmaydi, foydalanuvchi to'ldirgan). Yoqish, `backend/` dan: `DOTENV_CONFIG_PATH=.env.online DEMO_STORAGE_DIR=D:/nishon/demos npm.cmd run clip-computer`. Demo papkasi lokal bazanikidan alohida bo'lsin: `steam-worker` bazada yo'q demolarni o'chiradi.
+- Shu noutbuk internetdagi bazaga `backend/.env.online` bilan ulanadi (gitga kirmaydi, foydalanuvchi to'ldirgan). 2026-12-27 dan `clip-computer` ish papkasidan emas, saytga chiqqan kod nusxasidan (`D:\nishon\app`, git worktree) yoqiladi, aks holda hali chiqarilmagan kod internetdagi bazada ishlab ketadi. Yoqish, `D:/nishon/app/backend` dan: `DOTENV_CONFIG_PATH=C:/Users/bek/Desktop/FRAGSCOPE/backend/.env.online DEMO_STORAGE_DIR=D:/nishon/demos npm.cmd run clip-computer`. Har chiqarishdan keyin u yerda `git checkout --detach origin/main` qilib, qayta yoqing. Demo papkasi lokal bazanikidan alohida bo'lsin: `steam-worker` bazada yo'q demolarni o'chiradi.
 - To'liq zanjir internetda o'tdi: match topildi, 15 moment chiqdi, klip 183 soniyada yozildi, serverdagi bot uni Telegramga yubordi (birinchi urinish `telegram_network_error`, ikkinchisi o'tdi).
 - Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
 - `nishoncs.uz` ga o'tish tekshirildi: sahifalar, `/api/ready`, Steam'ga yo'naltirishdagi qaytish manzili va cookie, eski manzildan yo'naltirish, bot tugmasi. Yangi manzilda haqiqiy Steam login va mini app Telegram ichida hali tasdiqlanmagan. Domen muddati 2027-yil dekabrda tugaydi. Kanal posti (`namunalar/kanal/`) 2026-12-26 da `@nishoncs2` ga joylandi va qadaldi.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-032. Production'da 001-030 qo'llangan, 031 va 032 hali yo'q. Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-032. Hammasi production'da qo'llangan (031 va 032: 2026-12-27). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 253 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 256 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 23/23 o'tdi |
 | Migration 001-032, bo'sh bazada | o'tdi |
 
@@ -275,10 +275,11 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - "Nishon suhbat" guruhi yopildi (`t.me/nishoncs2_chat` endi ishlamaydi), bot unda admin: faqat xabar o'chirish va qadash huquqi. Murojaatlar shu guruhga boradi (pastdagi "Bot yordami" bo'limi).
 - Haqiqiy akkaunt bilan so'rov sinaldi (18 do'stdan 13 tasida statistika ochiq), sahifalar lokal brauzerda o'ylab topilgan ma'lumot bilan 390 va 1280 pikselda ko'rildi.
 
-## Bot yordami: adminga yozish (2026-12-27, migration 031, production'da hali yo'q)
+## Bot yordami: adminga yozish (2026-12-27, migration 031, production'da)
 
 - Botdagi Yordam: muammoni tanlash (klip, match, Steam) → "Adminga yozish" → savol yopiq guruhga karta bo'lib boradi (`support.ts`, `supportStore.ts`, `supportCopy.ts`). Admin guruhda shu kartaga Reply qilsa, javob odamga bot orqali keladi. Faqat panel egalari va guruh adminlarining javobi yuboriladi.
-- Guruhni ulash: egasi (`TELEGRAM_ADMIN_IDS`) yopiq guruhda `/support` yozadi. Ochiq guruhga ulanmaydi. Guruh ulanmagan bo'lsa, odamlar `@nishoncs_admin` ga yo'naltiriladi.
+- Bir savolga bir necha admin javob bera oladi. "Yordam kerak" tugmasi boshqa adminlarni chaqiradi va savolni yana kutayotganlarga qaytaradi (`sup:help`). `//` bilan boshlangan Reply odamga yuborilmaydi.
+- Guruhni ulash: egasi (`TELEGRAM_ADMIN_IDS`) yopiq guruhda `/support` yozadi. Anonim admin bo'lib yozilsa, faqat guruhni egasi yaratgan bo'lsa qabul qilinadi (`fromOwner`). Ochiq guruhga ulanmaydi. Guruh ulanmagan bo'lsa, odamlar `@nishoncs_admin` ga yo'naltiriladi.
 - Savol matni bazada saqlanmaydi, faqat xabar raqamlari (`support_messages`, 90 kun). Soatiga 20 ta xabar. Panelning Holat sahifasida javob kutayotganlar soni bor.
 - `t.me/<bot>?start=ask` savol yozish oynasini ochadi, saytdagi "Botda yozish" tugmasi shunga olib boradi.
 - Faqat testlarda sinalgan, haqiqiy Telegramda hali emas.
@@ -292,12 +293,12 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`. Yandex Webmaster'ga hali qo'shilmagan.
 - Lokal brauzerda 390 va 1280 pikselda sinaldi. Haqiqiy telefonda tezligi o'lchanmagan.
 
-## Qutqarishlar va qarz daftari (2026-12-27, migration 032, production'da hali yo'q)
+## Qutqarishlar va qarz daftari (2026-12-27, migration 032, production'da)
 
 - Qutqarish: raqib sherigingizga o'q tekkizgan, siz uni 3 soniya ichida o'ldirgansiz va sherigingiz yana kamida 3 soniya yashagan (`backend/src/highlights/saves.ts`). Granata va olov hisobga kirmaydi. Jadval `faceit_demo_saves`; avval tahlil qilingan matchda `saves_known = false`, u sanalmaydi.
 - Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va "Qarz daftari" (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang). Daftarda eng ko'p qutqarish bo'lgan 5 kishi, notanish jamoadoshlar ham bo'lishi mumkin.
 - Rasmi (`savesImageSvg`) do'stlarga yuborilgani uchun egasining tilidan yozilgan ("Mendan 4 ta choy qarz").
-- Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Klip kompyuteri (`clip-computer`) yangi kod bilan qayta yoqilmasa, yangi matchlarda ham sanalmaydi.
+- Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Internetdagi 4 ta eski match bir martalik skript bilan sanaldi (kodda yo'q).
 
 ## Majburiy kanal obunasi (2026-12-26)
 

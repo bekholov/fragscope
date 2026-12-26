@@ -39,6 +39,7 @@ export type TelegramApiMethod =
   | "setChatMenuButton"
   | "getMe"
   | "getChatMember"
+  | "getChatAdministrators"
   | "getStickerSet"
   | "createNewStickerSet"
   | "addStickerToSet"
