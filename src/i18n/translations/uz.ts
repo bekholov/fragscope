@@ -262,6 +262,7 @@ export const uz: Translations = {
   highlightLibraryLoading: "Videolaringiz yuklanmoqda...",
   highlightLibraryError: "Video kutubxonasini yuklab bo‘lmadi.",
   highlightLibraryEmpty: "Hozircha tayyor klip yo‘q.",
+  clipsFilterNothing: "Bu filtrlarga mos klip yo‘q.",
   downloadVideo: "Yuklab olish",
   downloadWide: "Oddiy",
   downloadVertical: "TikTok uchun",
@@ -400,5 +401,9 @@ export const uz: Translations = {
   storageUsed: "Video xotirasi",
   footerTagline: "Siz o‘ynang. Klipni biz topamiz.",
   backToSite: "Nishon haqida",
+  pageLoading: "Yuklanmoqda...",
+  serverUnavailable: "Server javob bermayapti. Internetni tekshirib, qayta urinib ko‘ring.",
+  tryAgain: "Qayta urinish",
+  clipDemoExpired: "Match yozuvi eskirgan, endi klip qilib bo‘lmaydi.",
   steamMatchHistoryWhere: "Kodlarni Steam’dan olish",
 };

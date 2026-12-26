@@ -23,7 +23,6 @@ type SteamHomePageProps = {
   onConnectSteam: () => void;
   authStatus: "connecting" | "authenticated" | "disconnected" | "error";
   authSession: AuthSessionResponse;
-  authError: string | null;
   steamStatisticsStatus: "loading" | "ready" | "empty" | "error" | "disconnected";
   steamStatisticsData: SteamCs2Statistics | null;
   onRefreshSteamStatistics: () => void;
@@ -35,7 +34,6 @@ function SteamHomePage({
   onConnectSteam,
   authStatus,
   authSession,
-  authError,
   steamStatisticsStatus,
   steamStatisticsData,
   onRefreshSteamStatistics,
@@ -98,10 +96,6 @@ function SteamHomePage({
         </h1>
         <p>{t.homeSubtitle}</p>
       </header>
-
-      {authStatus === "error" && authError ? (
-        <div className="inline-alert" role="alert">{t.authError}: {authError}</div>
-      ) : null}
 
       {authStatus === "disconnected" ? (
         <SteamLoginPanel

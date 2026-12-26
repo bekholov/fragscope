@@ -4,6 +4,7 @@ import SampleVideo from "../../components/clips/SampleVideo";
 import { samplePicture, type SampleLanguage } from "../../components/clips/samplePicture";
 import GradeMark from "../../components/moments/GradeMark";
 import MatchTimeline from "../../components/moments/MatchTimeline";
+import { useSignedIn } from "../../auth/signedIn";
 import InviteNotice from "../../components/invite/InviteNotice";
 import { telegramBotUrl } from "../../features";
 import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
@@ -17,6 +18,8 @@ const sampleRounds = 23;
 
 function LandingPage({ language }: { language: Language }) {
   const copy = landingCopy[language];
+  const signedIn = useSignedIn();
+  const start = signedIn ? copy.openSignedIn : copy.heroCta;
   const sampleLanguage = language.toLowerCase() as SampleLanguage;
   const [selected, setSelected] = useState("d");
   const moment =
@@ -55,7 +58,9 @@ function LandingPage({ language }: { language: Language }) {
             </a>
           ))}
         </nav>
-        <a className="landing-button small" href="#dashboard">{copy.open}</a>
+        <a className="landing-button small" href="#dashboard">
+          {signedIn ? copy.openSignedIn : copy.open}
+        </a>
       </header>
 
       <main id="main">
@@ -63,10 +68,10 @@ function LandingPage({ language }: { language: Language }) {
           <div className="hero-copy">
             <h1>{copy.heroTitle}</h1>
             <p>{copy.heroText}</p>
-            <InviteNotice language={sampleLanguage} />
+            {signedIn ? null : <InviteNotice language={sampleLanguage} />}
             <div className="hero-actions">
               <a className="landing-button" href="#dashboard">
-                {copy.heroCta}<ArrowRight size={18} aria-hidden="true" />
+                {start}<ArrowRight size={18} aria-hidden="true" />
               </a>
               <a
                 className="landing-button quiet"
@@ -180,9 +185,9 @@ function LandingPage({ language }: { language: Language }) {
               <Send size={17} aria-hidden="true" />{copy.botOpen}
             </a>
           </div>
-          <div className="chat" aria-hidden="true">
+          <div className="chat">
             <img className="chat-host" src="/qoplon.svg" alt="" width={215} height={188} loading="lazy" />
-            <div className="chat-bubble grade-milspec">
+            <div className="chat-bubble grade-milspec" aria-hidden="true">
               <img
                 src={samplePicture(sampleLanguage)}
                 alt=""
@@ -193,7 +198,7 @@ function LandingPage({ language }: { language: Language }) {
               <strong>{copy.botCaptionTitle}</strong>
               <span>{copy.botCaption}</span>
             </div>
-            <div className="chat-button">{copy.botButton}</div>
+            <a className="chat-button" href="#dashboard/clips">{copy.botButton}</a>
           </div>
         </section>
 
@@ -227,7 +232,7 @@ function LandingPage({ language }: { language: Language }) {
               ))}
             </ul>
             <a className="landing-button" href="#dashboard">
-              {copy.heroCta}<ArrowRight size={18} aria-hidden="true" />
+              {start}<ArrowRight size={18} aria-hidden="true" />
             </a>
           </div>
         </section>
@@ -248,7 +253,7 @@ function LandingPage({ language }: { language: Language }) {
           <img src="/nishoncha.svg" alt="" width={216} height={204} loading="lazy" />
           <h2>{copy.finalTitle}</h2>
           <a className="landing-button" href="#dashboard">
-            {copy.finalCta}<ArrowRight size={18} aria-hidden="true" />
+            {signedIn ? copy.openSignedIn : copy.finalCta}<ArrowRight size={18} aria-hidden="true" />
           </a>
         </section>
       </main>

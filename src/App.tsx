@@ -79,14 +79,30 @@ function DashboardApp() {
     setLanguage(next);
   };
 
+  // Opening the first page from the first page loads it again, so the logo
+  // always answers a click.
+  const [homeRound, setHomeRound] = useState(0);
   const navigate = (next: NavigationId) => {
+    if (next === "home" && active === "home") setHomeRound((round) => round + 1);
     window.location.hash = hashForSection(next);
-    window.scrollTo(0, 0);
+    // A smooth scroll stops halfway when the page changes under it.
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   useEffect(() => {
     document.documentElement.lang = language.toLowerCase();
   }, [language]);
+
+  const sectionTitle = t[active];
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${sectionTitle} | Nishon`;
+    return () => { document.title = before; };
+  }, [sectionTitle]);
+
+  // Until the server answers, nobody is told to sign in again.
+  const signingIn = !auth.session.authenticated && auth.status === "connecting";
+  const signInFailed = !auth.session.authenticated && auth.status === "error";
 
   const faceitId = auth.session.authenticated
     ? auth.session.user.accounts.find(
@@ -147,6 +163,7 @@ function DashboardApp() {
       active={active}
       language={language}
       session={auth.session}
+      authFailed={auth.error !== null}
       isOwner={isOwner}
       problemCount={problemCount}
       apiHealth={apiHealth}
@@ -155,14 +172,23 @@ function DashboardApp() {
       onLanguageChange={changeLanguage}
       onLogout={() => void auth.logout()}
     >
-      {!faceitEnabled && active === "home" ? (
+      {signingIn ? (
+        <p className="dash-empty" role="status">{t.pageLoading}</p>
+      ) : signInFailed ? (
+        <div className="dash-empty" role="alert">
+          <p>{t.serverUnavailable}</p>
+          <button type="button" className="moment-main" onClick={() => window.location.reload()}>
+            {t.tryAgain}
+          </button>
+        </div>
+      ) : !faceitEnabled && active === "home" ? (
         <SteamHomePage
+          key={homeRound}
           t={t}
           onNavigate={navigate}
           onConnectSteam={auth.connectSteam}
           authStatus={auth.status}
           authSession={auth.session}
-          authError={auth.error}
           steamStatisticsStatus={steamStatistics.status}
           steamStatisticsData={steamStatistics.data}
           onRefreshSteamStatistics={steamStatistics.refresh}
@@ -224,7 +250,6 @@ function DashboardApp() {
           authStatus={auth.status}
           session={auth.session}
           problemCount={problemCount}
-          authError={auth.error}
           onConnectSteam={auth.connectSteam}
           onLogout={auth.logout}
           onDeleted={auth.forget}
@@ -264,13 +289,14 @@ function App() {
 
   useEffect(() => {
     // A language address is a choice; "/" alone must not undo an earlier one.
+    // Inside the dashboard the language menu decides, not the address.
     const chosen = languageFromPath(window.location.pathname);
-    if (chosen) saveLanguage(chosen);
+    if (chosen && !dashboardOpen()) saveLanguage(chosen);
 
     const handleHashChange = () => {
       const next = dashboardOpen() ? "dashboard" : "landing";
       setView((current) => {
-        if (current !== next && next === "dashboard") window.scrollTo(0, 0);
+        if (current !== next && next === "dashboard") window.scrollTo({ top: 0, behavior: "instant" });
         return next;
       });
     };

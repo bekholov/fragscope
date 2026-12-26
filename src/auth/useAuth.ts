@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { WebApp } from "../telegramWebApp";
+import { forgetSessionCookie } from "./signedIn";
 import {
   authenticateTelegram,
   getAuthSession,
@@ -40,6 +41,7 @@ export function useAuth() {
 
         const nextSession = await getAuthSession();
         if (cancelled) return;
+        if (!nextSession.authenticated) forgetSessionCookie();
         setSession(nextSession);
         setStatus(nextSession.authenticated ? "authenticated" : "disconnected");
       } catch (bootstrapError) {
@@ -57,6 +59,15 @@ export function useAuth() {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // Back from Steam's page can show this one as it was left, waiting forever.
+  useEffect(() => {
+    const reload = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", reload);
+    return () => window.removeEventListener("pageshow", reload);
   }, []);
 
   const connectSteam = () => {
@@ -77,7 +88,8 @@ export function useAuth() {
           ? logoutError.message
           : "Unable to log out",
       );
-      setStatus("error");
+      // The person is still signed in, so their pages must stay open.
+      setStatus(session.authenticated ? "authenticated" : "error");
     }
   };
 
@@ -103,7 +115,7 @@ export function useAuth() {
           ? refreshError.message
           : "Unable to refresh session",
       );
-      setStatus("error");
+      setStatus(session.authenticated ? "authenticated" : "error");
     }
   };
 

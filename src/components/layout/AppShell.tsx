@@ -7,6 +7,7 @@ import { AdminLink } from "../../admin/AdminLink";
 import MobileNavigation from "./MobileNavigation";
 import SharedComputerNote from "./SharedComputerNote";
 import { SiteNotice } from "../../notice/SiteNotice";
+import { languagePaths } from "../../i18n/language";
 import { signInRefusal } from "../../signInRefusal";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -16,6 +17,8 @@ type AppShellProps = {
   active: NavigationId;
   language: Language;
   session: AuthSessionResponse;
+  // Signing out or reading the account again did not work.
+  authFailed: boolean;
   isOwner: boolean;
   problemCount: number | null;
   apiHealth: "checking" | "online" | "unavailable";
@@ -31,6 +34,7 @@ function AppShell({
   active,
   language,
   session,
+  authFailed,
   isOwner,
   problemCount,
   apiHealth,
@@ -47,7 +51,9 @@ function AppShell({
         menu={menu}
         active={active}
         sectionLabel={t.navigationSection}
-        backLabel={t.backToSite}
+        homeLabel={t.home}
+        aboutLabel={t.backToSite}
+        aboutPath={languagePaths[language]}
         adminLink={isOwner ? (
           <AdminLink t={t} count={problemCount} className="nav-item" size={18} />
         ) : null}
@@ -62,6 +68,7 @@ function AppShell({
           apiHealth={apiHealth}
           t={t}
           onLanguageChange={onLanguageChange}
+          onHomeClick={() => onNavigate("home")}
           onProfileClick={() => onNavigate("profile")}
         />
         <MobileNavigation
@@ -79,6 +86,9 @@ function AppShell({
             <div className="inline-alert" role="alert">
               {refusal === "blocked" ? t.signInBlocked : t.signInClosed}
             </div>
+          ) : null}
+          {session.authenticated && authFailed ? (
+            <div className="inline-alert" role="alert">{t.serverUnavailable}</div>
           ) : null}
           {session.authenticated ? (
             <SharedComputerNote

@@ -349,6 +349,13 @@ summary.connection-head:focus-visible {
   color: var(--dim);
 }
 
+/* Wide screens have this link in the side menu. */
+@media (min-width: 881px) {
+  .profile-links .profile-about {
+    display: none;
+  }
+}
+
 .profile-links .delete-account,
 .profile-links .delete-account-open {
   margin-top: 0;

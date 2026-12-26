@@ -1,6 +1,8 @@
+import { useSignedIn } from "../../auth/signedIn";
 import { contactUrl } from "../../features";
 import { languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
+import { landingCopy } from "../Landing/landingCopy";
 import { privacyCopy } from "./privacyCopy";
 import "../Landing/Landing.css";
 import "./Privacy.css";
@@ -9,6 +11,7 @@ const languages: Language[] = ["UZ", "RU", "EN"];
 
 function PrivacyPage({ language }: { language: Language }) {
   const copy = privacyCopy[language];
+  const signedIn = useSignedIn();
   return (
     <div className="landing">
       <header className="landing-top">
@@ -31,6 +34,11 @@ function PrivacyPage({ language }: { language: Language }) {
             </a>
           ))}
         </nav>
+        {signedIn ? (
+          <a className="landing-button small" href={`${languagePaths[language]}#dashboard`}>
+            {landingCopy[language].openSignedIn}
+          </a>
+        ) : null}
       </header>
       <main className="privacy">
         <h1>{copy.title}</h1>

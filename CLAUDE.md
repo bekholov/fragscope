@@ -97,7 +97,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-26) | 79/79 o'tdi |
+| Frontend test (2026-12-27) | 80/80 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
@@ -255,6 +255,16 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Prime yo'q akkauntda Steam sahifasida faqat autentifikatsiya kodi chiqdi, `CSGO-` kodi yo'q (foydalanuvchining sinovi: Competitive o'ynalgandan keyin ham yo'q). Sababi Valve hujjatida tasdiqlanmagan. Bitta kod foyda bermaydi: `GetNextMatchSharingCode` ga ma'lum match kodi shart.
 - `NoMatchCode.tsx`: sababi, o'yindan kod olish va demo yuklash yo'li. Profildagi kodlar shaklida (kod saqlanmagan bo'lsa) va mini app'da (Steam ulangan, kod yo'q bo'lsa), botda video izohining ostida. Lokal brauzerda sinaldi.
 - Prime'siz: Premier yopiq, Competitive ochiq (unvonsiz). FACEIT ham 2025-yil yanvaridan yangi ulanganlardan Prime so'raydi (uchinchi tomon manbalari, FACEIT'ning o'z sahifasi ochilmadi), shuning uchun Prime'siz odamga FACEIT'ni asosiy yo'l qilib ko'rsatmang.
+
+## Kirish holati va mayda tuzatishlar (2026-12-27)
+
+- Kirgan odam bosh sahifa va maxfiylik sahifasida "Kirish" o'rnida "Kabinetim" ko'radi (`src/auth/signedIn.ts`): bu `nishon_csrf` cookie'siga qaraydi, faqat ko'rinish uchun, hech narsa ochmaydi. Sessiya bekor bo'lgan bo'lsa, `useAuth` cookie'ni o'chiradi. Oldindan yozilgan HTML hammaga bir xil, shuning uchun holat sahifa ochilgandan keyin o'qiladi.
+- "Nishon haqida" tanlangan tildagi bosh sahifani ochadi, telefonda u profil pastida. Logo doim Asosiyga olib boradi; Asosiyda turganda bosilsa, sahifa tepaga chiqib yangidan yuklanadi. Telefonda logo tepadagi panelda, admin panelidagi logo ham saytga qaytaradi (Telegram ichida emas).
+- Bosh sahifadagi chat namunasida "Barcha kliplarim" Kliplar sahifasini ochadi, kirmagan odamga u yerda Steam orqali kirish chiqadi.
+- Kirish tekshirilayotganda "Yuklanmoqda", server javob bermasa "Qayta urinish" chiqadi. Chiqish xato bo'lsa, odam kirgan holatda qoladi.
+- Demosi eskirgan momentda "Klip yaratish" o'rnida sababi yoziladi (`demo_available`). Xotira hajmi 1000 lik gigabaytda.
+- Sahifa tepasiga o'tishda `behavior: "instant"` yozing: silliq aylantirish sahifa almashganda yarim yo'lda to'xtaydi.
+- Lokal brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Ko'rilmagan: 3 tadan ko'p klipda bo'sh filtr yozuvi, admin panelining ma'lumotli sahifalari, haqiqiy Steam login.
 
 ## Majburiy kanal obunasi (2026-12-26)
 

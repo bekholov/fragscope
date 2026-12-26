@@ -7,7 +7,7 @@ import { FaceitIcon } from "../../components/auth/providerIcons";
 import SteamMatchHistoryCredentials from "../../components/auth/SteamMatchHistoryCredentials";
 import SteamProviderAccount from "../../components/auth/SteamProviderAccount";
 import { faceitEnabled } from "../../features";
-import { privacyPaths } from "../../i18n/language";
+import { languagePaths, privacyPaths } from "../../i18n/language";
 import type { Translations } from "../../i18n/types";
 import type { Language } from "../../types/language";
 import FaceitAccount from "./FaceitAccount";
@@ -24,7 +24,6 @@ type ProfilePageProps = {
   authStatus: "connecting" | "authenticated" | "disconnected" | "error";
   session: AuthSessionResponse;
   problemCount: number | null;
-  authError: string | null;
   onConnectSteam: () => void;
   onLogout: () => void;
   onDeleted: () => void;
@@ -39,7 +38,7 @@ function SignedInProfile({
   onConnectSteam,
   onLogout,
   onRefresh,
-}: Omit<ProfilePageProps, "session" | "title" | "authError" | "onDeleted"> & {
+}: Omit<ProfilePageProps, "session" | "title" | "onDeleted"> & {
   session: SignedInSession;
 }) {
   const [codesSaved, setCodesSaved] = useState<boolean | null>(null);
@@ -149,7 +148,7 @@ function SignedInProfile({
   );
 }
 
-function ProfilePage({ title, authError, onDeleted, ...rest }: ProfilePageProps) {
+function ProfilePage({ title, onDeleted, ...rest }: ProfilePageProps) {
   const { t, authStatus, session, onConnectSteam, onRefresh } = rest;
   return (
     <div className="dash profile">
@@ -157,10 +156,6 @@ function ProfilePage({ title, authError, onDeleted, ...rest }: ProfilePageProps)
         <h1>{title}</h1>
         <p>{t.profileSubtitle}</p>
       </header>
-
-      {authError ? (
-        <p className="profile-account-error" role="alert">{t.authError}: {authError}</p>
-      ) : null}
 
       {session.authenticated ? (
         <SignedInProfile {...rest} session={session} />
@@ -175,6 +170,7 @@ function ProfilePage({ title, authError, onDeleted, ...rest }: ProfilePageProps)
       )}
 
       <div className="profile-links">
+        <a className="profile-about" href={languagePaths[t.languageCode.toUpperCase() as Language]}>{t.backToSite}</a>
         <a href={privacyPaths[t.languageCode.toUpperCase() as Language]}>{t.privacyPolicy}</a>
         <DeleteAccount t={t} authenticated={session.authenticated} onDeleted={onDeleted} />
       </div>

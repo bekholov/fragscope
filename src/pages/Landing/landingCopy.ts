@@ -9,6 +9,8 @@ export type LandingCopy = {
   languageLabel: string;
   nav: { grades: string; steps: string; ai: string; price: string; faq: string };
   open: string;
+  // Instead of signing in, for people who already have.
+  openSignedIn: string;
   heroTitle: string;
   heroText: string;
   heroCta: string;
@@ -71,6 +73,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     languageLabel: "Til",
     nav: { grades: "Darajalar", steps: "Qanday ishlaydi", ai: "AI sharhlovchi", price: "Narx", faq: "Savollar" },
     open: "Kirish",
+    openSignedIn: "Kabinetim",
     heroTitle: "Siz o‘ynang. Klipni biz topamiz.",
     heroText:
       "Nishon CS2 matchingiz demosini raundma-raund o‘qiydi, eng zo‘r momentlaringizni topadi va tayyor klipni Telegram’ga yuboradi.",
@@ -157,6 +160,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     languageLabel: "Язык",
     nav: { grades: "Редкость", steps: "Как это работает", ai: "ИИ-комментатор", price: "Цена", faq: "Вопросы" },
     open: "Войти",
+    openSignedIn: "Мой кабинет",
     heroTitle: "Вы играете. Клипы находим мы.",
     heroText:
       "Nishon читает демо вашего матча CS2 раунд за раундом, находит лучшие моменты и присылает готовый клип в Telegram.",
@@ -243,6 +247,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     languageLabel: "Language",
     nav: { grades: "Grades", steps: "How it works", ai: "AI caster", price: "Price", faq: "Questions" },
     open: "Sign in",
+    openSignedIn: "My dashboard",
     heroTitle: "You play. We find the clips.",
     heroText:
       "Nishon reads your CS2 match demo round by round, finds your best moments and sends the finished clip to Telegram.",

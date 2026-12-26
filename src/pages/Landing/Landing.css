@@ -487,12 +487,18 @@
 }
 
 .chat-button {
+  display: block;
   margin-top: 4px;
   padding: 12px;
   border-radius: 4px 4px 14px 14px;
   background: var(--panel-raised);
   color: var(--blue-text);
   text-align: center;
+  text-decoration: none;
+}
+
+.chat-button:hover {
+  color: #fff;
 }
 
 .status-list {

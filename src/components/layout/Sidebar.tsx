@@ -6,19 +6,21 @@ type SidebarProps = {
   menu: NavigationItem[];
   active: NavigationId;
   sectionLabel: string;
-  backLabel: string;
+  homeLabel: string;
+  aboutLabel: string;
+  aboutPath: string;
   adminLink: ReactNode;
   onNavigate: (id: NavigationId) => void;
 };
 
-function Sidebar({ menu, active, sectionLabel, backLabel, adminLink, onNavigate }: SidebarProps) {
+function Sidebar({ menu, active, sectionLabel, homeLabel, aboutLabel, aboutPath, adminLink, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar">
       <button
         type="button"
         className="brand"
         onClick={() => onNavigate("home")}
-        aria-label="Nishon dashboard"
+        aria-label={`Nishon, ${homeLabel}`}
       >
         <img src="/favicon.svg" alt="" width={32} height={32} />
         <span className="brand-wordmark">NISHON</span>
@@ -40,7 +42,7 @@ function Sidebar({ menu, active, sectionLabel, backLabel, adminLink, onNavigate 
         {adminLink}
       </nav>
 
-      <a className="sidebar-bottom" href="#">{backLabel}</a>
+      <a className="sidebar-bottom" href={aboutPath}>{aboutLabel}</a>
     </aside>
   );
 }

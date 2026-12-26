@@ -260,6 +260,7 @@ export type Translations = {
   highlightLibraryLoading: string;
   highlightLibraryError: string;
   highlightLibraryEmpty: string;
+  clipsFilterNothing: string;
   downloadVideo: string;
   downloadWide: string;
   downloadVertical: string;
@@ -398,5 +399,9 @@ export type Translations = {
   storageUsed: string;
   footerTagline: string;
   backToSite: string;
+  pageLoading: string;
+  serverUnavailable: string;
+  tryAgain: string;
+  clipDemoExpired: string;
   steamMatchHistoryWhere: string;
 };

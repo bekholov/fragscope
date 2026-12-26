@@ -3595,3 +3595,28 @@ a.sidebar-bottom {
     display: none;
   }
 }
+
+.topbar-brand {
+  display: none;
+  padding: 6px;
+  margin: -6px 2px -6px -6px;
+  border: 0;
+  background: transparent;
+  line-height: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .topbar-brand {
+    display: block;
+  }
+
+  /* The bar has no room for this text, and the page says it with a button. */
+  .status-unavailable {
+    display: none;
+  }
+}
+
+.content > .inline-alert {
+  margin-bottom: 20px;
+}

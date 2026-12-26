@@ -11,6 +11,7 @@ type TopbarProps = {
   apiHealth: "checking" | "online" | "unavailable";
   t: Translations;
   onLanguageChange: (language: Language) => void;
+  onHomeClick: () => void;
   onProfileClick: () => void;
 };
 
@@ -21,6 +22,7 @@ function Topbar({
   apiHealth,
   t,
   onLanguageChange,
+  onHomeClick,
   onProfileClick,
 }: TopbarProps) {
   const accounts = session.authenticated ? session.user.accounts : [];
@@ -33,6 +35,15 @@ function Topbar({
   return (
     <header className="topbar">
       <div className="topbar-context">
+        {/* Narrow screens have no side menu, so the logo lives here. */}
+        <button
+          type="button"
+          className="topbar-brand"
+          onClick={onHomeClick}
+          aria-label={`Nishon, ${t.home}`}
+        >
+          <img src="/favicon.svg" alt="" width={28} height={28} />
+        </button>
         <strong>{activeLabel}</strong>
       </div>
 

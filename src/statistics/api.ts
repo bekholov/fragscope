@@ -88,6 +88,8 @@ export type FaceitDemoMoment = {
   clip_progress?: ClipProgress | null;
   render_job_id: string | null;
   render_error_code: string | null;
+  // Without the demo on disk a new clip cannot be recorded.
+  demo_available?: boolean;
 };
 
 export type FaceitDemoProcessing = {

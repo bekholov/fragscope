@@ -34,7 +34,8 @@ import { momentTitleKey } from "../../statistics/momentLabels";
 import { formatMatchScore } from "../Matches/matchUtils";
 
 function formatGigabytes(bytes: number): string {
-  return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+  // Plans are sold in decimal gigabytes: 2 GB is 2,000,000,000 bytes.
+  return `${(bytes / 1000 ** 3).toFixed(2)} GB`;
 }
 
 type ClipsPageProps = {
@@ -169,7 +170,7 @@ function ClipsPage({
         if (!active) return;
         setFaceitMoments(result.moments);
         setFaceitProcessing(result.processing);
-    setAiCaster(result.aiCaster);
+        setAiCaster(result.aiCaster);
         setMomentRequestState({
           accountId: momentAccountId,
           status: result.moments.length > 0 || result.processing.length > 0
@@ -301,6 +302,8 @@ function ClipsPage({
     setCreateError(null);
     try {
       await createHighlightClip(momentId);
+      // The clip already counts towards this month.
+      void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
       if (momentAccountId) await refreshFaceitMoments(momentAccountId);
     } catch (error) {
       setCreateError({
@@ -582,6 +585,10 @@ function ClipsPage({
                     account_blocked: t.signInBlocked,
                   };
                   const renderJobId = moment.render_job_id;
+                  const failed = moment.render_status === "failed" ||
+                    moment.render_status === "blocked";
+                  const expired = moment.demo_available === false &&
+                    (!renderJobId || failed);
                   return (
                 <MomentCard
                   key={moment.moment_id}
@@ -601,8 +608,8 @@ function ClipsPage({
                         `${t.clipCreateError} (${createError.code})`}
                     </p>
                   ) : null}
-                  {renderJobId &&
-                  (moment.render_status === "failed" || moment.render_status === "blocked") ? (
+                  {expired ? <p className="muted">{t.clipDemoExpired}</p> : null}
+                  {renderJobId && failed && !expired ? (
                     <button
                       type="button"
                       className="moment-main"
@@ -614,7 +621,7 @@ function ClipsPage({
                         : t.retryVideo}
                     </button>
                   ) : null}
-                  {!renderJobId ? (
+                  {!renderJobId && !expired ? (
                     <button
                       type="button"
                       className="moment-main"
@@ -801,7 +808,7 @@ function ClipsPage({
                   {videos.length === 0 ? (
                     <img src="/nishoncha.svg" alt="" width={120} height={113} />
                   ) : null}
-                  {t.highlightLibraryEmpty}
+                  {videos.length > 0 ? t.clipsFilterNothing : t.highlightLibraryEmpty}
                 </div>
               );
             })()}

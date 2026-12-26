@@ -262,6 +262,7 @@ export const ru: Translations = {
   highlightLibraryLoading: "Загрузка ваших видео...",
   highlightLibraryError: "Не удалось загрузить библиотеку видео.",
   highlightLibraryEmpty: "Готовых клипов пока нет.",
+  clipsFilterNothing: "По этим фильтрам клипов нет.",
   downloadVideo: "Скачать",
   downloadWide: "Обычный",
   downloadVertical: "Для TikTok",
@@ -400,5 +401,9 @@ export const ru: Translations = {
   storageUsed: "Память для видео",
   footerTagline: "Вы играете. Клипы находим мы.",
   backToSite: "О Nishon",
+  pageLoading: "Загрузка...",
+  serverUnavailable: "Сервер не отвечает. Проверьте интернет и попробуйте ещё раз.",
+  tryAgain: "Попробовать снова",
+  clipDemoExpired: "Запись матча устарела, клип из неё уже не сделать.",
   steamMatchHistoryWhere: "Получить коды в Steam",
 };

@@ -41,12 +41,15 @@ export function AdminApp() {
     };
   }, [telegramBack, userId]);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, userId]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [tab, userId]);
 
   return (
     <>
       <nav aria-label="Bo‘limlar">
-        <p className="admin-brand"><img src="/favicon.svg" alt="" width={30} height={30} />ADMIN</p>
+        {/* In Telegram the panel is a page of its own, with no site to go back to. */}
+        <a className="admin-brand" href={WebApp.initData ? undefined : "/#dashboard"}>
+          <img src="/favicon.svg" alt="" width={30} height={30} />ADMIN
+        </a>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}

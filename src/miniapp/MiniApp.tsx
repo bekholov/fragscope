@@ -698,7 +698,7 @@ function Home({ me, account, t, reloadMe }: {
       WebApp.BackButton.hide();
     };
   }, [telegramBack, clipId]);
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, clipId]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }); }, [tab, clipId]);
 
   // The address of an open clip must not change under a playing video.
   const [opened, setOpened] = useState<Clip | null>(null);
