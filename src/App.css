@@ -3991,3 +3991,74 @@ a.sidebar-bottom {
     left: calc(50% + 5px);
   }
 }
+
+/* Quiet until opened: this is the last thing on the page for a reason. */
+.delete-account-open {
+  display: block;
+  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.delete-account {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--grade-covert);
+  border-radius: 10px;
+}
+
+.delete-account h3,
+.delete-account p {
+  margin: 0;
+}
+
+.delete-account label {
+  display: grid;
+  gap: 6px;
+}
+
+.delete-account input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.delete-account > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.delete-account button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.delete-account button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.delete-account .delete-account-final:not(:disabled) {
+  border-color: var(--grade-covert);
+  background: #b3261e;
+  color: #fff;
+}

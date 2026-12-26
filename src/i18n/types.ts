@@ -71,6 +71,15 @@ export type Translations = {
   disconnected: string;
   authError: string;
   logout: string;
+  deleteAccount: string;
+  deleteAccountTitle: string;
+  deleteAccountWarning: string;
+  deleteAccountType: string;
+  deleteAccountConfirm: string;
+  deleteAccountBusy: string;
+  deleteAccountCancel: string;
+  deleteAccountError: string;
+  deleteAccountDone: string;
   linkSteam: string;
   steamLoginPanelTitle: string;
   steamLoginPanelDescription: string;

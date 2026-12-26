@@ -7,7 +7,7 @@ const overview = {
 } as Overview;
 const system = { clipFiles: "r2" } as System;
 const services = (stopped: ServiceName[] = []): Service[] =>
-  (["bot", "sender", "parser", "finder", "recorder"] as const).map((name) => ({
+  (["bot", "sender", "parser", "finder", "recorder", "steam"] as const).map((name) => ({
     name, startedAt: null, lastSeenAt: null, running: !stopped.includes(name),
   }));
 const problem = (kind: Problem["kind"]) => ({ kind, id: kind }) as Problem;
@@ -16,7 +16,7 @@ describe("chainSteps", () => {
   it("puts every service and every kind of problem on one step", () => {
     const kinds = ["clip", "analysis", "download", "delivery", "sync", "upload"] as const;
     const chain = chainSteps(overview, services(), kinds.map(problem));
-    expect(chain.flatMap((step) => step.services)).toHaveLength(5);
+    expect(chain.flatMap((step) => step.services)).toHaveLength(6);
     expect(chain.map((step) => step.problems.map(({ kind }) => kind))).toEqual([
       ["download", "sync"], ["analysis", "upload"], ["clip"], ["delivery"],
     ]);
@@ -45,5 +45,6 @@ describe("duty", () => {
     const waiting = { ...overview, oldestRenderMinutes: 40 };
     expect(jobs(waiting, services(), [])).toBe(1);
     expect(jobs(waiting, services(["recorder"]), [])).toBe(1);
+    expect(jobs(waiting, services(["steam"]), [])).toBe(1);
   });
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { withHeartbeat } from "../background/heartbeat.js";
+import { stopSignal } from "../background/stopSignal.js";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import { fetchNextMatchShareCode } from "../providers/steamMatchHistory.js";
@@ -17,10 +18,7 @@ import {
 import { syncNextSteamAccount } from "./steamMatchSync.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
 
-const controller = new AbortController();
-const { signal } = controller;
-process.once("SIGINT", () => controller.abort());
-process.once("SIGTERM", () => controller.abort());
+const signal = stopSignal();
 
 async function repeat(stage: string, step: () => Promise<boolean>): Promise<void> {
   while (!signal.aborted) {

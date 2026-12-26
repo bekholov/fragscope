@@ -144,3 +144,34 @@ test("CSRF validation rejects foreign origins", () => {
     csrfCookie: "csrf",
   }, "https://fragscope.example"), "Invalid request origin");
 });
+
+test("only the signed-in person can delete the account, and it ends the session", async () => {
+  const app = Fastify();
+  const removed: string[] = [];
+  let fail = false;
+  let ended = 0;
+  registerProviderAccountRoutes(app, {
+    getUserId: async (request) => request.headers.authorization ? "current-user" : null,
+    remove: async (userId) => {
+      if (fail) throw new Error("r2_unreachable");
+      removed.push(userId);
+      return true;
+    },
+    endSession: () => { ended += 1; },
+  });
+  try {
+    const send = (headers = {}) => app.inject({ method: "DELETE", url: "/api/account", headers });
+    assert.equal((await send()).statusCode, 401);
+    fail = true;
+    assert.equal((await send({ authorization: "Bearer session" })).json().code, "account_deletion_failed");
+    assert.equal(ended, 0);
+    fail = false;
+    assert.deepEqual((await send({ authorization: "Bearer session" })).json(), { deleted: true });
+    assert.deepEqual({ removed, ended }, { removed: ["current-user"], ended: 1 });
+  } finally {
+    await app.close();
+  }
+  assert.equal(getMutationSecurityError(
+    { method: "DELETE", url: "/api/account" }, "https://fragscope.example",
+  ), "Invalid CSRF token");
+});

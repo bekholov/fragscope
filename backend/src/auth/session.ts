@@ -108,6 +108,10 @@ export async function revokeSession(
     );
   }
 
+  clearSessionCookies(reply);
+}
+
+export function clearSessionCookies(reply: FastifyReply): void {
   reply.clearCookie(config.SESSION_COOKIE_NAME, {
     path: "/",
   });

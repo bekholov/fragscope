@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { steamProblem } from "./steam.mjs";
 
 const maxInputBytes = 64_000;
 const maxOutputBytes = 1_000_000;
@@ -80,7 +81,8 @@ async function isRunning(imageName) {
 }
 
 async function download(request) {
-  if (!(await isRunning("steam.exe"))) throw new DownloadError("steam_not_running");
+  const problem = await steamProblem();
+  if (problem) throw new DownloadError(problem);
   // Steam gives match details to one Counter-Strike client at a time.
   if (await isRunning("cs2.exe")) throw new DownloadError("game_already_running");
 

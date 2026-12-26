@@ -259,6 +259,12 @@ export class LocalPrivateVideoStorage {
     await rm(resolve(this.root, userId, `${storageId}.mp4`), { force: true });
   }
 
+  /** Every file of one person. */
+  async deleteAll(userId: string): Promise<void> {
+    if (!uuidPattern.test(userId)) throw new Error("invalid_video_storage_identifier");
+    await rm(resolve(this.root, userId), { recursive: true, force: true });
+  }
+
   async deleteThumbnail(userId: string, storageId: string): Promise<void> {
     assertVideoIdentifiers(userId, storageId);
     await rm(resolve(this.root, userId, `${storageId}.jpg`), { force: true });

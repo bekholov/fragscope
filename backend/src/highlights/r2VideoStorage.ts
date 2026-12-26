@@ -32,6 +32,19 @@ export class R2VideoStorage {
     await this.bucket.delete(key(userId, storageId, "mp4"));
   }
 
+  /** Every file of one person. */
+  async deleteAll(userId: string): Promise<void> {
+    assertVideoIdentifiers(userId, userId);
+    for (;;) {
+      // One answer lists at most 1000 files, so ask until none are left.
+      const keys = await this.bucket.list(`videos/${userId}/`);
+      if (keys.length === 0) return;
+      while (keys.length > 0) {
+        await Promise.all(keys.splice(0, 8).map((file) => this.bucket.delete(file)));
+      }
+    }
+  }
+
   async deleteThumbnail(userId: string, storageId: string): Promise<void> {
     await this.bucket.delete(key(userId, storageId, "jpg"));
   }

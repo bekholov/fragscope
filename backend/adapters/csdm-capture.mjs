@@ -9,6 +9,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { steamProblem } from "./steam.mjs";
 
 const maxInputBytes = 64_000;
 const maxOutputBytes = 1_000_000;
@@ -100,6 +101,11 @@ async function assertGameNotRunning() {
   if (/cs2\.exe/i.test(output)) throw new CaptureError("game_already_running");
 }
 
+async function assertSteamReady() {
+  const problem = await steamProblem();
+  if (problem) throw new CaptureError(problem);
+}
+
 // The queue is shared with the desktop app. Resume it only when that cannot
 // start videos queued there by the operator.
 async function prepareQueue() {
@@ -132,6 +138,7 @@ async function findVideo(directory) {
 }
 
 async function capture(request) {
+  await assertSteamReady();
   await assertGameNotRunning();
   if ((await csdm(["analyze", request.demoPath, "--quiet"])).code !== 0) {
     throw new CaptureError("demo_analysis_failed");
@@ -166,7 +173,11 @@ async function capture(request) {
       "--close-game-after-recording",
       "--quiet",
     ]);
-    if (code !== 0) throw new CaptureError("recording_failed");
+    if (code !== 0) {
+      // Steam closing halfway is the computer's fault, not the clip's.
+      await assertSteamReady();
+      throw new CaptureError("recording_failed");
+    }
     await rename(await findVideo(directory), request.outputPath);
   } finally {
     if (resumed) await csdm(["video", "pause"]).catch(() => undefined);

@@ -93,6 +93,16 @@ export async function logout(): Promise<void> {
   if (!response.ok) throw new Error("Unable to end authentication session");
 }
 
+/** Deletes the account and everything kept about the person. */
+export async function deleteAccount(): Promise<void> {
+  const response = await fetch(`${apiBaseUrl}/api/account`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: csrfHeaders(),
+  });
+  if (!response.ok) throw new Error("Unable to delete the account");
+}
+
 export async function refreshSession(): Promise<AuthSessionResponse> {
   const response = await fetch(`${apiBaseUrl}/api/auth/refresh`, {
     method: "POST",

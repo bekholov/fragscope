@@ -195,6 +195,7 @@ function DashboardApp() {
           authError={auth.error}
           onConnectSteam={auth.connectSteam}
           onLogout={auth.logout}
+          onDeleted={auth.forget}
           onRefresh={auth.refresh}
         />
       ) : (

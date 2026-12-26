@@ -11,6 +11,7 @@ import test from "node:test";
 import { parseBackendConfig } from "../src/config.js";
 import { R2DemoPartStore } from "../src/highlights/demoUploadParts.js";
 import { R2VideoStorage } from "../src/highlights/r2VideoStorage.js";
+import { LocalPrivateVideoStorage } from "../src/highlights/videoStorage.js";
 import { registerHighlightVideoRoutes } from "../src/highlights/videoRoutes.js";
 import { R2Bucket, R2Error } from "../src/storage/r2.js";
 
@@ -197,4 +198,36 @@ test("R2 and bot settings are checked together", () => {
     ...all, ...none, RUN_DATABASE_BACKUP: "false", RUN_TELEGRAM_BOT: "false",
   });
   assert.equal(off.R2_ENDPOINT, undefined);
+});
+
+test("all clips of one person are deleted and nobody else's", async () => {
+  const fake = await fakeBucket();
+  const directory = await mkdtemp(join(tmpdir(), "fragscope-r2-"));
+  try {
+    const path = join(directory, "clip.mp4");
+    await writeFile(path, "clip");
+    const [leaving, staying] = [randomUUID(), randomUUID()];
+    const storage = new R2VideoStorage(fake.bucket);
+    const local = new LocalPrivateVideoStorage(join(directory, "videos"));
+    for (let clip = 0; clip < 10; clip += 1) await storage.storeValidatedFile(leaving, path, 100);
+    await storage.storeThumbnail(leaving, path, 100);
+    await storage.storeValidatedFile(staying, path, 100);
+    await storage.deleteAll(leaving);
+    assert.equal(fake.files.size, 1);
+    assert.match([...fake.files.keys()][0], new RegExp(staying));
+
+    await local.storeValidatedFile(leaving, path, 100);
+    await local.storeValidatedFile(staying, path, 100);
+    await local.deleteAll(leaving);
+    await local.deleteAll(leaving);
+    assert.equal(existsSync(join(directory, "videos", leaving)), false);
+    assert.equal(existsSync(join(directory, "videos", staying)), true);
+    // Never a folder of someone's choosing.
+    await assert.rejects(local.deleteAll(".."));
+    await assert.rejects(local.deleteAll(""));
+    await assert.rejects(storage.deleteAll(""));
+  } finally {
+    await fake.close();
+    await rm(directory, { recursive: true, force: true });
+  }
 });

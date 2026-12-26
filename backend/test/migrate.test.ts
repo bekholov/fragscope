@@ -31,6 +31,7 @@ const migrationNames = [
   "023_clip_progress.sql",
   "024_demo_uploads.sql",
   "025_admin_panel.sql",
+  "026_deleted_account_usage.sql",
 ];
 
 type Scenario = {

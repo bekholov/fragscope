@@ -23,7 +23,7 @@ const steps: Step[] = [
   },
   {
     id: "record", title: "Klip yozish",
-    services: ["recorder"], kinds: ["clip"], waiting: (overview) => overview.rendersWaiting,
+    services: ["recorder", "steam"], kinds: ["clip"], waiting: (overview) => overview.rendersWaiting,
   },
   {
     id: "send", title: "Telegramga yuborish",
@@ -68,7 +68,7 @@ export function duty(chain: ChainStep[], overview: Overview, system: System): {
   const stopped = chain.flatMap(({ services }) => services).filter(({ running }) => !running);
   const problems = chain.reduce((sum, step) => sum + step.problems.length, 0);
   const storageDown = system.clipFiles === "r2_unreachable";
-  const recorderRuns = !stopped.some(({ name }) => name === "recorder");
+  const recorderRuns = !stopped.some(({ name }) => name === "recorder" || name === "steam");
   const waited = overview.oldestRenderMinutes ?? 0;
   const slow = recorderRuns && waited >= 15;
   const jobs = stopped.length + problems + Number(storageDown) + Number(slow);

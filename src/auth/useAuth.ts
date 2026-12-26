@@ -81,6 +81,13 @@ export function useAuth() {
     }
   };
 
+  // The account is gone, so there is no session left to end.
+  const forget = () => {
+    setSession({ authenticated: false });
+    setStatus("disconnected");
+    setError(null);
+  };
+
   const refresh = async () => {
     try {
       setStatus("connecting");
@@ -106,6 +113,7 @@ export function useAuth() {
     error,
     connectSteam,
     logout: logOut,
+    forget,
     refresh,
   };
 }

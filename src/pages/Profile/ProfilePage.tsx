@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { faceitEnabled } from "../../features";
 import { privacyPaths } from "../../i18n/language";
 import type { Language } from "../../types/language";
+import DeleteAccount from "../../components/auth/DeleteAccount";
 import FaceitSoon from "../../components/layout/FaceitSoon";
 import SteamProviderAccount from "../../components/auth/SteamProviderAccount";
 import SteamMatchHistoryCredentials from "../../components/auth/SteamMatchHistoryCredentials";
@@ -28,6 +29,7 @@ type ProfilePageProps = {
   authError: string | null;
   onConnectSteam: () => void;
   onLogout: () => void;
+  onDeleted: () => void;
   onRefresh: () => Promise<void>;
 };
 
@@ -40,6 +42,7 @@ function ProfilePage({
   authError,
   onConnectSteam,
   onLogout,
+  onDeleted,
   onRefresh,
 }: ProfilePageProps) {
   const accounts =
@@ -442,6 +445,7 @@ function ProfilePage({
               <button type="button" onClick={onLogout}>{t.logout}</button>
             ) : null}
           </div>
+          <DeleteAccount t={t} authenticated={session.authenticated} onDeleted={onDeleted} />
           <a className="profile-privacy" href={privacyPaths[t.languageCode.toUpperCase() as Language]}>{t.privacyPolicy}</a>
       </section>
     </div>

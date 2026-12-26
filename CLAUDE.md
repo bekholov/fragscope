@@ -62,7 +62,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-025. 015-025 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-026. 015-026 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -85,9 +85,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (haqiqiy demo testi bilan, `*-db` testlarisiz, 2026-12-26) | 212 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
-| Migration 001-025, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 217 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 20/20 o'tdi |
+| Migration 001-026, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -141,6 +141,15 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Panel dasturni qayta ishga tushira olmaydi (serverdagi jarayonlarni boshqarish yo'q) va kod xatosini tuzatmaydi.
 - Brauzerda vaqtinchalik baza va o'ylab topilgan ma'lumot bilan sinaldi. Haqiqiy Telegram ichida, ogohlantirish xabari va production'da hali sinalmagan.
 
+## Serverdan oldingi tayyorgarlik (2026-12-26, migration 026, faqat lokal)
+
+- Steam yopiq yoki akkauntga kirilmagan bo'lsa (`backend/adapters/steam.mjs`, reestrdagi `ActiveUser`), klip va demo urinishni sarflamay kutadi (`computerBusyCodes`, `deferredCodes`). Panelda "Steam" alohida xizmat: 5 daqiqa tayyor bo'lmasa, egaga xabar boradi.
+- `npm run clip-computer` (`clipComputer.ts`): `steam-worker`, `parser-worker` va `render-worker` ni bitta dasturda yoqadi, to'xtaganini qayta ko'taradi, yopiq Steam'ni ochadi, jurnali `backend/var/private/logs/`. O'zi to'xtasa, uchalasi ham to'xtaydi. Windows'da ulanish uzilgan jarayon `close` bermaydi, `exit` ni kuting.
+- `backend/scripts/clip-computer-autostart.ps1` uni Windows'ga kirilganda yonadigan qiladi (`-Check`, `-Remove`). Bu kompyuterda yoqilmagan. Yo'riqnoma: `KLIP-KOMPYUTER.md`.
+- Akkauntni o'chirish: Profil sahifasida, "NISHON" deb yozib tasdiqlanadi (`accountDeletion.ts`, `DELETE /api/account`). Avval fayllar, keyin baza: ombor javob bermasa, akkaunt qoladi. Boshqa odam bilan umumiy match o'chmaydi. Foydalanuvchi ma'lumoti `user_id` siz yangi jadvalda saqlansa, uni shu faylga ham qo'shing. Bot va mini app'da bu tugma yo'q.
+- Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
+- Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Sinalmagan: haqiqiy klipning Steam ochilishini kutishi, yopiq Steam'ni o'zi ochishi, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
+
 ## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26, faqat lokal, commit qilinmagan)
 
 - Klip kartasi (`src/components/clips/VideoCard.tsx`, `videoCard.css`): katta kadr, nomi kadr ustida moment darajasi rangida, bitta "Yuklab olish" menyusi (oddiy va TikTok nusxasi), o'chirish belgi bilan. Video faqat bosilganda yuklanadi.
@@ -152,7 +161,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 - Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.
 - Ataylab eski qolgan: `siteUrl`, Vercel/Render nomlari (foydalanuvchi yangisini ochgach almashtiriladi), cookie, localStorage, protokol, env va R2 bucket nomlari (ichki, o'zgartirilsa kirganlar chiqib ketadi yoki adapter ishlamaydi). Bot, kanal va guruhning nomi, rasmi va tavsifi 2026-12-26 da haqiqiy Telegramda yangilandi: "Nishon", "Nishon", "Nishon suhbat". Botning nomini ham `npm run telegram-setup` yozadi.
-- Yangi dizayndagi haqiqiy klip (2026-12-26): Inferno, 9,6 soniya, oddiy va vertikal nusxasi bilan yozildi va yangi botga yuborildi. Steam yopiq bo'lsa yozish `capture_recording_failed` bilan yiqiladi va urinishni sarflaydi (`capture_game_already_running` kabi kutib turmaydi), hali tuzatilmagan.
+- Yangi dizayndagi haqiqiy klip (2026-12-26): Inferno, 9,6 soniya, oddiy va vertikal nusxasi bilan yozildi va yangi botga yuborildi. O'shanda Steam yopiq bo'lgani uchun yozish yiqilgan edi, tuzatildi (pastdagi bo'lim).
 - Bot (2026-12-26): yangi `@nishoncs2_bot` ishlayapti, eski `@FRAGSCOPE_bot` ishlatilmaydi (hali o'chirilmagan). Haqiqiy Telegramda sinaldi: /start akkauntni tanidi, eski klip qayta yuklanib keldi. Bot tokeni almashsa: `telegram_bot_state.update_offset` ni 0 qiling, API, bot va `telegram-worker` ni qayta ishga tushiring, `telegram-setup` ni bajaring. Har bir odam yangi botga /start bosishi kerak.
 - Logo (2026-12-26, `brandArt.ts`): tepadan ko'ringan do'ppi, ichida nishon chiziqlari o'rnida to'rt rangli qalampir. `nishonMark` hoshiyali katta nusxa, `smallMark` hoshiyasiz kichik nusxa (60 pikseldan kichik joylar). Kanal va guruh rasmi `backend/assets/telegram/` da, qo'lda yuklanadi.
 - Qahramonlar: **Qoplon** botda, mini app'da va match hisobotida, **Nishoncha** saytda. Ikkalasi do'ppi bilan birga o'yin jihozida (quloqchin, jilet, kamar, ombir), qurol va niqob ataylab yo'q. Chizmasi `backend/src/brand/mascots.ts` da, logo, qalampir va do'ppi hoshiyasi `brandArt.ts` da.
@@ -180,7 +189,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
   - `<video>` sarlavha yubora olmaydi, shuning uchun klip manzilida 3 soatlik imzolangan `?key=` bor (`clipKey.ts`). U bitta foydalanuvchining bitta klipini ochadi.
   - Botdagi "Ilovani ochish" tugmasi faqat `TELEGRAM_SITE_URL` (HTTPS) bo'lsa chiqadi. Chatdagi menyu tugmasini `npm run telegram-setup` shu ilovaga ulaydi, u ham HTTPS manzil bilan va foydalanuvchi ruxsati bilan ishga tushiriladi.
 - Klipni o'chirish (`videoDeletion.ts`): saytda, mini app'da va botda, tasdiq bilan. Fayl va joy bo'shaydi, moment qayta klip qilinishi mumkin, oylik limit qaytmaydi. Klip manzilidagi `?key=` faqat GET/HEAD uchun, o'chirishga ruxsat bermaydi. Sayt va mini app lokal brauzerda sinaldi, botdagi tugma faqat testda.
-- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Akkauntni butunlay o'chirish funksiyasi yo'q, murojaat manzili `src/features.ts` dagi `contactUrl` (`https://t.me/nishoncs2_chat`, ochiq guruh, yozuvlar hammaga ko'rinadi. Yangiliklar kanali: `https://t.me/nishoncs2`).
+- Maxfiylik sahifasi: `/privacy`, `/ru/privacy`, `/en/privacy` (`src/pages/Privacy/`). Matn kod bajaradigan ishni yozadi, kod o'zgarsa matnni ham yangilang. Murojaat manzili `src/features.ts` dagi `contactUrl` (`https://t.me/nishoncs2_chat`, ochiq guruh, yozuvlar hammaga ko'rinadi. Yangiliklar kanali: `https://t.me/nishoncs2`).
 - Umumiy kompyuter eslatmasi (`SharedComputerNote.tsx`): kirgandan keyin chiqadi, javob akkaunt bo'yicha brauzerda saqlanadi, Telegram ichida chiqmaydi.
 - `RUN_TELEGRAM_BOT=true`: bot va klip yuborish API ichida ishlaydi. Shunda `telegram-link-worker` va `telegram-worker` ni shu bot tokeni bilan boshqa joyda (shu kompyuterda ham) ishga tushirmang. Ikki nusxadan bittasi ishlashini bazadagi advisory lock ta'minlaydi, baza uzilsa o'zi qayta ulanadi (lokal sinaldi).
 - `RUN_DATABASE_BACKUP=true`: kuniga bir marta `pg_dump` nusxasi R2'dagi `backups/` ga yoziladi, oxirgi 14 tasi qoladi, xato bo'lsa adminga Telegram xabari boradi. Haqiqiy dump bo'sh bazaga tiklab sinaldi. 2026-12-24 da lokal bazaning nusxasi haqiqiy R2'ga yozildi, qayta yuklandi va `pg_restore --list` uni o'qidi. Windows'da `pg_dump` PATH'da bo'lmasa, `PG_DUMP_PATH` ga to'liq yo'lini bering (`C:/Program Files/PostgreSQL/18/bin/pg_dump.exe`), aks holda `pg_dump_not_started` chiqadi. Render'dagi `pg_dump` versiyasi bazanikidan past bo'lsa ishlamaydi, birinchi ishga tushirishda jurnalni tekshiring.

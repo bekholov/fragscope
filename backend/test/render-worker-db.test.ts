@@ -272,7 +272,7 @@ test("PostgreSQL render failures are recorded and return reserved quota", async 
   }
 });
 
-test("PostgreSQL clips wait while someone plays on the recording computer", async (context) => {
+test("PostgreSQL clips wait until the recording computer is ready", async (context) => {
   if (process.env.RUN_DATABASE_TESTS !== "true") {
     context.skip("Set RUN_DATABASE_TESTS=true to run PostgreSQL integration coverage");
     return;
@@ -287,11 +287,14 @@ test("PostgreSQL clips wait while someone plays on the recording computer", asyn
       [renderJobId],
     )).rows[0];
     // More rounds than the job has attempts.
-    for (let round = 0; round < 4; round += 1) {
+    for (const code of [
+      "capture_game_already_running", "capture_steam_not_running",
+      "capture_steam_not_signed_in", "capture_steam_check_failed",
+    ]) {
       const job = await claimNextRenderJob("render-worker-one", 60);
       assert.equal(job?.id, renderJobId);
       await recordRenderFailure(
-        job!, "render-worker-one", new RenderError("capture_game_already_running", true), 1,
+        job!, "render-worker-one", new RenderError(code, true), 1,
       );
       assert.deepEqual(await state(), {
         status: "queued", attempts: 0, entitlement_reserved: true, waits: true,

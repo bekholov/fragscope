@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { isSwitchedOn } from "../admin/siteSwitches.js";
+import { restoreDeletedUsage } from "./deletedUsage.js";
 import { pool } from "./pool.js";
 
 export class SignInRefused extends Error {
@@ -68,6 +69,7 @@ export async function findOrCreateProviderUser(
       [userId, provider, providerUserId, displayName, avatarUrl],
     );
     await ensureFreeSubscription(client, userId);
+    await restoreDeletedUsage(client, userId, provider, providerUserId);
     await client.query("COMMIT");
     return userId;
   } catch (error) {
@@ -113,6 +115,7 @@ export async function linkProviderAccount(
        VALUES ($1, $2, $3, $4, $5, NOW())`,
       [userId, provider, providerUserId, displayName, avatarUrl],
     );
+    await restoreDeletedUsage(pool, userId, provider, providerUserId);
     return { ok: true as const };
   } catch (error) {
     if (

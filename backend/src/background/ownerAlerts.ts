@@ -11,6 +11,7 @@ export const serviceTitles: Record<ServiceName, string> = {
   parser: "Demo tahlilchi",
   finder: "Match topuvchi",
   recorder: "Klip yozuvchi",
+  steam: "Steam (klip kompyuterida)",
 };
 
 /** Texts for the owner about programs that stopped or came back since last time. */

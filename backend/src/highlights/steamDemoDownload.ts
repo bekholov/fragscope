@@ -17,6 +17,8 @@ const demoReadyGraceMs = 60 * 60_000;
 // Conditions of the worker computer, not of the demo.
 const deferredCodes = new Set([
   "demo_steam_not_running",
+  "demo_steam_not_signed_in",
+  "demo_steam_check_failed",
   "demo_game_already_running",
   "demo_tool_not_found",
   "render_tool_not_found",

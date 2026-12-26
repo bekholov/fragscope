@@ -30,6 +30,7 @@ import {
   linkProviderAccount,
 } from "./db/identity.js";
 import {
+  clearSessionCookies,
   createSession,
   getSession,
   revokeSession,
@@ -692,6 +693,7 @@ app.post("/api/accounts/faceit/connect", async (request, reply) => {
 
 registerProviderAccountRoutes(app, {
   getUserId: async (request) => (await getSession(request))?.userId ?? null,
+  endSession: clearSessionCookies,
 });
 
 app.post("/api/auth/logout", async (request, reply) => {

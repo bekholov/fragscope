@@ -902,6 +902,14 @@ async function publishValidatedVideo(
   return { verticalKept };
 }
 
+// States of the recording computer: someone plays on it, or Steam is not ready.
+const computerBusyCodes = new Set([
+  "capture_game_already_running",
+  "capture_steam_not_running",
+  "capture_steam_not_signed_in",
+  "capture_steam_check_failed",
+]);
+
 export async function recordRenderFailure(
   job: RenderJob,
   workerId: string,
@@ -913,11 +921,10 @@ export async function recordRenderFailure(
     : error instanceof DemoAcquisitionError
       ? { code: error.code, retryable: error.retryable }
       : { code: "render_failed", retryable: true };
-  // Someone is playing on the recording computer. That is not the clip's fault,
-  // so it waits its turn without using up an attempt.
-  const gameBusy = details.code === "capture_game_already_running";
-  const retry = gameBusy || (details.retryable && job.attempts < job.max_attempts);
-  const waitSeconds = gameBusy ? 120 : Math.min(
+  // That is not the clip's fault, so it waits without using up an attempt.
+  const computerBusy = computerBusyCodes.has(details.code);
+  const retry = computerBusy || (details.retryable && job.attempts < job.max_attempts);
+  const waitSeconds = computerBusy ? 120 : Math.min(
     retryBaseSeconds * 2 ** Math.max(0, job.attempts - 1),
     900,
   );
@@ -952,7 +959,7 @@ export async function recordRenderFailure(
            locked_at = NULL, lease_expires_at = NULL, locked_by = NULL,
            updated_at = NOW()
        WHERE id = $1`,
-      [job.id, status, details.code.slice(0, 64), waitSeconds, gameBusy],
+      [job.id, status, details.code.slice(0, 64), waitSeconds, computerBusy],
     );
     if (!retry && current.rows[0].entitlement_reserved) {
       await client.query(

@@ -1,5 +1,6 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { deleteAccount } from "./accountDeletion.js";
 import { unlinkProviderAccount } from "./providerAccounts.js";
 
 export function registerProviderAccountRoutes(
@@ -7,8 +8,26 @@ export function registerProviderAccountRoutes(
   options: {
     getUserId: (request: FastifyRequest) => Promise<string | null>;
     unlink?: typeof unlinkProviderAccount;
+    remove?: (userId: string) => Promise<boolean>;
+    endSession?: (reply: FastifyReply) => void;
   },
 ): void {
+  // The whole account with everything kept about the person.
+  app.delete("/api/account", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return reply.code(401).send({ error: "Authentication required" });
+    try {
+      await (options.remove ?? deleteAccount)(userId);
+    } catch {
+      request.log.error({ stage: "account_deletion" }, "account could not be deleted");
+      return reply.code(503).send({
+        error: "The account could not be deleted", code: "account_deletion_failed",
+      });
+    }
+    options.endSession?.(reply);
+    return reply.send({ deleted: true });
+  });
+
   app.delete("/api/accounts/:provider", async (request, reply) => {
     const userId = await options.getUserId(request);
     if (!userId) {

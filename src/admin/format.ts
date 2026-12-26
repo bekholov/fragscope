@@ -75,7 +75,11 @@ const errorNames: Record<string, string> = {
   demo_source_unavailable: "Demo manbasi javob bermadi.",
   demo_file_not_found: "Demo fayl topilmadi.",
   upload_part_unavailable: "Yuklangan faylning bir qismi topilmadi.",
-  steam_not_running: "Demo yuklaydigan kompyuterda Steam ochiq emas.",
+  capture_steam_not_running: "Klip kompyuterida Steam yopiq. Ochilishi bilan klip o‘zi yoziladi.",
+  capture_steam_not_signed_in: "Klip kompyuterida Steam akkauntiga kirilmagan. Kirsangiz, klip o‘zi yoziladi.",
+  capture_recording_failed: "CS2 klipni yozib ulgurmadi.",
+  demo_steam_not_running: "Demo yuklaydigan kompyuterda Steam ochiq emas.",
+  demo_steam_not_signed_in: "Demo yuklaydigan kompyuterda Steam akkauntiga kirilmagan.",
   steam_unavailable: "Steam vaqtincha javob bermayapti.",
   steam_rate_limited: "Steamga juda ko‘p so‘rov yuborildi, biroz kuting.",
   steam_access_denied: "Steam kodni qabul qilmadi: foydalanuvchi kodini yangilashi kerak.",
@@ -99,6 +103,7 @@ export const serviceNames: Record<ServiceName, { title: string; job: string }> =
   parser: { title: "Demo tahlilchi", job: "Demodan momentlarni topadi" },
   finder: { title: "Match topuvchi", job: "Steamdan yangi match va demolarni oladi" },
   recorder: { title: "Klip yozuvchi", job: "CS2 orqali video yozadi" },
+  steam: { title: "Steam", job: "Klip kompyuterida ochiq va akkauntga kirilgan bo‘lishi kerak" },
 };
 
 export const problemKindName: Record<ProblemKind, string> = {

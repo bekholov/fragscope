@@ -10,6 +10,7 @@
     "steam-worker": "tsx src/highlights/steamWorker.ts",
     "import-steam-demo": "tsx src/highlights/importSteamDemo.ts",
     "render-worker": "tsx src/highlights/videoWorker.ts",
+    "clip-computer": "tsx src/background/clipComputer.ts",
     "telegram-worker": "tsx src/highlights/telegramWorker.ts",
     "telegram-link-worker": "tsx src/highlights/telegramLinkWorker.ts",
     "telegram-setup": "tsx src/highlights/telegramSetup.ts",

@@ -18,7 +18,7 @@ export type Overview = {
   errorsToday: number;
 };
 export type Day = { day: string; users: number; matches: number; clips: number };
-export type ServiceName = "bot" | "sender" | "parser" | "finder" | "recorder";
+export type ServiceName = "bot" | "sender" | "parser" | "finder" | "recorder" | "steam";
 export type Service = {
   name: ServiceName;
   startedAt: string | null;
