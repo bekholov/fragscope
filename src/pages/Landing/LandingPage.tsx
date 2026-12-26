@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, Pause, Play, Send } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, Check, Send } from "lucide-react";
+import SampleVideo from "../../components/clips/SampleVideo";
+import { samplePicture, type SampleLanguage } from "../../components/clips/samplePicture";
 import GradeMark from "../../components/moments/GradeMark";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../../features";
@@ -12,48 +14,9 @@ import "./Landing.css";
 const languages: Language[] = ["UZ", "RU", "EN"];
 const sampleRounds = 23;
 
-function HeroVideo({ label, caption }: { label: string; caption: string }) {
-  const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(false);
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    void video.current?.play().catch(() => undefined);
-  }, []);
-
-  const toggle = () => {
-    const element = video.current;
-    if (!element) return;
-    if (element.paused) void element.play().catch(() => undefined);
-    else element.pause();
-  };
-
-  return (
-    <figure className="hero-video">
-      <video
-        ref={video}
-        src="/media/klip-namuna.mp4"
-        poster="/media/klip-namuna.jpg"
-        width={960}
-        height={500}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-label={label}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-      />
-      <button type="button" onClick={toggle} aria-label={label} aria-pressed={playing}>
-        {playing ? <Pause size={18} /> : <Play size={18} />}
-      </button>
-      <figcaption>{caption}</figcaption>
-    </figure>
-  );
-}
-
 function LandingPage({ language }: { language: Language }) {
   const copy = landingCopy[language];
+  const sampleLanguage = language.toLowerCase() as SampleLanguage;
   const [selected, setSelected] = useState("d");
   const moment =
     copy.sampleMoments.find((item) => item.id === selected) ??
@@ -114,7 +77,10 @@ function LandingPage({ language }: { language: Language }) {
             </div>
             <small>{copy.heroNote}</small>
           </div>
-          <HeroVideo label={copy.videoLabel} caption={copy.videoCaption} />
+          <figure className="hero-video">
+            <SampleVideo key={language} language={sampleLanguage} label={copy.videoLabel} />
+            <figcaption>{copy.videoCaption}</figcaption>
+          </figure>
 
           <div className={`hero-match grade-${moment.grade}`}>
             <div className="hero-match-head">
@@ -216,10 +182,10 @@ function LandingPage({ language }: { language: Language }) {
             <img className="chat-host" src="/qoplon.svg" alt="" width={215} height={188} loading="lazy" />
             <div className="chat-bubble grade-milspec">
               <img
-                src="/media/klip-namuna.jpg"
+                src={samplePicture(sampleLanguage)}
                 alt=""
                 width={960}
-                height={500}
+                height={540}
                 loading="lazy"
               />
               <strong>{copy.botCaptionTitle}</strong>

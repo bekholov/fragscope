@@ -215,7 +215,9 @@ test("the greeting survives a picture that cannot be sent", async () => {
   const chat = bot({ account: null, fail: "sendPhoto" });
   await chat.say("/start");
   assert.match(chat.last("sendMessage")?.text ?? "", /Salom, Ali!/);
-  assert.ok(existsSync(new URL("../../public/media/klip-namuna.mp4", import.meta.url)));
+  for (const language of ["uz", "ru", "en"]) {
+    assert.ok(existsSync(new URL(`../../public/media/klip-namuna-${language}.mp4`, import.meta.url)));
+  }
   await chat.press("sample", "photo");
   assert.ok(chat.calls.some((call) => call.method === "sendVideo" && call.upload?.field === "video"));
 });

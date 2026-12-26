@@ -57,6 +57,13 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Klip kompyuteri (`clip-computer`) production bazasiga hali ulanmagan: match topish, tahlil va klip yozish ishlamaydi. Lokal bazadagi match va kliplar production'da yo'q.
 - `git reset --hard`, `git clean`, `git checkout .` va `git stash -u` ni foydalanuvchi ruxsatisiz ishlatmang.
 
+## Internetdagi birinchi klip (2026-12-26)
+
+- Shu noutbuk internetdagi bazaga `backend/.env.online` bilan ulanadi (gitga kirmaydi, foydalanuvchi to'ldirgan). Yoqish, `backend/` dan: `DOTENV_CONFIG_PATH=.env.online DEMO_STORAGE_DIR=D:/nishon/demos npm.cmd run clip-computer`. Demo papkasi lokal bazanikidan alohida bo'lsin: `steam-worker` bazada yo'q demolarni o'chiradi.
+- To'liq zanjir internetda o'tdi: match topildi, 15 moment chiqdi, klip 183 soniyada yozildi, serverdagi bot uni Telegramga yubordi (birinchi urinish `telegram_network_error`, ikkinchisi o'tdi).
+- Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
+- `nishoncs.uz` hali `.uz` zonasida ko'rinmaydi. Ochilgach: Render'dagi 4 manzil, push, Vercel'da eski manzildan yo'naltirish, bot tugmasi, kanal posti (`namunalar/kanal/`).
+
 ## Tuzilma
 
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, bo'limlar ham hash orqali: `#dashboard/matches`, `/clips`, `/league`, `/profile` (`src/dashboardRoute.ts`). Tillar: uz, ru, en.
@@ -221,7 +228,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
-- `public/media/klip-namuna.mp4` foydalanuvchining haqiqiy klipidan olingan, repo esa ochiq.
+- `public/media/klip-namuna-{uz,ru,en}.mp4`: bosh sahifa, bot (`sample`) va mini app birinchi sahifasidagi namuna (`SampleVideo.tsx`). Foydalanuvchining haqiqiy momenti (Inferno, 14-raund), begona niklar ko'rinmasin deb o'yin panelisiz qayta yozilgan, dizayni `composeClip` niki, ism o'rnida "Sizning nikingiz". Klip dizayni o'zgarsa, namunani ham yangilang. Repo ochiq.
 
 ## HANDOFF bilan kod orasidagi farqlar
 

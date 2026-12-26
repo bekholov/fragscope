@@ -113,7 +113,8 @@ const limitFailures = new Set(["monthly_highlight_limit_reached", "video_storage
 export function failurePicture(code: string | null): string {
   return limitFailures.has(code ?? "") ? failurePictures.limit : failurePictures.failed;
 }
-const sampleClip = assetFile("../../../public/media/klip-namuna.mp4");
+const sampleClip = (language: AppLanguage) =>
+  assetFile(`../../../public/media/klip-namuna-${language}.mp4`);
 
 // Telegram refuses buttons that point at localhost, so they need a public site.
 export function telegramSiteUrl(
@@ -675,20 +676,21 @@ export async function handleTelegramUpdate(
         await open("clips");
       });
     } else if (action === "sample") {
-      const known = fileIds.get("sample");
+      const name = `sample-${language}`;
+      const known = fileIds.get(name);
       const sent = await send("sendVideo", {
         chat_id: telegramUserId,
         supports_streaming: true,
         width: 960,
-        height: 500,
+        height: 540,
         caption: t.sampleCaption,
         parse_mode: "HTML",
         ...(known ? { video: known } : {}),
-      }, known ? undefined : { field: "video", path: sampleClip, type: "video/mp4" });
+      }, known ? undefined : { field: "video", path: sampleClip(language), type: "video/mp4" });
       const fileId = uploadedFileId(sent.result);
-      if (fileId) fileIds.set("sample", fileId);
+      if (fileId) fileIds.set(name, fileId);
       if (!sent.ok) {
-        fileIds.delete("sample");
+        fileIds.delete(name);
         notice = t.sampleMissing;
       }
     } else {

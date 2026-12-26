@@ -52,8 +52,8 @@ const uz = {
   language: "Til", accountTitle: "Akkaunt",
   codes: "Match kodlari", month: "Shu oydagi kliplar", yes: "kiritilgan", no: "kiritilmagan",
   steamNo: "ulanmagan",
-  welcome: "Siz o‘ynang. Klipni biz topamiz.",
-  welcomeText: "CS2 matchingizdagi eng zo‘r momentlar tayyor klip bo‘lib shu yerga keladi.",
+  welcome: ["Siz o‘ynang.", "Klipni biz topamiz."],
+  welcomeClip: "Mana shunday klip olasiz", sampleLabel: "Namuna klip",
   steps: [
     "Saytni oching va Steam orqali kiring",
     "Profilda «Telegram’ni ulash»ni bosing",
@@ -128,8 +128,8 @@ const ru: Copy = {
   language: "Язык", accountTitle: "Аккаунт",
   codes: "Коды матчей", month: "Клипы за месяц", yes: "введены", no: "не введены",
   steamNo: "не подключён",
-  welcome: "Вы играете. Клип найдём мы.",
-  welcomeText: "Лучшие моменты ваших матчей CS2 придут сюда готовыми клипами.",
+  welcome: ["Вы играете.", "Клип найдём мы."],
+  welcomeClip: "Вот такой клип вы получите", sampleLabel: "Пример клипа",
   steps: [
     "Откройте сайт и войдите через Steam",
     "В профиле нажмите «Подключить Telegram»",
@@ -199,8 +199,8 @@ const en: Copy = {
   language: "Language", accountTitle: "Account",
   codes: "Match codes", month: "Clips this month", yes: "entered", no: "missing",
   steamNo: "not connected",
-  welcome: "You play. We find the clip.",
-  welcomeText: "The best moments of your CS2 matches arrive here as finished clips.",
+  welcome: ["You play.", "We find the clip."],
+  welcomeClip: "This is the clip you get", sampleLabel: "Sample clip",
   steps: [
     "Open the site and sign in through Steam",
     "Press \"Connect Telegram\" on the Profile page",

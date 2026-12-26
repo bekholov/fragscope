@@ -3,6 +3,7 @@ import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
 import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import SampleVideo from "../components/clips/SampleVideo";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import { matchResult } from "../statistics/matchResult";
@@ -515,16 +516,25 @@ function SettingsPage({ me, account, t, onSave }: {
   );
 }
 
-function Welcome({ t, onConnected }: { t: Copy; onConnected: () => void }) {
+function Welcome({ t, language, onConnected }: {
+  t: Copy;
+  language: AppLanguage;
+  onConnected: () => void;
+}) {
   return (
-    <main className="welcome">
-      <img src="/qoplon.svg" alt="" width={215} height={188} />
-      <h1>{t.welcome}</h1>
-      <p>{t.welcomeText}</p>
+    <main className="welcome guest">
+      <div className="guest-clip">
+        <p>{t.welcomeClip}</p>
+        <img src="/qoplon.svg" alt="" width={172} height={150} />
+        <div className="guest-video"><SampleVideo key={language} language={language} label={t.sampleLabel} /></div>
+      </div>
+      <h1>{t.welcome[0]} <span>{t.welcome[1]}</span></h1>
       <ol>{t.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-      <button type="button" className="main" onClick={openSite}>{t.connect}</button>
-      <button type="button" className="quiet" onClick={onConnected}>{t.connected}</button>
-      <p>{t.safe}</p>
+      <div className="guest-start">
+        <button type="button" className="main" onClick={openSite}>{t.connect}</button>
+        <button type="button" className="quiet" onClick={onConnected}>{t.connected}</button>
+        <p>{t.safe}</p>
+      </div>
     </main>
   );
 }
@@ -710,5 +720,5 @@ export function MiniApp() {
   }
   return me.account
     ? <Home me={me} account={me.account} t={t} reloadMe={reload} />
-    : <Welcome t={t} onConnected={reload} />;
+    : <Welcome t={t} language={language} onConnected={reload} />;
 }
