@@ -1,7 +1,7 @@
 import type { AppLanguage } from "./momentText.js";
 
 const uz = {
-  hello: (name: string) => `<b>Salom, ${name}!</b>`,
+  hello: (name: string) => `🐆 <b>Salom, ${name}!</b>`,
   introGuest: "Men Nishon botiman. CS2 matchingizdagi eng zo‘r momentlarni topib, tayyor klipni shu yerga yuboraman.",
   stepsTitle: "Boshlash uchun 3 qadam:",
   steps: [
@@ -115,9 +115,9 @@ const uz = {
   unknown: "Buni tushunmadim. Quyidagi tugmalardan foydalaning:",
   yourId: "Telegram ID raqamingiz:",
   commands: {
-    start: "Bosh menyu", moments: "Momentlarim, klip yaratish", clips: "Tayyor kliplarim",
-    achievements: "Yutuqlarim", friends: "Do‘stlar bilan solishtirish", invite: "Do‘st taklif qilish, sovg‘a",
-    settings: "Sozlamalar va til", help: "Qanday ishlaydi",
+    start: "🏠 Bosh menyu", moments: "⚡ Momentdan klip yaratish", clips: "🎬 Tayyor kliplarim",
+    invite: "🎁 Do‘st uchun +2 klip", achievements: "🏅 Yutuqlarim", friends: "👥 Do‘stlar bilan solishtirish",
+    settings: "⚙️ Sozlamalar va til", help: "❓ Qanday ishlaydi",
   },
   privateOnly: "Men faqat shaxsiy chatda ishlayman.",
 };
@@ -125,7 +125,7 @@ const uz = {
 export type BotCopy = typeof uz;
 
 const ru: BotCopy = {
-  hello: (name) => `<b>Привет, ${name}!</b>`,
+  hello: (name) => `🐆 <b>Привет, ${name}!</b>`,
   introGuest: "Я бот Nishon. Нахожу лучшие моменты в ваших матчах CS2 и присылаю готовый клип прямо сюда.",
   stepsTitle: "Чтобы начать, нужно 3 шага:",
   steps: [
@@ -238,15 +238,15 @@ const ru: BotCopy = {
   unknown: "Не понял вас. Воспользуйтесь кнопками ниже:",
   yourId: "Ваш Telegram ID:",
   commands: {
-    start: "Главное меню", moments: "Мои моменты, создать клип", clips: "Готовые клипы",
-    achievements: "Мои достижения", friends: "Сравнение с друзьями", invite: "Пригласить друга, подарок",
-    settings: "Настройки и язык", help: "Как это работает",
+    start: "🏠 Главное меню", moments: "⚡ Создать клип из момента", clips: "🎬 Готовые клипы",
+    invite: "🎁 +2 клипа за друга", achievements: "🏅 Мои достижения", friends: "👥 Сравнение с друзьями",
+    settings: "⚙️ Настройки и язык", help: "❓ Как это работает",
   },
   privateOnly: "Я работаю только в личном чате.",
 };
 
 const en: BotCopy = {
-  hello: (name) => `<b>Hi, ${name}!</b>`,
+  hello: (name) => `🐆 <b>Hi, ${name}!</b>`,
   introGuest: "I'm the Nishon bot. I find the best moments in your CS2 matches and send the finished clip right here.",
   stepsTitle: "Three steps to start:",
   steps: [
@@ -359,9 +359,9 @@ const en: BotCopy = {
   unknown: "I didn't get that. Use the buttons below:",
   yourId: "Your Telegram ID:",
   commands: {
-    start: "Main menu", moments: "My moments, create a clip", clips: "My finished clips",
-    achievements: "My achievements", friends: "Compare with friends", invite: "Invite a friend, get a gift",
-    settings: "Settings and language", help: "How it works",
+    start: "🏠 Main menu", moments: "⚡ Create a clip from a moment", clips: "🎬 My finished clips",
+    invite: "🎁 +2 clips for a friend", achievements: "🏅 My achievements", friends: "👥 Compare with friends",
+    settings: "⚙️ Settings and language", help: "❓ How it works",
   },
   privateOnly: "I only work in a private chat.",
 };

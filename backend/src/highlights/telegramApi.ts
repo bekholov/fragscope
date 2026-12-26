@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
+import { withNishonEmoji } from "./telegramEmoji.js";
 
 type TelegramApiResponse<T> = {
   ok?: unknown;
@@ -33,7 +34,12 @@ export type TelegramApiMethod =
   | "setMyCommands"
   | "setMyDescription"
   | "setMyShortDescription"
-  | "setChatMenuButton";
+  | "setChatMenuButton"
+  | "getMe"
+  | "getStickerSet"
+  | "createNewStickerSet"
+  | "addStickerToSet"
+  | "replaceStickerInSet";
 
 function safeTelegramDiagnostic(value: string, token: string): string {
   const withoutToken = token ? value.replaceAll(token, "[redacted]") : value;
@@ -66,7 +72,32 @@ export function refusedByTelegram(error: unknown): boolean {
     error.httpStatus >= 400 && error.httpStatus < 500 && error.httpStatus !== 429;
 }
 
+/** Whether a message refused with Nishon's emoji may be sent with ordinary ones. */
+const mayBeTheEmoji = (error: unknown): boolean =>
+  error instanceof TelegramBotApiError && error.httpStatus === 400 &&
+  // These say nothing about the emoji, and a second try would undo the message.
+  !/not modified|chat not found|message to edit|can't be edited/i.test(error.description ?? "");
+
 export async function telegramApiRequest<T>(
+  token: string,
+  method: TelegramApiMethod,
+  payload: Record<string, unknown>,
+  fetcher: typeof fetch,
+  signal?: AbortSignal,
+  upload?: TelegramUpload,
+): Promise<T> {
+  const ours = withNishonEmoji(payload);
+  if (ours) {
+    try {
+      return await request<T>(token, method, ours, fetcher, signal, upload);
+    } catch (error) {
+      if (!mayBeTheEmoji(error)) throw error;
+    }
+  }
+  return request<T>(token, method, payload, fetcher, signal, upload);
+}
+
+async function request<T>(
   token: string,
   method: TelegramApiMethod,
   payload: Record<string, unknown>,

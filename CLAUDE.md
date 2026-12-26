@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 231 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 234 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
@@ -224,6 +224,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Sayt `backend/src` dagi uchta sof faylni import qiladi: `badgeArt.ts`, `friendsText.ts`, `achievementCards.ts`. Ularga Node yoki baza kodini import qilmang: Vercel saytni `backend/node_modules` siz yig'adi (shu holatda build tekshirildi).
 - Steam statistikasidagi qurollar ro'yxatiga Zeus, HE granata va Molotov qo'shildi, "eng yaxshi natija" ga kirmaydi.
 - Sinaldi: vaqtinchalik baza va o'ylab topilgan ma'lumot bilan brauzerda (mini app 375, sayt 1280 piksel), taklif kodi Telegram orqali kirishda API'da, mukofot DB testida. Sinalmagan: haqiqiy Telegramdagi ko'rinish va rasm yuborish, Steam orqali kirgan taklif, molotov killining haqiqiy demodagi nomi (`inferno` deb olingan).
+
+## Botdagi premium belgilar (2026-12-26)
+
+- Bot xabarlari va tugmalarida Nishon'ning o'z belgilari: "Rangli katak" uslubi, chizmasi `backend/src/brand/botEmoji.ts`, to'plam ochiq: `https://t.me/addemoji/nishon_by_nishoncs2_bot` (26 ta). Bot egasida Telegram Premium bo'lgandagina ko'rinadi, shart: bot faqat o'zi yuborgan xabarda ishlatadi.
+- Matnlarda oddiy emoji yoziladi, `telegramEmoji.ts` uni yuborishdan oldin almashtiradi (HTML matn va tugma boshidagi emoji). Telegram 400 qaytarsa, xabar oddiy emoji bilan qayta yuboriladi. Buyruqlar menyusi va tavsifda premium belgi mumkin emas (Bot API).
+- Chizma o'zgarsa yoki yangi belgi qo'shilsa: `npm run telegram-emoji` (`backend/` dan), u to'plamni yangilaydi va `telegramEmojiIds.ts` ni qayta yozadi. ID'lar almashadi, shuning uchun darrov commit va push qiling. Faqat foydalanuvchi ruxsati bilan.
+- Haqiqiy Telegramga sinov xabari yuborildi: 26 ta belgi va 7 ta tugma belgisi qabul qilindi. Botning ochiq tavsifi va buyruqlar menyusi (B variant) ham yozildi.
 
 ## Nishon nomi va milliy dizayn (2026-12-25)
 

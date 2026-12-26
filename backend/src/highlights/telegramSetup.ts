@@ -9,15 +9,15 @@ import { appLanguages, type AppLanguage } from "./momentText.js";
 
 const descriptions: Record<AppLanguage, { full: string; short: string }> = {
   uz: {
-    full: "Siz o‘ynang. Klipni biz topamiz.\n\nCS2 matchingizdagi eng zo‘r momentlarni topib, tayyor klipni shu yerga yuboraman. Parolingizni so‘ramayman.\n\nBoshlash uchun Start’ni bosing 👇",
+    full: "Siz o‘ynang. Klipni biz topamiz.\n\n🎬 CS2 matchingizdan tayyor klip\n🏅 Yutuqlar va do‘stlar bilan solishtirish\n🎁 Birinchi klip sovg‘a, har do‘st uchun yana +2\n\nParolingizni so‘ramayman. Start’ni bosing 👇",
     short: "CS2 matchingizdan tayyor kliplar. Steam orqali ulanadi.",
   },
   ru: {
-    full: "Вы играете. Клип найдём мы.\n\nНахожу лучшие моменты в ваших матчах CS2 и присылаю готовый клип сюда. Пароль не спрашиваю.\n\nНажмите Start, чтобы начать 👇",
+    full: "Вы играете. Клип найдём мы.\n\n🎬 Готовые клипы из ваших матчей CS2\n🏅 Достижения и сравнение с друзьями\n🎁 Первый клип в подарок, и ещё +2 за каждого друга\n\nПароль не спрашиваю. Нажмите Start 👇",
     short: "Готовые клипы из ваших матчей CS2. Вход через Steam.",
   },
   en: {
-    full: "You play. We find the clip.\n\nI find the best moments in your CS2 matches and send the finished clip here. I never ask for your password.\n\nPress Start to begin 👇",
+    full: "You play. We find the clip.\n\n🎬 Finished clips from your CS2 matches\n🏅 Achievements and a comparison with friends\n🎁 The first clip is a gift, +2 more for each friend\n\nI never ask for your password. Press Start 👇",
     short: "Finished clips from your CS2 matches. Sign in through Steam.",
   },
 };

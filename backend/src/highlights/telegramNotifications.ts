@@ -1,3 +1,4 @@
+import { withNishonEmoji } from "./telegramEmoji.js";
 import { lstat, readFile } from "node:fs/promises";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
@@ -119,11 +120,21 @@ export async function sendTelegramVideo(
     throw new TelegramDeliveryError("telegram_video_integrity_failed", false);
   }
 
+  const message = {
+    caption: details.caption ?? "Nishon",
+    parse_mode: "HTML",
+    ...(details.replyMarkup ? { reply_markup: details.replyMarkup } : {}),
+  };
   const body = new FormData();
   body.set("chat_id", chatId);
   body.set("supports_streaming", "true");
-  body.set("caption", details.caption ?? "Nishon");
-  body.set("parse_mode", "HTML");
+  const setMessage = (fields: Record<string, unknown>) => {
+    for (const [key, value] of Object.entries(fields)) {
+      body.set(key, typeof value === "string" ? value : JSON.stringify(value));
+    }
+  };
+  const withEmoji = withNishonEmoji(message);
+  setMessage(withEmoji ?? message);
   // Without these, some Telegram apps show the clip square or with no length.
   if (details.width && details.height) {
     body.set("width", String(details.width));
@@ -132,25 +143,25 @@ export async function sendTelegramVideo(
   if (details.durationMs) {
     body.set("duration", String(Math.max(1, Math.round(details.durationMs / 1000))));
   }
-  if (details.replyMarkup) {
-    body.set("reply_markup", JSON.stringify(details.replyMarkup));
-  }
   body.set(
     "video",
     new Blob([new Uint8Array(video)], { type: "video/mp4" }),
     "nishon-klip.mp4",
   );
 
+  const post = () => fetcher(`https://api.telegram.org/bot${token}/sendVideo`, {
+    method: "POST",
+    body,
+    signal: AbortSignal.timeout(100_000),
+  });
   let response: Response;
   try {
-    response = await fetcher(
-      `https://api.telegram.org/bot${token}/sendVideo`,
-      {
-        method: "POST",
-        body,
-        signal: AbortSignal.timeout(100_000),
-      },
-    );
+    response = await post();
+    if (response.status === 400 && withEmoji) {
+      // Without the owner's Premium the clip still goes, with ordinary emoji.
+      setMessage(message);
+      response = await post();
+    }
   } catch {
     throw new TelegramDeliveryError("telegram_network_error", true);
   }
