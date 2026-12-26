@@ -250,6 +250,12 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Video joylari: Steam orqali kirish bloki, profildagi match kodlari qatori, mini app'dagi qadamlar ostida (`SteamGuide.tsx`) va botda "Steam'ni qanday ulash" tugmasi (`guide`).
 - O'ylab topilgan ma'lumot bilan lokal brauzerda ko'rildi. Botdagi video haqiqiy Telegramga hali yuborilmagan.
 
+## Ikkinchi kod chiqmasa (2026-12-27)
+
+- Prime yo'q akkauntda Steam sahifasida faqat autentifikatsiya kodi chiqdi, `CSGO-` kodi yo'q (foydalanuvchining sinovi: Competitive o'ynalgandan keyin ham yo'q). Sababi Valve hujjatida tasdiqlanmagan. Bitta kod foyda bermaydi: `GetNextMatchSharingCode` ga ma'lum match kodi shart.
+- `NoMatchCode.tsx`: sababi, o'yindan kod olish va demo yuklash yo'li. Profildagi kodlar shaklida (kod saqlanmagan bo'lsa) va mini app'da (Steam ulangan, kod yo'q bo'lsa), botda video izohining ostida. Lokal brauzerda sinaldi.
+- Prime'siz: Premier yopiq, Competitive ochiq (unvonsiz). FACEIT ham 2025-yil yanvaridan yangi ulanganlardan Prime so'raydi (uchinchi tomon manbalari, FACEIT'ning o'z sahifasi ochilmadi), shuning uchun Prime'siz odamga FACEIT'ni asosiy yo'l qilib ko'rsatmang.
+
 ## Majburiy kanal obunasi (2026-12-26)
 
 - Bot klipni faqat `@nishoncs2` kanali obunachisiga beradi (`channelMembership.ts`, `getChatMember`). Obunasiz odamga momentlar, kliplar, yutuqlar, do'stlar va klip yaratish o'rnida sababi yozilgan obuna ekrani chiqadi. Til, sozlamalar, yordam, klipni o'chirish va Telegram'ni uzish ochiq qoladi.

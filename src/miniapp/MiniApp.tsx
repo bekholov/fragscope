@@ -11,6 +11,7 @@ import SampleVideo from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
+import NoMatchCode from "../components/auth/NoMatchCode";
 import SteamGuide from "../components/auth/SteamGuide";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
 import { matchResult } from "../statistics/matchResult";
@@ -46,6 +47,7 @@ function feel(kind: "success" | "error") {
 
 // Steam sign-in belongs in the person's own browser, not in this window.
 const openSite = () => WebApp.openLink(`${window.location.origin}/#dashboard`);
+const openUpload = () => WebApp.openLink(`${window.location.origin}/#dashboard/matches`);
 const openProfile = () => WebApp.openLink(`${window.location.origin}/#dashboard/profile`);
 
 function errorText(error: unknown, t: Copy): string {
@@ -761,6 +763,7 @@ function Home({ me, account, t, reloadMe }: {
             <>
               <SetupCard account={account} gift={data?.matches.length === 0} t={t} />
               <SteamGuide language={me.language} />
+              {account.steamLinked && <NoMatchCode language={me.language} onUpload={openUpload} />}
             </>
           )}
           {data && (tab === "clips"

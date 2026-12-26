@@ -9,6 +9,7 @@ import {
 import { agoText } from "../../dayText";
 import type { Translations } from "../../i18n/types";
 import ConnectionRow from "./ConnectionRow";
+import NoMatchCode from "./NoMatchCode";
 import SteamGuide from "./SteamGuide";
 
 type SteamMatchHistoryCredentialsProps = {
@@ -232,6 +233,7 @@ function SteamMatchHistoryCredentials({
             </button>
           </div>
         </label>
+        {!configured ? <NoMatchCode language={t.languageCode} /> : null}
         <div className="steam-match-history-actions">
           <button type="submit" disabled={busy}>
             {busy
