@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-029 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-030 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-030. 030 hali production'da yo'q (push bilan qo'llanadi). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-030. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -216,7 +216,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi.
 - Brauzerda haqiqiy API, vaqtinchalik baza va o'ylab topilgan matchlar bilan 375 va 1280 pikselda sinaldi. Haqiqiy matchlar bilan ko'rilmagan, telefondagi ulashish oynasi ham sinalmagan.
 
-## Taklif sovg'asi, mini app va botdagi yangi bo'limlar (2026-12-26, migration 030)
+## Taklif sovg'asi, mini app va botdagi yangi bo'limlar (2026-12-26, migration 030, production'da)
 
 - Do'st taklif qilish (`backend/src/statistics/invites.ts`, `InviteCard.tsx`): har odamning o'z havolasi `/?invite=<kod>`. Kod brauzerda `nishon_invite` cookie'sida 30 kun turadi (`src/invite.ts`), yangi akkaunt ochilganda server uni yozib oladi va o'chiradi. Do'st match kodlarini kiritib, birinchi matchi tahlil qilingach, taklif qilganga shu oyga +2 klip (`bonus_highlights`) qo'shiladi va bot xabar beradi. Oyiga 5 ta do'stgacha, qolgani keyingi oyga o'tadi. Soni `friendsText.ts` dagi `clipsPerFriend` va `friendsPerMonth`.
 - Mukofotni serverdagi bot jarayoni har daqiqada tekshiradi (`telegramLinkWorker.ts`). Bitta Steam akkaunt bir marta sanaladi: xeshi `invite_rewards` da akkaunt o'chirilsa ham qoladi (`SESSION_SECRET` ga bog'liq).
