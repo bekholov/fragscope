@@ -52,7 +52,6 @@ const account: BotAccount = {
   steamLinked: true,
   matchCodesSaved: true,
   notificationsEnabled: true,
-  autoClips: true,
   clipsUsed: 2,
   clipLimit: 5,
   matches: 3,
@@ -97,6 +96,7 @@ function bot(options: {
   fail?: string;
   chosen?: boolean;
   admin?: boolean;
+  gift?: boolean;
   createResult?: string | null;
 } = {}) {
   const calls: Array<{ method: string; payload: Payload; upload?: TelegramUpload }> = [];
@@ -136,7 +136,7 @@ function bot(options: {
     shareClip: async () => null,
     unshareClip: async () => false,
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
-    setAutoClips: async (...args) => { events.push(["auto", ...args]); },
+    giveWelcomeClip: async () => options.gift ?? false,
   };
   const deps = {
     store,
@@ -204,10 +204,15 @@ test("a new person picks a language first and is greeted in it", async () => {
   assert.match(greeting?.media?.caption ?? "", /1\. Войдите на сайт через Steam/);
   assert.equal(chat.last("answerCallbackQuery")?.text, "Язык: русский");
 
+  // The sample clip follows by itself, this once.
+  assert.match(greeting?.media?.caption ?? "", /первый клип мы подарим/);
+  assert.equal(chat.calls.filter((call) => call.method === "sendVideo").length, 1);
+
   // Next time there is no question, and the picture is not uploaded again.
   await chat.say("/start");
   assert.match(chat.last("sendPhoto")?.caption ?? "", /Привет, Ali!/);
   assert.equal(chat.calls.at(-1)?.upload, undefined);
+  assert.equal(chat.calls.filter((call) => call.method === "sendVideo").length, 1);
   assert.equal(chat.last("sendPhoto")?.photo, "picture-id");
 });
 
@@ -254,6 +259,11 @@ test("a valid start code links the account and turns delivery on", async () => {
   assert.deepEqual(chat.calls.map((call) => call.method), ["sendPhoto", "sendPhoto"]);
   await chat.say("/start short");
   assert.equal(chat.events.length, 2);
+
+  // Their match was already there, so the gift clip starts at once.
+  const gifted = bot({ gift: true });
+  await gifted.say(`/start ${"A".repeat(43)}`);
+  assert.match(gifted.last("sendMessage")?.text ?? "", /Birinchi klipingiz bizdan sovg‘a/);
 });
 
 test("menus name what is missing and escape names", async () => {
@@ -342,17 +352,11 @@ test("settings change in place; disconnecting asks first", async () => {
   await chat.press("notify:off");
   await chat.press("news:off");
   assert.deepEqual(chat.events, [["notify", "user-1", false], ["news", "42", false]]);
-  // Automatic clips need delivery, so their switch hides along with it.
-  assert.ok(!actions(chat.calls[0].payload).includes("auto:off"));
   assert.equal(chat.calls[0].method, "editMessageText");
   assert.equal(chat.calls[0].payload.message_id, 7);
 
-  await chat.press("auto:off");
-  assert.deepEqual(chat.events.at(-1), ["auto", "user-1", false]);
-  assert.ok(actions(chat.last("editMessageText")).includes("auto:on"));
-
   await chat.press("unlink");
-  assert.equal(chat.events.length, 3);
+  assert.equal(chat.events.length, 2);
   await chat.press("unlink:yes");
   assert.deepEqual(chat.events.at(-1), ["unlink", "user-1"]);
 
@@ -555,7 +559,7 @@ test("texts fit Telegram's limits in every language", () => {
     // A pop-up holds 200.
     for (const text of [
       ...Object.values(t.createErrors), t.createStarted, t.createStartedSilent,
-      t.deliveryOn, t.deliveryOff, t.newsOff, t.autoOn, t.autoOff, t.clipNeedsDelivery, t.unlinkFailed,
+      t.deliveryOn, t.deliveryOff, t.newsOff, t.gift, t.giftStarted, t.clipNeedsDelivery, t.unlinkFailed,
     ]) assert.ok(text.length <= 200, text);
     for (const { command, description } of botCommands(language)) {
       assert.match(command, /^[a-z_]{1,32}$/);

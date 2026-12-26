@@ -18,7 +18,7 @@ match data → demo yuklash → parsing → moment aniqlash → clip render → 
 - Asosiy demo manbasi: Steam (Premier, Competitive). FACEIT rasmiy ruxsat olingach. FACEIT kodi o'chirilmaydi.
 
 Raqobatchi qanday ishlaydi (o'z saytidagi ma'lumot):
-Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) → match o'zi qo'shiladi → eng yaxshi moment Telegram'ga o'zi keladi → qolganlarini "Yaratish" tugmasi bilan. 2026-12-26 dagi narxi: Force Buy (1080p60) 3 oyga 94 500, yiliga 270 000 so'm; Full Buy (1080p120, raqib nigohi) 3 oyga 136 500, yiliga 390 000 so'm. FACEIT matchlari ham avtomatik, KAST va reyting, skin sovg'ali oylik liga bor. Ikkinchi raqib csdemo.uz: 37 ko'rsatkich, 2D replay, ochiq kliplar lentasi, kunlik bepul tangalar, o'zbek tili. To'lov: Click, Payme, Uzum, Uzcard, Humo, Visa.
+Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) → match o'zi qo'shiladi → eng yaxshi moment Telegram'ga o'zi keladi → qolganlarini "Yaratish" tugmasi bilan. 2026-12-26 dagi narxi: Force Buy (1080p60) 3 oyga 94 500, yiliga 270 000 so'm; Full Buy (1080p120, raqib nigohi) 3 oyga 136 500, yiliga 390 000 so'm. Bu aksiya narxi (31-dekabrgacha), oddiysi oyiga 45 000 va 65 000. Klip soni saytida yozilmagan. FACEIT matchlari ham avtomatik, KAST va reyting, skin sovg'ali oylik liga bor. Ikkinchi raqib csdemo.uz: 37 ko'rsatkich, 2D replay, ochiq kliplar lentasi, kunlik bepul tangalar, o'zbek tili. To'lov: Click, Payme, Uzum, Uzcard, Humo, Visa.
 
 Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiyada avtomatik Steam ulanishi shart.
 
@@ -65,13 +65,19 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
 - `nishoncs.uz` hali `.uz` zonasida ko'rinmaydi. Ochilgach: Render'dagi 4 manzil, push, Vercel'da eski manzildan yo'naltirish, bot tugmasi, kanal posti (`namunalar/kanal/`).
 
+## Sovg'a klip (2026-12-26, migration 029, hali production'da emas)
+
+- Avtomatik klip endi har matchdan emas: to'liq ro'yxatdan o'tgan odamga (Steam, match kodlari, Telegram va klip yuborish yoqilgan) bir marta sovg'a (`welcomeClip.ts`, `db/welcomeClips.ts`). Oylik limitga kirmaydi: o'sha oyga `bonus_highlights` ga 1 qo'shiladi. Pastdagi "avtomatik klip" haqidagi eski yozuvlar o'z kuchini yo'qotgan.
+- Sovg'a match tahlilidan keyin yoki, match avval tahlil qilingan bo'lsa, Telegram ulanganda beriladi. Olgani Steam ID xeshi bilan `welcome_clips` da qoladi (akkaunt o'chirilsa ham, `SESSION_SECRET` ga bog'liq). Avval avtomatik klip olganlarga berilmaydi. Chiqmasa, odamga xabar va "Qayta urinish" boradi.
+- Bot birinchi til tanlangandan keyin namuna klipni o'zi yuboradi. Sozlamalardagi avtomatik klip tugmasi bot va mini app'dan olindi, `auto_clips_enabled` ustuni ishlatilmaydi. Paneldagi `auto_clips` kaliti sovg'ani boshqaradi.
+
 ## Tuzilma
 
 - `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, bo'limlar ham hash orqali: `#dashboard/matches`, `/clips`, `/league`, `/profile` (`src/dashboardRoute.ts`). Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-028. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-029. 028 gacha production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 

@@ -39,7 +39,6 @@ declare module "fastify" {
 const settingsSchema = z.strictObject({
   language: z.enum(appLanguages as [AppLanguage, ...AppLanguage[]]),
   delivery: z.boolean(),
-  autoClips: z.boolean(),
   news: z.boolean(),
 }).partial();
 
@@ -104,7 +103,6 @@ export function registerMiniAppRoutes(
           steamLinked: linked.steamLinked,
           matchCodesSaved: linked.matchCodesSaved,
           delivery: linked.notificationsEnabled,
-          autoClips: linked.autoClips,
           clipsUsed: linked.clipsUsed,
           clipLimit: linked.clipLimit,
         },
@@ -298,14 +296,13 @@ export function registerMiniAppRoutes(
       const body = settingsSchema.safeParse(request.body);
       if (!body.success) return reply.code(400).send({ error: "Invalid settings", code: "invalid" });
       const { telegramUserId } = person(request);
-      const { language, news, delivery, autoClips } = body.data;
+      const { language, news, delivery } = body.data;
       if (language !== undefined) await store.setLanguage(telegramUserId, language);
       if (news !== undefined) await store.setNews(telegramUserId, news);
-      if (delivery !== undefined || autoClips !== undefined) {
+      if (delivery !== undefined) {
         const linked = await account(request);
         if (!linked) return reply.code(409).send(notLinked);
-        if (delivery !== undefined) await store.setNotifications(linked.userId, delivery);
-        if (autoClips !== undefined) await store.setAutoClips(linked.userId, autoClips);
+        await store.setNotifications(linked.userId, delivery);
       }
       return { status: "saved" };
     });

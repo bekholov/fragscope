@@ -19,7 +19,7 @@ import { botCopy } from "./telegramBotCopy.js";
 /** What happened to the clip of the match's best moment. */
 export type ReportedClipState = "recording" | "limit" | "pick" | "none";
 
-// The automatic clip and the report must name the same moment.
+// The gift clip and the report must name the same moment.
 export const bestMomentOrder =
   "score.score DESC, moment.kill_count DESC, moment.headshot_count DESC, moment.id";
 

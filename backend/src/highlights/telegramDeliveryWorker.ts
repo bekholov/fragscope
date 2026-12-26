@@ -214,8 +214,7 @@ type FailedClip = {
   errorCode: string | null;
 };
 
-// Takes one clip that the person asked for and that failed for good. Clips the
-// bot started by itself fail quietly: nobody is waiting for them.
+// Takes one clip that failed for good, the gift clip too: it was promised.
 export async function claimFailedClip(): Promise<FailedClip | null> {
   const result = await pool.query<FailedClip>(
     `WITH candidate AS (
@@ -229,7 +228,6 @@ export async function claimFailedClip(): Promise<FailedClip | null> {
         AND account.verified_at IS NOT NULL
        WHERE render.status IN ('failed', 'blocked')
          AND render.failure_notified_at IS NULL
-         AND render.is_automatic = FALSE
          AND render.entitlement_reserved = FALSE
          AND render.updated_at > NOW() - INTERVAL '1 day'
        ORDER BY render.updated_at

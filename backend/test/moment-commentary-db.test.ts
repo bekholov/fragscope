@@ -10,7 +10,7 @@ import {
 import { adminPanelStore } from "../src/admin/adminPanelStore.js";
 import { adminStore } from "../src/highlights/telegramAdmin.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
-import { queueAutomaticClip } from "../src/highlights/processingWorker.js";
+import { giveWelcomeClip, queueWelcomeClip } from "../src/highlights/welcomeClip.js";
 import {
   claimFailedClip,
   claimNextTelegramDelivery,
@@ -140,7 +140,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       [userId, planId],
     );
 
-    // The best moment becomes a clip by itself, once, unless switched off.
+    // The best moment is a gift, once, after every step of signing up.
     const adapter = [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] as const;
     config.CS2_CAPTURE_ADAPTER = "test.mjs";
     config.CS2_CAPTURE_ADAPTER_VERSION = "test";
@@ -164,21 +164,31 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
          VALUES ($1, $3, $4, 'test', 40, '{}', '{}'), ($2, $3, $4, 'test', 99, '{}', '{}')`,
         [momentId, rival.rows[0].id, parseId, userId],
       );
-      assert.equal(await queueAutomaticClip(jobId), "pick");
+      assert.equal(await queueWelcomeClip(jobId), "pick");
       await pool.query(
         "INSERT INTO telegram_notification_preferences (user_id, clips_enabled) VALUES ($1, TRUE)",
         [userId],
       );
-      await telegramBotStore.setAutoClips(userId, false);
-      assert.equal(await queueAutomaticClip(jobId), "pick");
-      await telegramBotStore.setAutoClips(userId, true);
-      assert.equal(await queueAutomaticClip(jobId), "recording");
-      assert.equal(await queueAutomaticClip(jobId), "recording");
+      assert.equal(await queueWelcomeClip(jobId), "pick");
+      await pool.query(
+        `INSERT INTO steam_match_credentials (provider_account_id, ciphertext, iv, auth_tag, encryption_version)
+         SELECT id, '\\x00', decode(repeat('00', 12), 'hex'), decode(repeat('00', 16), 'hex'), 1
+         FROM provider_accounts WHERE user_id = $1 AND provider = 'steam'`,
+        [userId],
+      );
+      assert.equal(await queueWelcomeClip(jobId), "recording");
+      assert.equal(await queueWelcomeClip(jobId), "recording");
       const automatic = await pool.query(
         "SELECT moment_id, is_automatic, status FROM highlight_render_jobs WHERE user_id = $1",
         [userId],
       );
       assert.deepEqual(automatic.rows, [{ moment_id: momentId, is_automatic: true, status: "queued" }]);
+
+      const extra = await pool.query(
+        "SELECT bonus_highlights, reserved_highlights FROM user_monthly_usage WHERE user_id = $1",
+        [userId],
+      );
+      assert.deepEqual(extra.rows, [{ bonus_highlights: 1, reserved_highlights: 1 }]);
 
       // Every match is reported once; an unreachable Telegram gets it later.
       await pool.query(
@@ -217,9 +227,13 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
 
       await pool.query("DELETE FROM highlight_render_jobs WHERE user_id = $1", [userId]);
       await pool.query("UPDATE user_monthly_usage SET reserved_highlights = 5 WHERE user_id = $1", [userId]);
-      assert.equal(await queueAutomaticClip(jobId), "limit");
+      // The gift is not given twice, whether or not its clip still exists.
+      assert.equal(await queueWelcomeClip(jobId), "pick");
+      assert.equal(await giveWelcomeClip(userId), false);
+      await pool.query("UPDATE user_monthly_usage SET reserved_highlights = 6 WHERE user_id = $1", [userId]);
+      assert.equal(await queueWelcomeClip(jobId), "limit");
       await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, enemyId]);
-      assert.equal(await queueAutomaticClip(jobId), "none");
+      assert.equal(await queueWelcomeClip(jobId), "none");
       await pool.query("UPDATE faceit_demo_moments SET player_steam_id = $2 WHERE id = $1", [momentId, steamId]);
     } finally {
       [config.CS2_CAPTURE_ADAPTER, config.CS2_CAPTURE_ADAPTER_VERSION] = adapter;
@@ -335,9 +349,8 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       userId,
       steamName: "Ali",
       steamLinked: true,
-      matchCodesSaved: false,
+      matchCodesSaved: true,
       notificationsEnabled: true,
-      autoClips: true,
       clipsUsed: 1,
       clipLimit: 5,
       matches: 1,
@@ -361,7 +374,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     );
     assert.equal(details.width, 1280);
     await pool.query("UPDATE highlight_render_jobs SET is_automatic = TRUE WHERE id = $1", [renderId]);
-    assert.match((await loadDeliveryDetails(job)).caption ?? "", /^Oxirgi matchingizdagi/);
+    assert.match((await loadDeliveryDetails(job)).caption ?? "", /^🎁/);
     await pool.query("UPDATE telegram_video_deliveries SET status = 'sent' WHERE user_id = $1", [userId]);
     assert.equal(await telegramBotStore.queueClip(userId, videoId, true), false);
     const verticalId = randomUUID();
@@ -374,7 +387,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.equal(await telegramBotStore.queueClip(userId, videoId, true), true);
     const vertical = await loadDeliveryDetails(job);
     assert.deepEqual([vertical.width, vertical.height], [720, 1280]);
-    assert.doesNotMatch(vertical.caption ?? "", /^Oxirgi/);
+    assert.doesNotMatch(vertical.caption ?? "", /^🎁/);
     await pool.query("UPDATE highlight_render_jobs SET status = 'completed' WHERE id = $1", [renderId]);
     const claimed = await claimNextTelegramDelivery("test", 60);
     assert.equal(claimed?.storage_id, verticalId);

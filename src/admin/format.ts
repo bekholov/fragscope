@@ -125,8 +125,8 @@ export const switchNames: Record<SwitchName, { title: string; off: string }> = {
     off: "O‘chirilsa, yangi klip navbatga tushmaydi. Navbatdagilari yoziladi.",
   },
   auto_clips: {
-    title: "Matchdan keyin avtomatik klip",
-    off: "O‘chirilsa, klip faqat odam so‘raganda yaratiladi.",
+    title: "Yangi odamga sovg‘a klip",
+    off: "O‘chirilsa, sovg‘a yozilmaydi. Qayta yoqilsa, keyingi matchidan beriladi.",
   },
   demo_uploads: {
     title: "Demo faylni saytga yuklash",

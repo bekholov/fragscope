@@ -8,7 +8,6 @@ export type Account = {
   steamLinked: boolean;
   matchCodesSaved: boolean;
   delivery: boolean;
-  autoClips: boolean;
   clipsUsed: number;
   clipLimit: number | null;
 };
@@ -16,7 +15,6 @@ export type Me = { language: AppLanguage; newsEnabled: boolean; account: Account
 export type Settings = {
   language: AppLanguage;
   delivery: boolean;
-  autoClips: boolean;
   news: boolean;
 };
 

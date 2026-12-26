@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
+import { takeWelcomeClip } from "../db/welcomeClips.js";
 import {
   lockActiveSubscriptionPlan,
   reserveMonthlyHighlight,
@@ -23,7 +24,7 @@ export type CreateClipResult =
 export async function createUserClipJob(
   userId: string,
   momentId: string,
-  automatic = false,
+  gift = false,
 ): Promise<CreateClipResult> {
   const refusal = await clipRefusal(userId);
   if (refusal) return { ok: false, statusCode: 409, code: refusal };
@@ -107,6 +108,10 @@ export async function createUserClipJob(
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "rendering_disabled" };
     }
+    if (gift && !(await takeWelcomeClip(client, userId))) {
+      await client.query("ROLLBACK");
+      return { ok: false, statusCode: 409, code: "welcome_clip_taken" };
+    }
     const periodStart = await reserveMonthlyHighlight(
       client,
       userId,
@@ -131,7 +136,7 @@ export async function createUserClipJob(
         userId,
         periodStart,
         job.source_provider,
-        automatic,
+        gift,
       ],
     );
     if (!inserted.rowCount) {

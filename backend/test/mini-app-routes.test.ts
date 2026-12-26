@@ -50,7 +50,7 @@ function mini(options: {
   const events: unknown[][] = [];
   const account = options.account === null ? null : {
     userId: "user-1", steamName: "Ali", steamLinked: true, matchCodesSaved: true,
-    notificationsEnabled: true, autoClips: true, clipsUsed: 1, clipLimit: 5,
+    notificationsEnabled: true, clipsUsed: 1, clipLimit: 5,
     matches: 1, moments: 1, ...options.account,
   };
   const log = (name: string) => async (...args: unknown[]) => { events.push([name, ...args]); };
@@ -87,7 +87,6 @@ function mini(options: {
     setLanguage: log("language"),
     setNews: log("news"),
     setNotifications: log("delivery"),
-    setAutoClips: log("auto"),
   } as unknown as TelegramBotStore;
   const app = Fastify();
   registerMiniAppRoutes(app, {
@@ -252,9 +251,9 @@ test("settings change only what was sent", async () => {
   const save = (payload: object) =>
     app.inject({ method: "POST", url: "/api/app/settings", headers, payload });
   assert.equal((await save({ language: "en", news: false })).statusCode, 200);
-  assert.equal((await save({ autoClips: false })).statusCode, 200);
+  assert.equal((await save({ delivery: false })).statusCode, 200);
   assert.deepEqual(events.filter(([name]) => name !== "user"), [
-    ["language", "42", "en"], ["news", "42", false], ["auto", "user-1", false],
+    ["language", "42", "en"], ["news", "42", false], ["delivery", "user-1", false],
   ]);
   assert.equal((await save({ language: "de" })).statusCode, 400);
   assert.equal((await save({ userId: "user-2" })).statusCode, 400);

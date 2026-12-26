@@ -307,6 +307,8 @@ export async function handleTelegramUpdate(
           t.hello(name),
           t.introGuest,
           "",
+          t.gift,
+          "",
           `<b>${t.stepsTitle}</b>`,
           ...t.steps.map((step, index) => `${index + 1}. ${step}`),
           "",
@@ -330,6 +332,7 @@ export async function handleTelegramUpdate(
       text: [
         t.hello(name),
         missing ?? t.introReady,
+        ...(missing && account.matches === 0 ? ["", t.gift] : []),
         "",
         `${t.matches}: <b>${account.matches}</b>`,
         `${t.moments}: <b>${account.moments}</b>`,
@@ -370,12 +373,6 @@ export async function handleTelegramUpdate(
             ...(account.notificationsEnabled ? {} : { style: "success" as const }),
           }]
         : siteButton(t.buttonConnect, "success"),
-      account?.notificationsEnabled
-        ? [{
-            text: t.auto(account.autoClips),
-            callback_data: account.autoClips ? "auto:off" : "auto:on",
-          }]
-        : [],
       [{ text: t.news(news), callback_data: news ? "news:off" : "news:on" }],
       [{ text: t.buttonLanguage, callback_data: "language" }],
       account ? [{ text: t.buttonUnlink, callback_data: "unlink", style: "danger" }] : [],
@@ -436,6 +433,23 @@ export async function handleTelegramUpdate(
     if (pressedMessage?.isPhoto && !languageChanged) await show(screen);
     else if (pressedMessage?.isText) await show(screen);
     else await showPicture(language, screen);
+  };
+  const sendSample = async (): Promise<boolean> => {
+    const name = `sample-${language}`;
+    const known = fileIds.get(name);
+    const sent = await send("sendVideo", {
+      chat_id: telegramUserId,
+      supports_streaming: true,
+      width: 960,
+      height: 540,
+      caption: t.sampleCaption,
+      parse_mode: "HTML",
+      ...(known ? { video: known } : {}),
+    }, known ? undefined : { field: "video", path: sampleClip(language), type: "video/mp4" });
+    const fileId = uploadedFileId(sent.result);
+    if (fileId) fileIds.set(name, fileId);
+    if (!sent.ok) fileIds.delete(name);
+    return sent.ok;
   };
   const showLanguages = () => showPicture("language", {
     text: languagePrompt,
@@ -547,6 +561,10 @@ export async function handleTelegramUpdate(
         if (!answered) {
           await send("sendMessage", { chat_id: telegramUserId, text: t.link[result] });
         }
+        // The account is connected either way; the gift can come with a later match.
+        if (account && await store.giveWelcomeClip(account.userId).catch(() => false)) {
+          await send("sendMessage", { chat_id: telegramUserId, text: t.giftStarted });
+        }
       }
       if (botUser.languageChosen) await showHome();
       else await showLanguages();
@@ -568,6 +586,8 @@ export async function handleTelegramUpdate(
         languageChanged = true;
         notice = t.languageSaved;
         await showHome();
+        // Newcomers see at once what they will get.
+        if (!botUser.languageChosen && !await store.account(telegramUserId)) await sendSample();
       }
     } else if (action === "notify" && (value === "on" || value === "off")) {
       await needsAccount(async (account) => {
@@ -575,15 +595,6 @@ export async function handleTelegramUpdate(
         notice = value === "on" ? t.deliveryOn : t.deliveryOff;
         await show(settingsScreen(
           { ...account, notificationsEnabled: value === "on" },
-          botUser.newsEnabled,
-        ));
-      });
-    } else if (action === "auto" && (value === "on" || value === "off")) {
-      await needsAccount(async (account) => {
-        await store.setAutoClips(account.userId, value === "on");
-        notice = value === "on" ? t.autoOn : t.autoOff;
-        await show(settingsScreen(
-          { ...account, autoClips: value === "on" },
           botUser.newsEnabled,
         ));
       });
@@ -676,23 +687,7 @@ export async function handleTelegramUpdate(
         await open("clips");
       });
     } else if (action === "sample") {
-      const name = `sample-${language}`;
-      const known = fileIds.get(name);
-      const sent = await send("sendVideo", {
-        chat_id: telegramUserId,
-        supports_streaming: true,
-        width: 960,
-        height: 540,
-        caption: t.sampleCaption,
-        parse_mode: "HTML",
-        ...(known ? { video: known } : {}),
-      }, known ? undefined : { field: "video", path: sampleClip(language), type: "video/mp4" });
-      const fileId = uploadedFileId(sent.result);
-      if (fileId) fileIds.set(name, fileId);
-      if (!sent.ok) {
-        fileIds.delete(name);
-        notice = t.sampleMissing;
-      }
+      if (!await sendSample()) notice = t.sampleMissing;
     } else {
       await open(action, value);
     }

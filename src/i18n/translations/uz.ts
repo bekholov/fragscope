@@ -315,7 +315,7 @@ export const uz: Translations = {
   leagueSoonTitle: "Oylik klip ligasi tayyorlanmoqda",
   leagueSoonText: "Klipingizni ligaga yuborasiz, eng noyob momentlar oy oxirida reytingda chiqadi. Qoidalar va boshlanish sanasini shu yerda e’lon qilamiz.",
   homeSubtitle: "Matchlaringiz, momentlaringiz va kliplaringiz bir joyda.",
-  setupTitle: "Avtomatik kliplar uchun uch qadam",
+  setupTitle: "Uch qadam qiling, birinchi klip sovg‘a",
   setupSteam: "Steam’ni ulang",
   setupSteamText: "Steam’ning rasmiy sahifasi orqali. Parol bizga kelmaydi.",
   setupCodes: "Match kodlarini kiriting",

@@ -199,6 +199,20 @@ body {
   background: var(--grade-rare);
 }
 
+#app .setup-gift {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.setup-gift svg {
+  flex: none;
+  color: var(--grade-rare);
+}
+
 .sample-block {
   margin-top: 26px;
 }

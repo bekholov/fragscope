@@ -1,7 +1,7 @@
 import { SiteNotice } from "../notice/SiteNotice";
 import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
-import { Check, Clapperboard, Play, Settings2, Swords } from "lucide-react";
+import { Check, Clapperboard, Gift, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import SampleVideo from "../components/clips/SampleVideo";
 import MatchTimeline from "../components/moments/MatchTimeline";
@@ -82,7 +82,7 @@ function SampleBlock({ t, language }: { t: Copy; language: AppLanguage }) {
   );
 }
 
-function SetupCard({ account, t }: { account: Account; t: Copy }) {
+function SetupCard({ account, gift, t }: { account: Account; gift: boolean; t: Copy }) {
   const left = Number(!account.steamLinked) + Number(!account.matchCodesSaved);
   const steps = [
     { label: account.steamLinked ? t.setupSteamDone : t.setupSteam, done: account.steamLinked },
@@ -107,6 +107,7 @@ function SetupCard({ account, t }: { account: Account; t: Copy }) {
           </li>
         ))}
       </ol>
+      {gift && <p className="setup-gift"><Gift size={20} aria-hidden="true" /> {t.setupGift}</p>}
       <button type="button" className="main" onClick={openProfile}>
         {account.steamLinked ? t.enterCodes : t.connectSteam}
       </button>
@@ -524,13 +525,6 @@ function SettingsPage({ me, account, t, onSave }: {
         onChange={(delivery) => void save({ delivery })}
       />
       <Switch
-        label={t.autoClips}
-        text={account.delivery ? t.autoClipsText : t.autoNeedsDelivery}
-        on={account.delivery && account.autoClips}
-        disabled={saving || !account.delivery}
-        onChange={(autoClips) => void save({ autoClips })}
-      />
-      <Switch
         label={t.news}
         on={me.newsEnabled}
         disabled={saving}
@@ -689,7 +683,7 @@ function Home({ me, account, t, reloadMe }: {
           <h1>{tab === "matches" ? t.matches : t.clips}</h1>
           <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
           {error && <Failure code={error} t={t} onRetry={refresh} />}
-          {tab === "matches" && !ready && <SetupCard account={account} t={t} />}
+          {tab === "matches" && !ready && <SetupCard account={account} gift={data?.matches.length === 0} t={t} />}
           {data && (tab === "clips"
             ? (
               <ClipList

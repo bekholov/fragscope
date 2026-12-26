@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
-import { isSwitchedOn } from "../admin/siteSwitches.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { detectDemoMoments } from "./eventDetection.js";
 import {
@@ -16,9 +15,8 @@ import {
 import { LocalPrivateDemoStorage } from "./storage.js";
 import { scoreMoment, parseScoringWeights } from "./scoring.js";
 import { calculateClipBoundaries } from "./clipBoundaries.js";
-import { createUserClipJob } from "./renderRoutes.js";
+import { queueWelcomeClip } from "./welcomeClip.js";
 import {
-  bestMomentOrder,
   queueMatchReport,
   type ReportedClipState,
 } from "./matchReport.js";
@@ -445,46 +443,6 @@ async function persistParsedDemo(
   }
 }
 
-// Queues the player's best moment of a freshly parsed match for people whose
-// bot sends clips by itself. It uses the monthly quota like any other clip.
-export async function queueAutomaticClip(highlightJobId: string): Promise<ReportedClipState> {
-  const best = await pool.query<{
-    moment_id: string;
-    user_id: string;
-    automatic: boolean;
-  }>(
-    `SELECT moment.id AS moment_id, parsed.user_id,
-       (telegram.user_id IS NOT NULL
-        AND COALESCE(preference.clips_enabled AND preference.auto_clips_enabled, FALSE)
-       ) AS automatic
-     FROM faceit_demo_parses parsed
-     JOIN faceit_demo_moments moment ON moment.parse_id = parsed.id
-     JOIN faceit_demo_moment_scores score ON score.moment_id = moment.id
-     JOIN provider_accounts steam
-       ON steam.user_id = parsed.user_id
-      AND steam.provider = 'steam'
-      AND (steam.linkage_status = 'verified' OR steam.verified_at IS NOT NULL)
-      AND steam.provider_user_id = moment.player_steam_id
-     LEFT JOIN provider_accounts telegram
-       ON telegram.user_id = parsed.user_id
-      AND telegram.provider = 'telegram'
-      AND telegram.verified_at IS NOT NULL
-     LEFT JOIN telegram_notification_preferences preference
-       ON preference.user_id = parsed.user_id
-     WHERE parsed.highlight_job_id = $1
-       AND moment.clip_end_tick > moment.clip_start_tick
-     ORDER BY ${bestMomentOrder}
-     LIMIT 1`,
-    [highlightJobId],
-  );
-  const moment = best.rows[0];
-  if (!moment) return "none";
-  if (!moment.automatic || !(await isSwitchedOn("auto_clips"))) return "pick";
-  const result = await createUserClipJob(moment.user_id, moment.moment_id, true);
-  if (result.ok || result.code === "clip_already_requested") return "recording";
-  return result.code === "monthly_highlight_limit_reached" ? "limit" : "pick";
-}
-
 function failureDetails(error: unknown): { code: string; retryable: boolean } {
   if (error instanceof DemoParserProcessError) {
     return { code: error.code, retryable: error.retryable };
@@ -571,9 +529,9 @@ export async function processDemoParseJob(
     console.error(JSON.stringify({ stage: "demo_parser_worker", code }));
   let clipState: ReportedClipState = "pick";
   try {
-    clipState = await queueAutomaticClip(job.id);
+    clipState = await queueWelcomeClip(job.id);
   } catch {
-    logFailure("automatic_clip_failed");
+    logFailure("welcome_clip_failed");
   }
   try {
     await queueMatchReport(job.id, clipState);

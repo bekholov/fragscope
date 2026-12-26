@@ -63,7 +63,7 @@ export type LandingCopy = {
 
 export const landingCopy: Record<Language, LandingCopy> = {
   UZ: {
-    metaTitle: "Nishon: CS2 matchidan avtomatik kliplar",
+    metaTitle: "Nishon: CS2 matchingizdan tayyor kliplar",
     metaDescription:
       "Steam’ni ulang, CS2 o‘ynang. Nishon demodan ace, clutch va multi-kill momentlarini topadi, klip qiladi va Telegram’ga yuboradi. Oyiga 5 ta klip bepul.",
     skip: "Asosiy qismga o‘tish",
@@ -103,7 +103,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     steps: [
       { title: "Steam’ni ulang", text: "Steam orqali kiring va match tarixi uchun ikkita kodni kiriting. Ularni Steam’ning yordam sahifasi beradi." },
       { title: "O‘ynang", text: "Yangi Competitive va Premier matchlar o‘zi topiladi. Demo yuklanadi va har bir raund tekshiriladi." },
-      { title: "Klipni oling", text: "Telegram’ni ulasangiz, matchning eng yaxshi momenti o‘zi klip bo‘lib keladi. Boshqa momentni “Klip yaratish” bilan o‘zingiz tanlaysiz." },
+      { title: "Klipni oling", text: "Momentni tanlab, “Klip yaratish”ni bosasiz, tayyor klip Telegram’ga keladi. Birinchi klip bizdan sovg‘a: eng zo‘r momentingizni o‘zimiz yozib yuboramiz." },
     ],
     stepsSafe: "Steam parolingizni hech qachon so‘ramaymiz. Kirish Steam’ning o‘z sahifasida bo‘ladi, kodlar esa shifrlab saqlanadi.",
     aiTitle: "Klipingizga AI sharhlovchi",
@@ -132,7 +132,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceText: "Beta davrida hech narsa to‘lamaysiz.",
     pricePlan: "Bepul",
     priceAmount: "0 so‘m",
-    pricePoints: ["Oyiga 5 ta klip", "1080p gacha, 60 fps", "Klipni Telegram’ga yuborish", "Barcha momentlar darajasi bilan"],
+    pricePoints: ["Oyiga 5 ta klip va bitta sovg‘a klip", "1080p gacha, 60 fps", "Klipni Telegram’ga yuborish", "Barcha momentlar darajasi bilan"],
     priceLater: "Oyiga ko‘proq klip beradigan pullik tariflar keyinroq chiqadi. Narxini oldindan e’lon qilamiz.",
     faqTitle: "Savollar",
     faq: [
@@ -147,7 +147,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     footerNote: "Nishon mustaqil loyiha. Valve, Steam va FACEIT bilan rasmiy aloqasi yo‘q.",
   },
   RU: {
-    metaTitle: "Nishon: автоматические клипы из матчей CS2",
+    metaTitle: "Nishon: готовые клипы из ваших матчей CS2",
     metaDescription:
       "Подключите Steam и играйте в CS2. Nishon находит в демо эйсы, клатчи и мультикиллы, делает клип и отправляет его в Telegram. 5 клипов в месяц бесплатно.",
     skip: "Перейти к содержанию",
@@ -187,7 +187,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     steps: [
       { title: "Подключите Steam", text: "Войдите через Steam и введите два кода истории матчей. Их выдаёт страница поддержки Steam." },
       { title: "Играйте", text: "Новые матчи Competitive и Premier находятся сами. Демо скачивается, каждый раунд проверяется." },
-      { title: "Получите клип", text: "Подключите Telegram, и лучший момент матча сам придёт готовым клипом. Другие моменты выбираете сами кнопкой «Создать клип»." },
+      { title: "Получите клип", text: "Выбираете момент, нажимаете «Создать клип», и готовое видео приходит в Telegram. Первый клип в подарок: лучший момент запишем и пришлём сами." },
     ],
     stepsSafe: "Мы никогда не спрашиваем пароль Steam. Вход идёт на странице самого Steam, а коды хранятся в зашифрованном виде.",
     aiTitle: "ИИ-комментатор для вашего клипа",
@@ -216,7 +216,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceText: "Во время беты платить не нужно.",
     pricePlan: "Бесплатно",
     priceAmount: "0 сум",
-    pricePoints: ["5 клипов в месяц", "До 1080p, 60 fps", "Отправка клипа в Telegram", "Все моменты с редкостью"],
+    pricePoints: ["5 клипов в месяц и один клип в подарок", "До 1080p, 60 fps", "Отправка клипа в Telegram", "Все моменты с редкостью"],
     priceLater: "Платные тарифы с большим числом клипов появятся позже. Цены объявим заранее.",
     faqTitle: "Вопросы",
     faq: [
@@ -231,7 +231,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     footerNote: "Nishon: независимый проект, не связанный официально с Valve, Steam и FACEIT.",
   },
   EN: {
-    metaTitle: "Nishon: automatic clips from your CS2 matches",
+    metaTitle: "Nishon: ready-made clips from your CS2 matches",
     metaDescription:
       "Connect Steam and play CS2. Nishon finds the aces, clutches and multi-kills in your demo, turns them into clips and sends them to Telegram. 5 free clips a month.",
     skip: "Skip to content",
@@ -271,7 +271,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     steps: [
       { title: "Connect Steam", text: "Sign in through Steam and enter two match history codes. Steam’s help page gives you both." },
       { title: "Play", text: "New Competitive and Premier matches are found for you. The demo is downloaded and every round is checked." },
-      { title: "Get the clip", text: "Connect Telegram and the best moment of the match arrives as a clip by itself. Pick any other moment with “Create clip”." },
+      { title: "Get the clip", text: "Pick a moment, press “Create clip” and the video arrives in Telegram. The first clip is a gift: we record your best moment and send it ourselves." },
     ],
     stepsSafe: "We never ask for your Steam password. You sign in on Steam’s own page, and the codes are stored encrypted.",
     aiTitle: "An AI caster for your clip",
@@ -300,7 +300,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     priceText: "You pay nothing during the beta.",
     pricePlan: "Free",
     priceAmount: "$0",
-    pricePoints: ["5 clips a month", "Up to 1080p, 60 fps", "Clips sent to Telegram", "Every moment with its grade"],
+    pricePoints: ["5 clips a month and one gift clip", "Up to 1080p, 60 fps", "Clips sent to Telegram", "Every moment with its grade"],
     priceLater: "Paid plans with more clips come later. We will announce prices in advance.",
     faqTitle: "Questions",
     faq: [

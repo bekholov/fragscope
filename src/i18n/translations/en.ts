@@ -315,7 +315,7 @@ export const en: Translations = {
   leagueSoonTitle: "A monthly clip league is in the works",
   leagueSoonText: "You submit a clip and the rarest moments of the month are ranked. Rules and the start date will be announced here.",
   homeSubtitle: "Your matches, moments and clips in one place.",
-  setupTitle: "Three steps to automatic clips",
+  setupTitle: "Three steps and your first clip is a gift",
   setupSteam: "Connect Steam",
   setupSteamText: "Through the official Steam page. We never see your password.",
   setupCodes: "Enter your match codes",

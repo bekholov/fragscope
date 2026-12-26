@@ -132,12 +132,11 @@ test("the mini app shows and changes only the signed person's own data", async (
     assert.equal((await post(`/api/app/clips/${second.videoId}/send`)).statusCode, 404);
     assert.equal((await post(`/api/app/moments/${second.momentId}/clip`)).statusCode, 404);
     assert.equal((await post("/api/app/settings", {
-      language: "ru", delivery: true, autoClips: false,
+      language: "ru", delivery: true,
     })).statusCode, 200);
     const changed = (await app.inject({ url: "/api/app/me", headers })).json();
     assert.equal(changed.language, "ru");
     assert.equal(changed.account.delivery, true);
-    assert.equal(changed.account.autoClips, false);
     assert.equal((await post(`/api/app/clips/${first.videoId}/send`)).statusCode, 202);
 
     // A clip address opens the clip but must never delete it.
