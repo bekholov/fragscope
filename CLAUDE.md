@@ -201,6 +201,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Pastki menyu (saytning telefon ko'rinishi va mini app, `.glass-menu`) suzib turadi: tutunrang shisha, tepasida do'ppi hoshiyasi, ochiq bo'limda qalampir (`NavPepper.tsx`). Video ustidagi tugmalar va vaqt yozuvi ham shisha. Ranglari `src/index.css` dagi `--glass-*` da, boshqa joyga shisha qo'shmang: matn o'qilishi yomonlashadi.
 - Sekin Android telefonlarda (`src/slowDevice.ts`: Telegram "LOW" degan, 4 yadrogacha yoki 2 GB gacha xotira) va shaffoflikni o'chirgan odamda xiralashtirish yo'q, fon to'q. Haqiqiy telefonda tezligi o'lchanmagan.
 
+## Steam statistikasi bo'limi (2026-12-26)
+
+- Asosiy sahifadagi bo'lim (`SteamStatisticsSection.tsx`, hisobi `src/statistics/steamSummary.ts`): K/D, headshot, yutilgan matchlar, MVP, o'yin vaqti, eng ko'p kill qilgan qurol, eng yaxshi natija bergan qurol va qurollar ro'yxati. Oldingi xom ro'yxat (`total_kills` kabi nomlar) olib tashlandi.
+- Qurollar kill bo'yicha saralanadi, o'q soni aldaydi (haqiqiy akkauntda Negev birinchi chiqardi). "Eng yaxshi natija": 100 ta o'qqa kill, snayper va shotgunlarsiz, jami killning kamida 5% i. Steam M4A4 bilan M4A1-S ni, USP-S bilan P2000 ni birga sanaydi deb yozilgan (Steam hujjatida tasdiqlanmagan).
+- Steam hamma rejimni birga sanaydi, Mirage kabi xaritalarni umuman bermaydi, `total_shots_hit` noto'g'ri: shuning uchun xarita va umumiy aniqlik ko'rsatilmaydi.
+- Haqiqiy akkaunt raqamlari bilan lokal brauzerda 375 va 1280 pikselda sinaldi.
+
 ## Nishon nomi va milliy dizayn (2026-12-25)
 
 - Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.

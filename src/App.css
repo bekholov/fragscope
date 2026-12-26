@@ -732,11 +732,6 @@ footer span {
   .steam-statistics-card {
     padding: 16px;
   }
-
-  .steam-cs2-summary,
-  .steam-public-data-grid {
-    grid-template-columns: 1fr;
-  }
 }
 /* Mobile bottom navigation */
 
@@ -1354,117 +1349,6 @@ footer span {
   color: #ff8a73;
 }
 
-.steam-profile-summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.steam-profile-summary img {
-  width: 44px;
-  height: 44px;
-  object-fit: cover;
-  border-radius: 50%;
-}
-
-.steam-profile-summary strong,
-.steam-profile-summary small {
-  display: block;
-}
-
-.steam-profile-summary small {
-  margin-top: 5px;
-  color: #858995;
-  font-size: 12.5px;
-}
-
-.steam-cs2-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.steam-cs2-summary > div,
-.steam-public-data-grid > section {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid #292a32;
-  border-radius: 9px;
-  background: #101115;
-}
-
-.steam-cs2-summary span,
-.steam-cs2-summary strong,
-.steam-cs2-summary small {
-  display: block;
-}
-
-.steam-cs2-summary span {
-  color: #858995;
-  font-size: 12.5px;
-  margin-bottom: 8px;
-}
-
-.steam-cs2-summary strong {
-  color: #f4f4f5;
-  font-size: 14px;
-}
-
-.steam-cs2-summary small,
-.steam-unavailable {
-  color: #94a6ff;
-  font-size: 12.5px;
-  margin-top: 7px;
-}
-
-.steam-public-data-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.steam-public-data-grid h3 {
-  margin: 0 0 12px;
-  font-size: 15px;
-}
-
-.steam-public-data-grid details {
-  color: #a6a9b2;
-  font-size: 13px;
-}
-
-.steam-public-data-grid summary {
-  color: #94a6ff;
-  cursor: pointer;
-}
-
-.steam-public-data-grid ul {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 0;
-  max-height: 260px;
-  overflow: auto;
-}
-
-.steam-public-data-grid li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 7px 0;
-  border-top: 1px solid #292a32;
-}
-
-.steam-public-data-grid li span {
-  overflow-wrap: anywhere;
-}
-
-.steam-public-data-grid li strong {
-  color: #f4f4f5;
-  white-space: nowrap;
-}
-
 .steam-data-footnote {
   margin: 16px 0 0;
   color: #777b86;
@@ -1579,11 +1463,6 @@ footer span {
     width: 100%;
     max-width: none;
     margin-left: 0;
-  }
-
-  .steam-cs2-summary,
-  .steam-public-data-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -3538,11 +3417,6 @@ footer span {
 
   .steam-statistics-card {
     padding: 15px;
-  }
-
-  .steam-cs2-summary,
-  .steam-public-data-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .mobile-nav {

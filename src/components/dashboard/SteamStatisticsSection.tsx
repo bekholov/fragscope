@@ -3,6 +3,8 @@ import type {
   SteamCs2Statistics,
   SteamCs2UnavailableReason,
 } from "../../statistics/api";
+import { summarizeSteamStats, type SteamWeapon } from "../../statistics/steamSummary";
+import "./steamStatistics.css";
 
 type SteamStatisticsSectionProps = {
   t: Translations;
@@ -24,12 +26,130 @@ function unavailableReason(t: Translations, reason: SteamCs2UnavailableReason) {
   }
 }
 
+// Browsers without Uzbek write "1,004", which reads as a decimal in Uzbek.
+const wholeNumber = (t: Translations, value: number) =>
+  value.toLocaleString(t.languageCode === "en" ? "en" : "ru");
+
 function playtimeLabel(t: Translations, minutes: number | null) {
   if (minutes === null) return t.steamStatsMissing;
   const hours = Math.floor(minutes / 60);
   return hours === 0
     ? `${minutes} ${t.steamStatsMinutes}`
-    : `${hours.toLocaleString(t.languageCode)} ${t.steamStatsHours}`;
+    : `${wholeNumber(t, hours)} ${t.steamStatsHours}`;
+}
+
+const shownWeapons = 5;
+
+function WeaponRow({ t, weapon, most }: { t: Translations; weapon: SteamWeapon; most: number }) {
+  return (
+    <li>
+      <div>
+        <strong>{weapon.name}</strong>
+        {weapon.accuracy === null ? null : (
+          <small>{t.steamStatsAccuracy} {weapon.accuracy}%</small>
+        )}
+        <b>{wholeNumber(t, weapon.kills)}</b>
+      </div>
+      <span className="steam-bar" style={{ width: `${Math.max(1, weapon.kills / most * 100)}%` }} />
+    </li>
+  );
+}
+
+function SteamSummaryView({ t, data }: { t: Translations; data: SteamCs2Statistics }) {
+  const { ownership, playerStats } = data;
+  const summary = summarizeSteamStats(playerStats.status === "available" ? playerStats.stats : []);
+  const { weapons, best } = summary;
+  const count = (value: number | null) => value === null ? null : wholeNumber(t, value);
+  const share = (value: number | null) => value === null ? null : `${value}%`;
+  const known = (rows: Array<[string, string | null]>) =>
+    rows.filter((row): row is [string, string] => row[1] !== null);
+  const time = ownership.status === "owned" ? ownership : null;
+
+  const totals = known([
+    [t.steamStatsKd, summary.killDeath?.toFixed(2) ?? null],
+    [t.steamStatsHeadshots, share(summary.headshotPercent)],
+    [t.steamStatsWins, share(summary.winPercent)],
+    [t.steamStatsMvp, count(summary.mvps)],
+    [t.steamStatsPlaytime, time && playtimeLabel(t, time.playtimeForeverMinutes)],
+    [t.steamStatsTwoWeeks, time && playtimeLabel(t, time.playtimeTwoWeeksMinutes)],
+  ]);
+  const facts = known([
+    [t.steamStatsPlanted, count(summary.bombsPlanted)],
+    [t.steamStatsDefused, count(summary.bombsDefused)],
+    [t.steamStatsKnife, count(summary.knifeKills)],
+  ]);
+
+  return (
+    <>
+      {totals.length > 0 ? (
+        <dl className="steam-totals">
+          {totals.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      ) : null}
+
+      {playerStats.status === "unavailable" ? (
+        <p className="steam-unavailable">{unavailableReason(t, playerStats.reason)}</p>
+      ) : weapons.length === 0 ? (
+        <p className="steam-unavailable">{t.steamStatsMissing}</p>
+      ) : (
+        <>
+          <div className="steam-picks">
+            <div>
+              <h3>{t.steamStatsDeadliest}</h3>
+              <strong>{weapons[0].name}</strong>
+              <p>
+                {count(weapons[0].kills)} {t.steamStatsKills}
+                {weapons[0].accuracy === null
+                  ? null
+                  : `, ${t.steamStatsAccuracy} ${weapons[0].accuracy}%`}
+              </p>
+            </div>
+            {best ? (
+              <div>
+                <h3>{t.steamStatsEfficient}</h3>
+                <strong>{best.name}</strong>
+                <p>
+                  {t.steamStatsEfficientText.replace(
+                    "{n}",
+                    best.killsPer100Shots!.toFixed(1),
+                  )}
+                </p>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="steam-weapons">
+            <h3>{t.steamStatsWeapons}<span>{t.steamStatsKills}</span></h3>
+            <ol>
+              {weapons.slice(0, shownWeapons).map((weapon) => (
+                <WeaponRow key={weapon.id} t={t} weapon={weapon} most={weapons[0].kills} />
+              ))}
+            </ol>
+            {weapons.length > shownWeapons ? (
+              <details>
+                <summary>{t.steamStatsMoreWeapons.replace("{n}", String(weapons.length - shownWeapons))}</summary>
+                <ol>
+                  {weapons.slice(shownWeapons).map((weapon) => (
+                    <WeaponRow key={weapon.id} t={t} weapon={weapon} most={weapons[0].kills} />
+                  ))}
+                </ol>
+              </details>
+            ) : null}
+          </div>
+        </>
+      )}
+
+      {facts.length > 0 ? (
+        <dl className="steam-facts">
+          {facts.map(([label, value]) => (
+            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      ) : null}
+    </>
+  );
 }
 
 function SteamStatisticsSection({
@@ -64,80 +184,10 @@ function SteamStatisticsSection({
         </div>
       ) : (
         <>
-          <div className="steam-cs2-summary">
-            {data.ownership.status === "owned" ? (
-              <>
-                <div>
-                  <span>{t.steamStatsPlaytime}</span>
-                  <strong>{playtimeLabel(t, data.ownership.playtimeForeverMinutes)}</strong>
-                </div>
-                <div>
-                  <span>{t.steamStatsTwoWeeks}</span>
-                  <strong>{playtimeLabel(t, data.ownership.playtimeTwoWeeksMinutes)}</strong>
-                </div>
-              </>
-            ) : (
-              <div>
-                <span>{t.steamStatsPlaytime}</span>
-                <small>{unavailableReason(t, data.ownership.reason)}</small>
-              </div>
-            )}
-          </div>
-
-          <div className="steam-public-data-grid">
-            <section>
-              <h3>{t.steamStatsPublic}</h3>
-              {data.playerStats.status === "unavailable" ? (
-                <p className="steam-unavailable">
-                  {unavailableReason(t, data.playerStats.reason)}
-                </p>
-              ) : data.playerStats.stats.length === 0 ? (
-                <p className="steam-unavailable">{t.steamStatsMissing}</p>
-              ) : (
-                <details>
-                  <summary>{data.playerStats.stats.length}</summary>
-                  <ul>
-                    {data.playerStats.stats.map((stat) => (
-                      <li key={stat.name}>
-                        <span>{stat.name}</span>
-                        <strong>{stat.value}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
-            <section>
-              <h3>{t.steamStatsAchievements}</h3>
-              {data.achievements.status === "unavailable" ? (
-                <p className="steam-unavailable">
-                  {unavailableReason(t, data.achievements.reason)}
-                </p>
-              ) : data.achievements.items.length === 0 ? (
-                <p className="steam-unavailable">{t.steamStatsMissing}</p>
-              ) : (
-                <details>
-                  <summary>
-                    {data.achievements.items.filter((item) => item.achieved).length}
-                    {" / "}
-                    {data.achievements.items.length}
-                  </summary>
-                  <ul>
-                    {data.achievements.items.map((achievement) => (
-                      <li key={achievement.name}>
-                        <span>{achievement.name}</span>
-                        <strong>
-                          {achievement.achieved ? t.steamStatsUnlocked : t.steamStatsLocked}
-                        </strong>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
-          </div>
+          <SteamSummaryView t={t} data={data} />
 
           <p className="steam-data-footnote">
+            {t.steamStatsAllModes}{" "}
             {t.steamStatsFetched}: {new Date(data.fetchedAt).toLocaleString(t.languageCode)}
           </p>
         </>
