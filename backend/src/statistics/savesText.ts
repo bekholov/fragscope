@@ -27,7 +27,7 @@ export type Saves = {
 const uz = {
   // After the big number.
   times: { one: "marta sherigingizni qutqardingiz", few: "marta sherigingizni qutqardingiz" },
-  none: "Hali hech kimni qutqarmagansiz. Sherigingizga o‘q uzayotgan raqibni to‘xtating, hisob shu yerda boshlanadi.",
+  none: "Hali hech kimni qutqarmagansiz. Hisob birinchi qutqarishdan boshlanadi.",
   last: "Oxirgisi: {map}{round}-raund. {name}: {health} jon qolgan edi, raqibni {time} soniyada to‘xtatdingiz.",
   most: "eng ko‘p qutqarganingiz, {n} marta",
   health: "{n} jon",
@@ -49,14 +49,21 @@ const uz = {
   owesMe: "Mendan {n} ta choy qarz",
   iOwe: "Men {n} ta choy qarzman",
   owner: "Daftar egasi: {name}",
-  rule: "Raqib sherigingizga o‘q tekkizgan, siz uni 3 soniya ichida o‘ldirgansiz va sherigingiz omon qolgan. Sanalgan matchlar: {n}.",
+  ruleTitle: "Daftar qoidasi",
+  ruleSteps: [
+    "Raqib sherigingizga o‘q tekkizdi.",
+    "Siz o‘sha raqibni 3 soniya ichida o‘ldirdingiz.",
+    "Sherigingiz omon qoldi. Endi u sizdan bitta choy qarz.",
+  ],
+  ruleStamp: "+1 choy",
+  ruleNote: "Sanalgan matchlar: {n}. Granata va olov hisobga kirmaydi.",
 };
 
 export type SavesText = typeof uz;
 
 const ru: SavesText = {
   times: { one: "раз вы спасли тиммейта", few: "раза вы спасли тиммейта" },
-  none: "Вы пока никого не спасли. Остановите врага, который стреляет в тиммейта, и счёт начнётся здесь.",
+  none: "Вы пока никого не спасли. Счёт начнётся с первого спасения.",
   last: "Последний раз: {map}раунд {round}. {name}: оставалось {health} HP, вы остановили врага за {time} с.",
   most: "чаще всего спасали вы, раз: {n}",
   health: "{n} HP",
@@ -77,12 +84,19 @@ const ru: SavesText = {
   owesMe: "Долг мне: чай ×{n}",
   iOwe: "Мой долг: чай ×{n}",
   owner: "Книжка игрока {name}",
-  rule: "Враг попал в тиммейта, вы убили врага за 3 секунды, и тиммейт выжил. Матчей посчитано: {n}.",
+  ruleTitle: "Правило книжки",
+  ruleSteps: [
+    "Враг попал в вашего тиммейта.",
+    "Вы убили этого врага за 3 секунды.",
+    "Тиммейт выжил. Теперь за ним один чай.",
+  ],
+  ruleStamp: "+1 чай",
+  ruleNote: "Матчей посчитано: {n}. Гранаты и огонь не считаются.",
 };
 
 const en: SavesText = {
   times: { one: "time you saved a teammate", few: "times you saved a teammate" },
-  none: "You have not saved anyone yet. Stop an enemy who is shooting at your teammate, and the count starts here.",
+  none: "You have not saved anyone yet. The count starts with your first save.",
   last: "Latest: {map}round {round}. {name} had {health} HP left, you stopped the enemy in {time} s.",
   most: "saved by you most, ×{n}",
   health: "{n} HP",
@@ -103,7 +117,14 @@ const en: SavesText = {
   owesMe: "Owes me tea ×{n}",
   iOwe: "I owe tea ×{n}",
   owner: "Kept by {name}",
-  rule: "An enemy hit your teammate, you killed the enemy within 3 seconds, and the teammate lived. Matches counted: {n}.",
+  ruleTitle: "The book’s rule",
+  ruleSteps: [
+    "An enemy hit your teammate.",
+    "You killed that enemy within 3 seconds.",
+    "The teammate lived. Now they owe you one tea.",
+  ],
+  ruleStamp: "+1 tea",
+  ruleNote: "Matches counted: {n}. Grenades and fire do not count.",
 };
 
 export const savesText: Record<AppLanguage, SavesText> = { uz, ru, en };

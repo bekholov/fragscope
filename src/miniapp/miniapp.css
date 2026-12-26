@@ -244,19 +244,8 @@ body {
   color: var(--dim);
 }
 
-#app .game .match-totals {
-  gap: 8px 22px;
-  margin: 10px 0 12px;
-}
-
-.game .match-totals dd {
-  text-align: left;
-}
-
-.game .match-totals div {
-  display: block;
-  padding: 0;
-  border: 0;
+.game .board {
+  margin: 12px 0 16px;
 }
 
 #app .match-help p {

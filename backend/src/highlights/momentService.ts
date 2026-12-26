@@ -1,6 +1,7 @@
 import { kastPercent, nishonRating } from "./playerRating.js";
 import { planned } from "../db/pool.js";
 import { faceitDemoPrefix } from "./steamDemoImport.js";
+import { listRoundRows, roundPath, type RoundRow, type RoundStep } from "./roundPath.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 
 export type HighlightProcessingStatus =
@@ -57,11 +58,17 @@ export type FaceitDemoProcessing = {
     rounds_won: number | null;
     /** Percent of useful rounds. */
     kast: number | null;
+    useful_rounds: number | null;
     rating: number | null;
+    /** Round by round; empty when the demo names no rounds. */
+    rounds: RoundStep[];
   } | null;
 };
 
-function ownTotals(row: Record<string, unknown>): FaceitDemoProcessing["player"] {
+function ownTotals(
+  row: Record<string, unknown>,
+  rounds: RoundRow[],
+): FaceitDemoProcessing["player"] {
   if (row.own_kills === null || row.own_deaths === null) return null;
   const count = (value: unknown) => value === null ? null : Number(value);
   const totals = {
@@ -78,7 +85,9 @@ function ownTotals(row: Record<string, unknown>): FaceitDemoProcessing["player"]
     damage: totals.damage,
     rounds_won: count(row.own_rounds_won),
     kast: kastPercent(totals),
+    useful_rounds: totals.kastRounds,
     rating: nishonRating(totals),
+    rounds: roundPath(rounds, count(row.own_rounds_won)),
   };
 }
 
@@ -88,10 +97,10 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
   processing: FaceitDemoProcessing[];
   moments: FaceitDemoMoment[];
 }> {
-  const result = await planned.query(
+  const [result, rounds] = await Promise.all([planned.query(
     `SELECT moment.id AS moment_id, m.finished_at AS match_date,
             h.source_provider, h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
-            parsed.map_name, parsed.round_count, parsed.parsed_at,
+            parsed.id AS parse_id, parsed.map_name, parsed.round_count, parsed.parsed_at,
             own.kills AS own_kills, own.deaths AS own_deaths,
             own.damage AS own_damage, own.rounds_won AS own_rounds_won,
             own.assists AS own_assists, own.kast_rounds AS own_kast_rounds,
@@ -164,7 +173,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
      WHERE h.user_id = $1
      ORDER BY h.created_at DESC, moment.timestamp_ms ASC NULLS LAST`,
     [userId],
-  );
+  ), listRoundRows(userId)]);
 
   const processing = new Map<string, FaceitDemoProcessing>();
   const moments: FaceitDemoMoment[] = [];
@@ -187,7 +196,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
           : typeof row.parsed_at === "string"
             ? row.parsed_at
             : null,
-        player: ownTotals(row),
+        player: ownTotals(row, rounds.get(String(row.parse_id)) ?? []),
       });
     }
 

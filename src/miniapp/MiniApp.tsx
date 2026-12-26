@@ -9,6 +9,7 @@ import { friendsText } from "../../backend/src/statistics/friendsText";
 import AchievementList from "../components/achievements/AchievementList";
 import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
+import MatchBoard from "../components/match/MatchBoard";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import NoMatchCode from "../components/auth/NoMatchCode";
@@ -17,7 +18,6 @@ import HelpList from "../pages/Help/HelpList";
 import type { Language } from "../types/language";
 import SavesCard from "../components/saves/SavesCard";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
-import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
 import { formatWeaponName } from "../statistics/weaponName";
 import { TelegramRequestError } from "../telegramRequest";
@@ -190,7 +190,12 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
 }) {
   const [open, setOpen] = useState(false);
   const hidden = match.moments.length - shownMoments;
-  const result = matchResult({ player: match.player, round_count: match.rounds });
+  const timeline = match.moments.map((moment) => ({
+    id: moment.id,
+    round: moment.round,
+    grade: momentGrade(moment.type, moment.kills),
+    label: `${t.round(moment.round)}: ${moment.title}`,
+  }));
   return (
     <section className="game">
       <header>
@@ -201,40 +206,23 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
           {match.rounds ? t.rounds(match.rounds) : ""}
         </p>
       </header>
-      {result && (
-        <dl className="match-totals">
-          {result.outcome && (
-            <div className={result.outcome}>
-              <dt>{t.outcome[result.outcome]}</dt><dd>{result.score}</dd>
-            </div>
-          )}
-          {result.rating !== null && (
-            <div><dt>{t.rating}</dt><dd>{result.rating.toFixed(2)}</dd></div>
-          )}
-          {result.kast !== null && <div><dt>KAST</dt><dd>{result.kast}%</dd></div>}
-          <div><dt>{t.killsDeaths}</dt><dd>{result.kills} / {result.deaths}</dd></div>
-          {result.damagePerRound !== null && (
-            <div><dt>ADR</dt><dd>{result.damagePerRound}</dd></div>
-          )}
-        </dl>
-      )}
+      {match.state === "ready" && match.player && match.rounds ? (
+        <MatchBoard
+          player={match.player}
+          rounds={match.rounds}
+          language={language}
+          moments={timeline}
+          timelineLabel={t.timeline}
+        />
+      ) : null}
       {match.state !== "ready" ? (
         <p className="state">{match.state === "waiting" ? t.waiting : t.parseFailed}</p>
       ) : match.moments.length === 0 ? (
         <p className="state">{t.noMoments}</p>
       ) : (
         <>
-          {match.rounds && (
-            <MatchTimeline
-              rounds={match.rounds}
-              label={t.timeline}
-              moments={match.moments.map((moment) => ({
-                id: moment.id,
-                round: moment.round,
-                grade: momentGrade(moment.type, moment.kills),
-                label: `${t.round(moment.round)}: ${moment.title}`,
-              }))}
-            />
+          {match.rounds && !match.player && (
+            <MatchTimeline rounds={match.rounds} label={t.timeline} moments={timeline} />
           )}
           <ul className="moments">
             {match.moments.slice(0, open ? undefined : shownMoments).map((moment) => (

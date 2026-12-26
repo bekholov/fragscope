@@ -475,33 +475,6 @@ button.timeline-mark:hover::before {
   margin-left: auto;
 }
 
-.match-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  margin: 0;
-}
-
-.match-totals dt {
-  color: var(--dim);
-  font-size: 14px;
-}
-
-.match-totals dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-}
-
-.match-totals .win dt {
-  color: var(--ok);
-}
-
-.match-totals .loss dt {
-  color: #ff8a8a;
-}
-
 .match-help {
   margin-bottom: 16px;
   color: var(--dim);
@@ -551,12 +524,5 @@ button.timeline-mark:hover::before {
     flex-direction: column-reverse;
     align-items: flex-start;
     gap: 8px;
-  }
-
-  .match-totals {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: space-between;
-    gap: 12px 16px;
   }
 }

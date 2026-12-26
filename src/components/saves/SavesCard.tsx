@@ -106,7 +106,15 @@ function SavesCard({ data, language, onPicture, picturesGoToChat = false }: Prop
           ) : null}
         </section>
       ) : null}
-      <p className="saves-rule">{t.rule.replace("{n}", String(data.matches))}</p>
+      <section className="debts saves-rule">
+        <div className="saves-rim" aria-hidden="true" />
+        <h2>{t.ruleTitle}</h2>
+        <strong className="saves-stamp" aria-hidden="true">{t.ruleStamp}</strong>
+        <ol>
+          {t.ruleSteps.map((step) => <li key={step}>{step}</li>)}
+        </ol>
+        <p>{t.ruleNote.replace("{n}", String(data.matches))}</p>
+      </section>
     </div>
   );
 }

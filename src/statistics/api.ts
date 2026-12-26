@@ -95,6 +95,15 @@ export type FaceitDemoMoment = {
   demo_available?: boolean;
 };
 
+/** What one round was for the player. */
+export type RoundStep = {
+  kills: number;
+  died: boolean;
+  /** Null when the winner or the player's side is unknown. */
+  won: boolean | null;
+  side: "ct" | "t" | null;
+};
+
 export type FaceitDemoProcessing = {
   source_provider: "faceit" | "steam";
   // The demo was recorded by a FACEIT server.
@@ -116,6 +125,9 @@ export type FaceitDemoProcessing = {
     /** Percent of useful rounds. */
     kast: number | null;
     rating: number | null;
+    /** Rounds with a kill, an assist, survival or a trade. */
+    useful_rounds?: number | null;
+    rounds?: RoundStep[];
   } | null;
 };
 

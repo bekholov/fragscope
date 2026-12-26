@@ -97,11 +97,11 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-27) | 81/81 o'tdi |
+| Frontend test (2026-12-27) | 83/83 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 256 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 261 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 23/23 o'tdi |
 | Migration 001-032, bo'sh bazada | o'tdi |
 
@@ -282,7 +282,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Guruhni ulash: egasi (`TELEGRAM_ADMIN_IDS`) yopiq guruhda `/support` yozadi. Anonim admin bo'lib yozilsa, faqat guruhni egasi yaratgan bo'lsa qabul qilinadi (`fromOwner`). Ochiq guruhga ulanmaydi. Guruh ulanmagan bo'lsa, odamlar `@nishoncs_admin` ga yo'naltiriladi.
 - Savol matni bazada saqlanmaydi, faqat xabar raqamlari (`support_messages`, 90 kun). Soatiga 20 ta xabar. Panelning Holat sahifasida javob kutayotganlar soni bor.
 - `t.me/<bot>?start=ask` savol yozish oynasini ochadi, saytdagi "Botda yozish" tugmasi shunga olib boradi.
-- Faqat testlarda sinalgan, haqiqiy Telegramda hali emas.
+- 2026-12-27 da "Nishon suhbat" guruhi haqiqiy Telegramda ulandi. Savol va javobning o'zi hali faqat testlarda sinalgan.
 
 ## Savollar dizayni, bosh sahifa effektlari va SEO (2026-12-27)
 
@@ -299,6 +299,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va "Qarz daftari" (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang). Daftarda eng ko'p qutqarish bo'lgan 5 kishi, notanish jamoadoshlar ham bo'lishi mumkin.
 - Rasmi (`savesImageSvg`) do'stlarga yuborilgani uchun egasining tilidan yozilgan ("Mendan 4 ta choy qarz").
 - Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Internetdagi 4 ta eski match bir martalik skript bilan sanaldi (kodda yo'q).
+
+## Match kartasi va daftar qoidasi (2026-12-27, production'da)
+
+- Matchlar sahifasi va mini app bitta kartani ishlatadi (`src/components/match/MatchBoard.tsx`, matni `matchBoardText.ts`): katta hisob, oddiy gap bilan to'rtta raqam (kill, ADR, KAST, reyting) va "Raundlar yo'li": har raunddagi kill (qalampir), o'lim, yutilgan yoki yutqazilgani. O'yinchi natijasi noma'lum bo'lsa, eski `MatchTimeline` chiqadi.
+- Raundlar API'da `player.rounds` (`backend/src/highlights/roundPath.ts`), migration kerak emas, eski matchlarda ham bor. O'yinchining tomoni (CT/T) bazada yo'q: killlardan olinadi, jangsiz raund qo'shnisidan to'ldiriladi va `rounds_won` bilan solishtiriladi. Mos kelmasa rang kulrang qoladi.
+- Haqiqiy 6 ta matchda kill va yutilgan raundlar soni bazadagi hisob bilan mos chiqdi. Raunddan tashqaridagi o'lim (masalan, raund tugagandan keyin) raundlar yo'lida ko'rinmasligi mumkin.
+- Qutqarishlar ostidagi qoida daftar varag'i ko'rinishida (`saves-rule`). Haqiqiy raqamlar bilan lokal brauzerda 500 va 1000-1100 pikselda ko'rildi, haqiqiy Telegram ichida hali yo'q.
 
 ## Majburiy kanal obunasi (2026-12-26)
 

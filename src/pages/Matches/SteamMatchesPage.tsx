@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatMapName } from "../../components/maps/mapName";
+import MatchBoard from "../../components/match/MatchBoard";
 import DemoUpload from "../../components/moments/DemoUpload";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import MomentCard from "../../components/moments/MomentCard";
@@ -12,7 +13,6 @@ import type {
 } from "../../statistics/api";
 import { momentGrade } from "../../statistics/momentGrade";
 import { momentTitleKey } from "../../statistics/momentLabels";
-import { matchResult } from "../../statistics/matchResult";
 import { useMoments } from "../../statistics/useMoments";
 import type { NavigationId } from "../../types/navigation";
 
@@ -45,8 +45,16 @@ function MatchRow({
     blocked: t.momentBlocked,
     cancelled: t.momentCancelled,
   };
-  const result = matchResult(match);
-  const outcomeLabel = { win: t.matchWon, loss: t.matchLost, draw: t.matchDraw };
+  const timeline = {
+    selectedId,
+    onSelect: (id: string) => setSelectedId((current) => current === id ? null : id),
+    moments: moments.map((moment) => ({
+      id: moment.moment_id,
+      round: moment.round_number,
+      grade: momentGrade(moment.moment_type, moment.kill_count),
+      label: `${t.detectedMomentRound} ${moment.round_number}: ${t[momentTitleKey[moment.moment_type]]}`,
+    })),
+  };
   const date = moments.find((moment) => moment.match_date)?.match_date ??
     match.parsed_at;
 
@@ -64,50 +72,19 @@ function MatchRow({
             : statusLabel[match.status]}
         </span>
       </header>
-      {result ? (
-        <dl className="match-totals">
-          {result.outcome ? (
-            <div className={result.outcome}>
-              <dt>{outcomeLabel[result.outcome]}</dt>
-              <dd>{result.score}</dd>
-            </div>
-          ) : null}
-          {result.rating !== null ? (
-            <div>
-              <dt>{t.matchRating}</dt>
-              <dd>{result.rating.toFixed(2)}</dd>
-            </div>
-          ) : null}
-          {result.kast !== null ? (
-            <div>
-              <dt>KAST</dt>
-              <dd>{result.kast}%</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>{t.matchKillsDeaths}</dt>
-            <dd>{result.kills} / {result.deaths}</dd>
-          </div>
-          {result.damagePerRound !== null ? (
-            <div>
-              <dt>{t.matchDamage}</dt>
-              <dd>{result.damagePerRound}</dd>
-            </div>
-          ) : null}
-        </dl>
-      ) : null}
-      {ready && match.round_count ? (
+      {ready && match.player && match.round_count ? (
+        <MatchBoard
+          player={match.player}
+          rounds={match.round_count}
+          language={t.languageCode}
+          timelineLabel={t.detectedMomentsTitle}
+          {...timeline}
+        />
+      ) : ready && match.round_count ? (
         <MatchTimeline
           rounds={match.round_count}
           label={t.detectedMomentsTitle}
-          selectedId={selectedId}
-          onSelect={(id) => setSelectedId((current) => current === id ? null : id)}
-          moments={moments.map((moment) => ({
-            id: moment.moment_id,
-            round: moment.round_number,
-            grade: momentGrade(moment.moment_type, moment.kill_count),
-            label: `${t.detectedMomentRound} ${moment.round_number}: ${t[momentTitleKey[moment.moment_type]]}`,
-          }))}
+          {...timeline}
         />
       ) : null}
       {ready && moments.length === 0 ? (
