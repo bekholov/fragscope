@@ -1,7 +1,7 @@
 import { SiteNotice } from "../notice/SiteNotice";
 import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
-import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
+import { Check, Clapperboard, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import SampleVideo from "../components/clips/SampleVideo";
 import MatchTimeline from "../components/moments/MatchTimeline";
@@ -39,6 +39,7 @@ function feel(kind: "success" | "error") {
 
 // Steam sign-in belongs in the person's own browser, not in this window.
 const openSite = () => WebApp.openLink(`${window.location.origin}/#dashboard`);
+const openProfile = () => WebApp.openLink(`${window.location.origin}/#dashboard/profile`);
 
 function errorText(error: unknown, t: Copy): string {
   if (!(error instanceof TelegramRequestError)) return t.errors.other;
@@ -55,14 +56,61 @@ function Failure({ code, t, onRetry }: { code: string; t: Copy; onRetry: () => v
   );
 }
 
-function Empty({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
+/** Qoplon says what this page is waiting for. */
+function HostCard({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
-    <div className="empty">
-      <img src="/qoplon.svg" alt="" width={151} height={132} />
-      <h2>{title}</h2>
-      <p>{text}</p>
+    <section className="host-card">
+      <div className="host-words">
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </div>
+      <img src="/qoplon.svg" alt="" width={138} height={120} />
       {children}
-    </div>
+    </section>
+  );
+}
+
+/** What a finished clip looks like, while there is none of their own. */
+function SampleBlock({ t, language }: { t: Copy; language: AppLanguage }) {
+  return (
+    <section className="sample-block">
+      <h2 className="label">{t.sampleTitle}</h2>
+      <div className="guest-video">
+        <SampleVideo key={language} language={language} label={t.sampleLabel} />
+      </div>
+    </section>
+  );
+}
+
+function SetupCard({ account, t }: { account: Account; t: Copy }) {
+  const left = Number(!account.steamLinked) + Number(!account.matchCodesSaved);
+  const steps = [
+    { label: account.steamLinked ? t.setupSteamDone : t.setupSteam, done: account.steamLinked },
+    { label: t.setupTelegramDone, done: true },
+    { label: t.setupCodes, done: account.matchCodesSaved },
+  ];
+  const next = steps.findIndex((step) => !step.done);
+  return (
+    <HostCard
+      title={t.setupLeft(left)}
+      text={account.steamLinked ? t.codesText : t.steamText}
+    >
+      <ol className="setup-steps">
+        {steps.map((step, index) => (
+          <li
+            key={step.label}
+            className={step.done ? "is-done" : undefined}
+            aria-current={index === next ? "step" : undefined}
+          >
+            <span aria-hidden="true">{step.done ? <Check size={16} strokeWidth={3} /> : index + 1}</span>
+            {step.label}
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="main" onClick={openProfile}>
+        {account.steamLinked ? t.enterCodes : t.connectSteam}
+      </button>
+    </HostCard>
   );
 }
 
@@ -391,9 +439,12 @@ function ClipList({ clips, t, language, onWatch, onMatches }: {
 }) {
   if (clips.length === 0) {
     return (
-      <Empty title={t.clipsEmpty} text={t.clipsEmptyText}>
-        <button type="button" className="main" onClick={onMatches}>{t.openMatches}</button>
-      </Empty>
+      <>
+        <HostCard title={t.clipsEmpty} text={t.clipsEmptyText}>
+          <button type="button" className="main" onClick={onMatches}>{t.openMatches}</button>
+        </HostCard>
+        <SampleBlock t={t} language={language} />
+      </>
     );
   }
   return (
@@ -559,6 +610,7 @@ function Home({ me, account, t, reloadMe }: {
   );
   const { data, error, loading, reload } = useLoad(load);
   const refresh = useCallback(() => { reload(); reloadMe(); }, [reload, reloadMe]);
+  const ready = account.steamLinked && account.matchCodesSaved;
   const working = data?.matches.some((match) =>
     match.moments.some((moment) => moment.clip === "queued" || moment.clip === "processing"),
   ) ?? false;
@@ -637,13 +689,7 @@ function Home({ me, account, t, reloadMe }: {
           <h1>{tab === "matches" ? t.matches : t.clips}</h1>
           <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
           {error && <Failure code={error} t={t} onRetry={refresh} />}
-          {tab === "matches" && !(account.steamLinked && account.matchCodesSaved) && (
-            <div className="note">
-              <h2>{account.steamLinked ? t.codesTitle : t.steamTitle}</h2>
-              <p>{account.steamLinked ? t.codesText : t.steamText}</p>
-              <button type="button" className="main" onClick={openSite}>{t.openSite}</button>
-            </div>
-          )}
+          {tab === "matches" && !ready && <SetupCard account={account} t={t} />}
           {data && (tab === "clips"
             ? (
               <ClipList
@@ -655,7 +701,12 @@ function Home({ me, account, t, reloadMe }: {
               />
             )
             : data.matches.length === 0
-            ? <Empty title={t.matchesEmpty} text={t.matchesEmptyText} />
+            ? (
+              <>
+                {ready && <HostCard title={t.matchesEmpty} text={t.matchesEmptyText} />}
+                <SampleBlock t={t} language={me.language} />
+              </>
+            )
             : <>{data.matches.some((match) => match.player?.rating != null) && (
               <details className="match-help">
                 <summary>{t.helpTitle}</summary>

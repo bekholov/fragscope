@@ -109,22 +109,102 @@ body {
   background: color-mix(in srgb, var(--grade-rare) 10%, var(--panel));
 }
 
-.note h2,
-.empty h2 {
+.note h2 {
   font-size: 18px;
 }
 
-.empty {
+/* Qoplon stands on the do'ppi rim, as in the owner's panel. */
+.host-card {
   display: grid;
-  justify-items: start;
-  gap: 10px;
-  margin-top: 36px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0 6px;
+  margin-top: 18px;
+  padding: 16px 16px 34px;
+  border-radius: 12px;
+  background: #20263a url("/rim.svg") 0 100% / 18px repeat-x;
 }
 
-#app .empty p {
-  max-width: 46ch;
-  margin-bottom: 6px;
+.host-words {
+  align-self: center;
+  padding-bottom: 12px;
+}
+
+#app .host-card h2 {
+  font: 800 34px/0.98 var(--display);
+}
+
+#app .host-words p {
+  margin-top: 8px;
+  font-size: 15px;
+  color: #c3cbdc;
+}
+
+.host-card > img {
+  margin-right: -8px;
+}
+
+/* He looks over the list, or over the rim when he is alone. */
+.host-card > img:last-child {
+  margin-bottom: -16px;
+}
+
+.host-card > .main {
+  grid-column: 1 / -1;
+}
+
+#app .setup-steps {
+  grid-column: 1 / -1;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  list-style: none;
+}
+
+.setup-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
   color: var(--dim);
+}
+
+.setup-steps li + li {
+  border-top: 1px solid var(--line);
+}
+
+.setup-steps li[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.setup-steps span {
+  display: grid;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 14px;
+  background: var(--panel-raised);
+}
+
+.setup-steps .is-done span {
+  color: var(--ink);
+  background: var(--ok);
+}
+
+.setup-steps li[aria-current] span {
+  color: var(--ink);
+  background: var(--grade-rare);
+}
+
+.sample-block {
+  margin-top: 26px;
+}
+
+.sample-block .guest-video {
+  margin-top: 10px;
 }
 
 /* A match */
