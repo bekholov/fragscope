@@ -12,6 +12,7 @@ import type {
   ParsedKillEvent,
   ParsedPlayerStats,
 } from "./demoEventModel.js";
+import { countAssists, countKastRounds } from "./playerRating.js";
 
 export const cs2DemoParserName = "demoparser2";
 export const cs2DemoParserVersion = "0.42.3";
@@ -373,6 +374,7 @@ export function normalizeDemoParserData(
     );
 
   const damage = damageByPlayer(matchEvents);
+  const fight = { rounds, kills, snapshots: aliveSnapshots, tickRate };
   const statsOf = (id: string): ParsedPlayerStats => ({
     kills: kills.filter((kill) =>
       kill.killerSteamId === id && kill.victimSteamId !== id &&
@@ -381,6 +383,8 @@ export function normalizeDemoParserData(
     deaths: kills.filter((kill) => kill.victimSteamId === id).length,
     damage: damage && (damage.get(id) ?? 0),
     roundsWon: roundsWonBy(id, rounds, aliveSnapshots),
+    assists: countAssists(id, fight),
+    kastRounds: countKastRounds(id, fight),
   });
 
   return {

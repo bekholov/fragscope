@@ -258,13 +258,13 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
     await pool.query(
       `UPDATE faceit_demo_players
        SET kills = CASE WHEN steam_id = $2 THEN 21 ELSE 5 END,
-           deaths = 14, damage = 1980, rounds_won = 1
+           deaths = 14, damage = 1980, rounds_won = 1, assists = 4, kast_rounds = 1
        WHERE parse_id = $1`,
       [parsed.rows[0].id, playerSteamId],
     );
     assert.deepEqual(
       (await listUserFaceitDemoMoments(userId)).processing[0].player,
-      { kills: 21, deaths: 14, damage: 1980, rounds_won: 1 },
+      { kills: 21, deaths: 14, damage: 1980, rounds_won: 1, kast: 100, rating: 18.22 },
     );
 
     // Parsing alone may complete a job; a requested clip must be published first.

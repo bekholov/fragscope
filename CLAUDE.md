@@ -33,7 +33,7 @@ Bizda yetishmaydi:
 - Klip effektlari (2026-12-24, `zoomFilter`, `piecesOf`): boshida kadr yarim soniyada joyiga tushadi (alohida intro yo'q), har killda yengil zarba (headshotda kuchliroq), oxirgi kill ikki barobar sekin (`slow`, klip 0,6 soniya uzayadi). Oddiy va vertikal klipda bir xil, clutchda ham bor. Sekin qismda yaqinlashish ataylab kichik: o'yin paneli kesilmasin.
 - Klip holati bosqichlar bilan (2026-12-24, migration 023, `clipProgress.ts`, `telegramProgress.ts`, `src/ClipSteps.tsx`): foiz o'rniga navbat, yozib olish, dizayn, yuborish va qolgan vaqt botda, saytda va mini app'da. Vaqt oxirgi 20 klipning `started_at` dan `completed_at` gacha davomidan olinadi (75%-lik qiymat, hali o'lchov bo'lmasa 4 daqiqa), oshib ketsa raqam o'rniga "odatdagidan uzoqroq" chiqadi. Bot xabari `telegram_progress_messages` da saqlanadi va bot jarayoni uni o'zi tahrirlaydi (4 soniyada bir tekshiradi), tugma bosilsa kuzatish to'xtaydi. Render navbati endi eng uzoq kutgan odamdan boshlanadi (avval obunasi yangirog'i oldin olinardi). Saytda va mini app'da brauzerda sinaldi. Haqiqiy Telegramda foydalanuvchi sinab, ishlaganini tasdiqladi: klip 261 soniyada yozildi va yuborildi, xabar kuzatuvi o'zi yopildi. Xato bo'lgan klip xabari haqiqiy Telegramda kuzatilmagan.
 - Kelishilgan, hali qilinmagan (2026-12-24): logo (burchakdagi belgi va oxiridagi karta) pullik obunada olib tashlanadi, bepulda qoladi; raqib nigohi (oxirgi kill o'ldirilgan o'yinchi ko'zi bilan) faqat namuna, qo'shish pullik obuna ishga tushganda qayta muhokama qilinadi. Raqib yozuvi uchun `playerSteamId` ga `victim_steam_id` berilsa yetadi, 5,5 soniyalik yozuv 86 soniyada chiqdi, uning niki yashirilishi kerak.
-- KAST, reyting va klipga filtr yo'q.
+- Klipga filtr yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
 - Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
 
@@ -62,7 +62,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-027. 015-027 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-028. 015-028 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -85,9 +85,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 221 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 223 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 20/20 o'tdi |
-| Migration 001-027, bo'sh bazada | o'tdi |
+| Migration 001-028, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -120,7 +120,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 20. `.env` o'zgarsa, API va workerlarni qayta ishga tushiring: `tsx watch` `.env` ni kuzatmaydi. `render-worker` ning kirish fayli `videoWorker.ts`, `renderWorker.ts` emas.
 21. Steam orqali topilgan matchda `matches.map` bo'sh qoladi (xarita faqat `faceit_demo_parses.map_name` da bor).
 
-22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`), mini app'da hali yo'q. Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
+22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`). Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
 
 ## FACEIT demosini fayl bilan yuklash (2026-12-26, faqat lokal, commit qilinmagan)
 
@@ -149,6 +149,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Akkauntni o'chirish: Profil sahifasida, "NISHON" deb yozib tasdiqlanadi (`accountDeletion.ts`, `DELETE /api/account`). Avval fayllar, keyin baza: ombor javob bermasa, akkaunt qoladi. Boshqa odam bilan umumiy match o'chmaydi. Foydalanuvchi ma'lumoti `user_id` siz yangi jadvalda saqlansa, uni shu faylga ham qo'shing. Bot va mini app'da bu tugma yo'q.
 - Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
 - Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Haqiqiy klip bilan ham (Inferno, 10,2 soniya): Steam yopiq paytda `capture_steam_not_running` bilan 0 urinishda kutdi, `clip-computer` Steam'ni 8 soniyada ochdi, klip birinchi urinishda 245 soniyada yozildi va Telegramga ketdi (Bot API qabul qildi, 140 soniya, internet sekin edi; shundan keyin yuborish muddati 300 soniyaga uzaytirildi). Sinalmagan: Steam akkauntdan chiqib ketgan holat, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
+
+## KAST va Nishon reytingi (2026-12-26, migration 028, faqat lokal)
+
+- `playerRating.ts`: KAST (kill, assist, tirik qolish yoki 5 soniyada javob qaytarilgan o'lim) va reyting. Bazada faqat sanoqlar (`faceit_demo_players.assists`, `kast_rounds`), foiz va reyting o'qiyotganda hisoblanadi, shuning uchun formulani o'zgartirsa eski matchlar ham yangilanadi. Formula HLTV 2.0 ning ochiq taxminiy ko'rinishi, bir raunddagi ko'p killar alohida hisobga olinmaydi.
+- Haqiqiy demoda (Competitive, 23 raund) csdm bilan solishtirildi: 10 o'yinchidan 7 tasida KDA, ADR, KAST va reyting aynan mos. Qolganida: matchdan chiqib ketgan o'yinchini csdm "tirik" deb sanaydi, biz yo'q; `world` orqali o'zini o'ldirish bizda o'lim, csdm'da emas.
+- Ko'rinadi: Matchlar sahifasi va mini app (natija, K/D, ADR bilan birga, izohi ochiladigan qatorda), bot yuboradigan match rasmi. Ma'lumot yo'q bo'lsa sayt ko'rsatmaydi, rasmda "—".
+- Lokal bazadagi 2 matchga demosidan bir martalik skript bilan qo'shildi (kodda yo'q). Yangi rasm haqiqiy Telegramga hali yuborilmagan.
 
 ## Klipni havola bilan ulashish (2026-12-26, migration 027, faqat lokal)
 

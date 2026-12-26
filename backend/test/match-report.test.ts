@@ -10,7 +10,7 @@ import { appLanguages } from "../src/highlights/momentText.js";
 
 const match: MatchReport = {
   mapName: "de_ancient", rounds: 20, roundsWon: 7, kills: 14, deaths: 18,
-  headshots: 7, damage: 1692, place: 5, players: 10,
+  headshots: 7, damage: 1692, kast: 65, rating: 0.87, place: 5, players: 10,
   killsByRound: [0, 2, 1], best: { momentType: "wallbang", roundNumber: 2, killCount: 2 },
 };
 
@@ -21,14 +21,14 @@ test("draws a match report in every language", async () => {
     assert.equal(picture.readUInt32BE(20), 720);
   }
   const svg = matchReportSvg(match, "uz", "");
-  for (const text of ["ANCIENT", "7:13", "14 / 18", ">85<", "50%", "5 / 10"]) {
+  for (const text of ["ANCIENT", "7:13", "14 / 18", ">85<", "50%", "5 / 10", ">65%<", ">0.87<"]) {
     assert.ok(svg.includes(text), text);
   }
 });
 
 test("leaves out what the demo does not tell and escapes the map name", () => {
   const bare = matchReportSvg(
-    { ...match, mapName: "a<b", roundsWon: null, damage: null, kills: 0, best: null },
+    { ...match, mapName: "a<b", roundsWon: null, damage: null, kast: null, rating: null, kills: 0, best: null },
     "en",
     "",
   );

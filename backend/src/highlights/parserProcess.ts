@@ -18,6 +18,8 @@ const outputSchema: z.ZodType<DemoParserOutput> = z.object({
       deaths: z.number().int().nonnegative(),
       damage: z.number().int().nonnegative().nullable(),
       roundsWon: z.number().int().nonnegative().nullable(),
+      assists: z.number().int().nonnegative(),
+      kastRounds: z.number().int().nonnegative().nullable(),
     }).optional(),
   })),
   rounds: z.array(z.object({

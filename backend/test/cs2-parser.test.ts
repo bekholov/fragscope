@@ -265,7 +265,10 @@ test("counts totals per player and marks unusual kills", () => {
     parseTicks: () => [{ tick: 120, steamid: steamIds[0], team_name: "CT", is_alive: true }],
   }, fileInfo);
   const stats = (id: string) => output.players.find((player) => player.steamId === id)?.stats;
-  assert.deepEqual(stats(steamIds[0]), { kills: 1, deaths: 0, damage: 90, roundsWon: 1 });
+  assert.deepEqual(stats(steamIds[0]), {
+    kills: 1, deaths: 0, damage: 90, roundsWon: 1, assists: 0, kastRounds: 1,
+  });
+  assert.equal(stats(steamIds[5])?.kastRounds, 0);
   assert.equal(stats(steamIds[5])?.deaths, 1);
   assert.equal(stats(steamIds[5])?.roundsWon, null);
   assert.deepEqual(output.kills.map((kill) => kill.tags), [["noscope", "wallbang"], undefined]);

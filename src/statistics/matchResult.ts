@@ -7,10 +7,12 @@ export type MatchResult = {
   kills: number;
   deaths: number;
   damagePerRound: number | null;
+  kast: number | null;
+  rating: number | null;
 };
 
 /** The same numbers the bot's match report shows. */
-export function matchResult(match: FaceitDemoProcessing): MatchResult | null {
+export function matchResult(match: Pick<FaceitDemoProcessing, "player" | "round_count">): MatchResult | null {
   const { player, round_count: rounds } = match;
   if (!player || !rounds) return null;
   const won = player.rounds_won;
@@ -23,5 +25,7 @@ export function matchResult(match: FaceitDemoProcessing): MatchResult | null {
     kills: player.kills,
     deaths: player.deaths,
     damagePerRound: player.damage === null ? null : Math.round(player.damage / rounds),
+    kast: player.kast,
+    rating: player.rating,
   };
 }

@@ -498,6 +498,25 @@ button.timeline-mark:hover::before {
   color: #ff8a8a;
 }
 
+.match-help {
+  margin-bottom: 16px;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.match-help summary {
+  width: fit-content;
+  padding: 10px 0;
+  color: var(--blue-text);
+  cursor: pointer;
+}
+
+.match-help p {
+  max-width: 68ch;
+  margin: 4px 0 8px;
+}
+
 .match .moment {
   background: var(--panel-raised);
 }

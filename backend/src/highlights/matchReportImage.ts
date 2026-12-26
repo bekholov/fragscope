@@ -13,6 +13,9 @@ export type MatchReport = {
   deaths: number;
   headshots: number;
   damage: number | null;
+  /** Percent; both are null when the demo does not tell enough. */
+  kast: number | null;
+  rating: number | null;
   /** Position among the match's players by kills, then by damage. */
   place: number;
   players: number;
@@ -24,17 +27,17 @@ export type MatchReport = {
 const words = {
   uz: {
     result: { win: "G‘alaba", loss: "Mag‘lubiyat", draw: "Durang" },
-    kd: "Kill / o‘lim", adr: "ADR", headshots: "Headshot", place: "Killar bo‘yicha o‘rin",
+    kd: "Kill / o‘lim", rating: "Reyting", adr: "ADR", headshots: "Headshot", place: "Killar bo‘yicha o‘rin",
     strip: "Har raunddagi killar", round: (n: number) => `${n}-raund`,
   },
   ru: {
     result: { win: "Победа", loss: "Поражение", draw: "Ничья" },
-    kd: "Убийства / смерти", adr: "ADR", headshots: "В голову", place: "Место по убийствам",
+    kd: "Убийства / смерти", rating: "Рейтинг", adr: "ADR", headshots: "В голову", place: "Место по убийствам",
     strip: "Убийства по раундам", round: (n: number) => `раунд ${n}`,
   },
   en: {
     result: { win: "Win", loss: "Loss", draw: "Draw" },
-    kd: "Kills / deaths", adr: "ADR", headshots: "Headshots", place: "Place by kills",
+    kd: "Kills / deaths", rating: "Rating", adr: "ADR", headshots: "Headshots", place: "Place by kills",
     strip: "Kills in each round", round: (n: number) => `round ${n}`,
   },
 };
@@ -96,12 +99,13 @@ export function matchReportSvg(
     ? `${Math.round(report.headshots / report.kills * 100)}%`
     : "—";
   const stats = [
-    [`${report.kills} / ${report.deaths}`, t.kd],
-    [averageDamage(report), t.adr],
-    [share, t.headshots],
-    [`${report.place} / ${report.players}`, t.place],
+    { left: 0, value: `${report.kills} / ${report.deaths}`, label: t.kd },
+    { left: 238, value: report.rating?.toFixed(2) ?? "—", label: t.rating },
+    { left: 410, value: report.kast === null ? "—" : `${report.kast}%`, label: "KAST" },
+    { left: 590, value: averageDamage(report), label: t.adr },
+    { left: 730, value: share, label: t.headshots },
+    { left: 920, value: `${report.place} / ${report.players}`, label: t.place },
   ];
-  const statWidth = (width - margin * 2) / stats.length;
 
   const count = Math.max(1, report.rounds);
   const step = (width - margin * 2) / count;
@@ -136,9 +140,9 @@ ${score ? display(right + 2, 262, 190, resultColor, score, 'text-anchor="end"') 
 <image x="${right - 76}" y="32" width="80" height="80" href="${face}"/>
 ${result ? body(right - 92, 80, 26, resultColor, t.result[result], 'text-anchor="end" font-weight="700"') : ""}
 <rect x="${margin}" y="306" width="${width - margin * 2}" height="2" fill="#262c3b"/>
-${stats.map(([value, label], index) =>
-    display(margin + statWidth * index, 400, 92, "#eef1f7", value) +
-    body(margin + statWidth * index, 436, 21, "#9aa4b8", label, 'font-weight="500"')
+${stats.map(({ left, value, label }) =>
+    display(margin + left, 400, 84, "#eef1f7", value) +
+    body(margin + left, 436, 21, "#9aa4b8", label, 'font-weight="500"')
   ).join("\n")}
 <rect x="${margin}" y="472" width="${width - margin * 2}" height="2" fill="#262c3b"/>
 ${body(margin, 522, 21, "#9aa4b8", t.strip, 'font-weight="500"')}

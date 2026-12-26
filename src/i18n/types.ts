@@ -359,6 +359,10 @@ export type Translations = {
   matchRounds: string;
   matchDraw: string;
   matchKillsDeaths: string;
+  matchRating: string;
+  matchHelpTitle: string;
+  matchHelpRating: string;
+  matchHelpKast: string;
   matchDamage: string;
   matchMomentsCount: string;
   openClips: string;

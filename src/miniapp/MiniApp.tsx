@@ -5,6 +5,7 @@ import { Clapperboard, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
+import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
 import { formatWeaponName } from "../statistics/weaponName";
 import { TelegramRequestError } from "../telegramRequest";
@@ -127,6 +128,7 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
 }) {
   const [open, setOpen] = useState(false);
   const hidden = match.moments.length - shownMoments;
+  const result = matchResult({ player: match.player, round_count: match.rounds });
   return (
     <section className="game">
       <header>
@@ -137,6 +139,23 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
           {match.rounds ? t.rounds(match.rounds) : ""}
         </p>
       </header>
+      {result && (
+        <dl className="match-totals">
+          {result.outcome && (
+            <div className={result.outcome}>
+              <dt>{t.outcome[result.outcome]}</dt><dd>{result.score}</dd>
+            </div>
+          )}
+          {result.rating !== null && (
+            <div><dt>{t.rating}</dt><dd>{result.rating.toFixed(2)}</dd></div>
+          )}
+          {result.kast !== null && <div><dt>KAST</dt><dd>{result.kast}%</dd></div>}
+          <div><dt>{t.killsDeaths}</dt><dd>{result.kills} / {result.deaths}</dd></div>
+          {result.damagePerRound !== null && (
+            <div><dt>ADR</dt><dd>{result.damagePerRound}</dd></div>
+          )}
+        </dl>
+      )}
       {match.state !== "ready" ? (
         <p className="state">{match.state === "waiting" ? t.waiting : t.parseFailed}</p>
       ) : match.moments.length === 0 ? (
@@ -627,7 +646,13 @@ function Home({ me, account, t, reloadMe }: {
             )
             : data.matches.length === 0
             ? <Empty title={t.matchesEmpty} text={t.matchesEmptyText} />
-            : data.matches.map((match) => (
+            : <>{data.matches.some((match) => match.player?.rating != null) && (
+              <details className="match-help">
+                <summary>{t.helpTitle}</summary>
+                <p>{t.helpRating}</p>
+                <p>{t.helpKast}</p>
+              </details>
+            )}{data.matches.map((match) => (
               <MatchBlock
                 key={match.id}
                 match={match}
@@ -637,7 +662,7 @@ function Home({ me, account, t, reloadMe }: {
                 onChange={refresh}
                 onWatch={watch}
               />
-            )))}
+            ))}</>)}
         </main>
       )}
       <nav aria-label={t.sections}>

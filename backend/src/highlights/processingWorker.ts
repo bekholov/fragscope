@@ -291,8 +291,8 @@ async function persistParsedDemo(
       await client.query(
         `INSERT INTO faceit_demo_players
            (parse_id, steam_id, player_name, team_number,
-            kills, deaths, damage, rounds_won)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+            kills, deaths, damage, rounds_won, assists, kast_rounds)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
         [
           parseId,
           player.steamId,
@@ -304,6 +304,8 @@ async function persistParsedDemo(
           player.stats?.deaths ?? null,
           player.stats?.damage ?? null,
           player.stats?.roundsWon ?? null,
+          player.stats?.assists ?? null,
+          player.stats?.kastRounds ?? null,
         ],
       );
     }

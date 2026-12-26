@@ -150,6 +150,21 @@ body {
   color: var(--dim);
 }
 
+#app .game .match-totals {
+  gap: 8px 22px;
+  margin: 10px 0 12px;
+}
+
+.game .match-totals div {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+#app .match-help p {
+  margin: 4px 0 8px;
+}
+
 .game .timeline li {
   grid-template-rows: 46px 18px;
 }

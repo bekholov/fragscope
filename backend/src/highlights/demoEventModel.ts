@@ -9,6 +9,9 @@ export type ParsedPlayerStats = {
   deaths: number;
   damage: number | null;
   roundsWon: number | null;
+  assists: number;
+  /** Rounds with a kill, an assist, survival or a traded death. */
+  kastRounds: number | null;
 };
 
 export type ParsedDemoPlayer = {

@@ -107,6 +107,9 @@ export type FaceitDemoProcessing = {
     deaths: number;
     damage: number | null;
     rounds_won: number | null;
+    /** Percent of useful rounds. */
+    kast: number | null;
+    rating: number | null;
   } | null;
 };
 

@@ -127,6 +127,7 @@ export function registerMiniAppRoutes(
             state: ready ? "ready" : match.status === "failed" ? "failed" : "waiting",
             map: mapTitle(match.map_name),
             rounds: match.round_count,
+            player: match.player,
             playedAt: own[0]?.match_date ?? match.parsed_at,
             moments: own
               .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))

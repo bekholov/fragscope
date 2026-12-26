@@ -52,6 +52,7 @@ const migrationNames = [
   "025_admin_panel.sql",
   "026_deleted_account_usage.sql",
   "027_clip_sharing.sql",
+  "028_match_rating.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

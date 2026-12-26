@@ -197,7 +197,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       assert.equal(report?.chatId, telegramId);
       assert.equal(report?.clipState, "recording");
       assert.deepEqual(report?.match, {
-        mapName: "de_inferno", rounds: 1, roundsWon: 1, kills: 2, deaths: 0,
+        mapName: "de_inferno", rounds: 1, roundsWon: 1, kast: null, rating: null, kills: 2, deaths: 0,
         headshots: 2, damage: 150, place: 2, players: 2, killsByRound: [3],
         best: { momentType: "double_kill", roundNumber: 1, killCount: 2 },
       });

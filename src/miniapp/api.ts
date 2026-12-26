@@ -1,5 +1,5 @@
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
-import type { ClipProgress, FaceitDemoMomentType } from "../statistics/api";
+import type { ClipProgress, FaceitDemoMomentType, FaceitDemoProcessing } from "../statistics/api";
 
 export type AppLanguage = "uz" | "ru" | "en";
 
@@ -38,6 +38,7 @@ export type Match = {
   state: "ready" | "waiting" | "failed";
   map: string | null;
   rounds: number | null;
+  player: FaceitDemoProcessing["player"];
   playedAt: string | null;
   moments: Moment[];
 };

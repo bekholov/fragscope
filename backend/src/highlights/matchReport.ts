@@ -12,6 +12,7 @@ import {
   renderMatchReport,
   type MatchReport,
 } from "./matchReportImage.js";
+import { kastPercent, nishonRating } from "./playerRating.js";
 import { logWorkerError, refusedByTelegram, telegramApiRequest } from "./telegramApi.js";
 import { botCopy } from "./telegramBotCopy.js";
 
@@ -69,6 +70,8 @@ type PlayerRow = {
   kills: number;
   deaths: number;
   damage: number | null;
+  assists: number | null;
+  kast_rounds: number | null;
   place: number;
   players: number;
 };
@@ -77,6 +80,7 @@ async function loadMatch(jobId: string): Promise<MatchReport | null> {
   const found = await pool.query<PlayerRow>(
     `SELECT parsed.id AS parse_id, own.steam_id, parsed.map_name, parsed.round_count,
        own.rounds_won, own.kills, own.deaths, own.damage,
+       own.assists, own.kast_rounds,
        (SELECT COUNT(*)::int + 1 FROM faceit_demo_players other
         WHERE other.parse_id = parsed.id
           AND (other.kills, COALESCE(other.damage, 0)) > (own.kills, COALESCE(own.damage, 0))
@@ -122,6 +126,14 @@ async function loadMatch(jobId: string): Promise<MatchReport | null> {
     ),
   ]);
   const moment = best.rows[0];
+  const totals = {
+    rounds: player.round_count,
+    kills: player.kills,
+    deaths: player.deaths,
+    assists: player.assists,
+    damage: player.damage,
+    kastRounds: player.kast_rounds,
+  };
   return {
     mapName: player.map_name,
     rounds: player.round_count,
@@ -130,6 +142,8 @@ async function loadMatch(jobId: string): Promise<MatchReport | null> {
     deaths: player.deaths,
     headshots: kills.rows.reduce((total, row) => total + row.headshots, 0),
     damage: player.damage,
+    kast: kastPercent(totals),
+    rating: nishonRating(totals),
     place: player.place,
     players: player.players,
     killsByRound: Array.from(

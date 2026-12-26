@@ -71,6 +71,18 @@ function MatchRow({
               <dd>{result.score}</dd>
             </div>
           ) : null}
+          {result.rating !== null ? (
+            <div>
+              <dt>{t.matchRating}</dt>
+              <dd>{result.rating.toFixed(2)}</dd>
+            </div>
+          ) : null}
+          {result.kast !== null ? (
+            <div>
+              <dt>KAST</dt>
+              <dd>{result.kast}%</dd>
+            </div>
+          ) : null}
           <div>
             <dt>{t.matchKillsDeaths}</dt>
             <dd>{result.kills} / {result.deaths}</dd>
@@ -136,6 +148,13 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
         </div>
       ) : (
         <>
+          {processing.some((match) => match.player?.rating != null) ? (
+            <details className="match-help">
+              <summary>{t.matchHelpTitle}</summary>
+              <p>{t.matchHelpRating}</p>
+              <p>{t.matchHelpKast}</p>
+            </details>
+          ) : null}
           {processing.map((match) => (
             <MatchRow
               key={match.provider_match_id}

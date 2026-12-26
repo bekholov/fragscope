@@ -1,3 +1,4 @@
+import { kastPercent, nishonRating } from "./playerRating.js";
 import { planned } from "../db/pool.js";
 import { faceitDemoPrefix } from "./steamDemoImport.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
@@ -54,8 +55,32 @@ export type FaceitDemoProcessing = {
     deaths: number;
     damage: number | null;
     rounds_won: number | null;
+    /** Percent of useful rounds. */
+    kast: number | null;
+    rating: number | null;
   } | null;
 };
+
+function ownTotals(row: Record<string, unknown>): FaceitDemoProcessing["player"] {
+  if (row.own_kills === null || row.own_deaths === null) return null;
+  const count = (value: unknown) => value === null ? null : Number(value);
+  const totals = {
+    rounds: Number(row.round_count),
+    kills: Number(row.own_kills),
+    deaths: Number(row.own_deaths),
+    assists: count(row.own_assists),
+    damage: count(row.own_damage),
+    kastRounds: count(row.own_kast_rounds),
+  };
+  return {
+    kills: totals.kills,
+    deaths: totals.deaths,
+    damage: totals.damage,
+    rounds_won: count(row.own_rounds_won),
+    kast: kastPercent(totals),
+    rating: nishonRating(totals),
+  };
+}
 
 // Once Steam is linked, only the user's own moments are listed. Without Steam
 // their player in the demo is unknown, so every detected moment is returned.
@@ -69,6 +94,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
             parsed.map_name, parsed.round_count, parsed.parsed_at,
             own.kills AS own_kills, own.deaths AS own_deaths,
             own.damage AS own_damage, own.rounds_won AS own_rounds_won,
+            own.assists AS own_assists, own.kast_rounds AS own_kast_rounds,
             moment.moment_type, moment.weapon, moment.kill_count,
             moment.headshot_count, moment.round_number, moment.tick,
             moment.timestamp_ms, moment.detection_status, player.player_name,
@@ -100,7 +126,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
       AND parsed.user_id = h.user_id
      LEFT JOIN LATERAL (
        SELECT demo_player.kills, demo_player.deaths,
-              demo_player.damage, demo_player.rounds_won
+              demo_player.damage, demo_player.rounds_won,
+              demo_player.assists, demo_player.kast_rounds
        FROM faceit_demo_players demo_player
        JOIN provider_accounts own_steam
          ON own_steam.user_id = h.user_id
@@ -160,14 +187,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
           : typeof row.parsed_at === "string"
             ? row.parsed_at
             : null,
-        player: row.own_kills === null || row.own_deaths === null
-          ? null
-          : {
-              kills: Number(row.own_kills),
-              deaths: Number(row.own_deaths),
-              damage: row.own_damage === null ? null : Number(row.own_damage),
-              rounds_won: row.own_rounds_won === null ? null : Number(row.own_rounds_won),
-            },
+        player: ownTotals(row),
       });
     }
 
