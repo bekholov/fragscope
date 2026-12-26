@@ -598,11 +598,11 @@ test("achievements, friends and the invite open from the menu", async () => {
     {
       steamId: mate, name: "Jasur", matches: 3, wins: 2,
       comparison: {
-        yourName: "Ali", you: 1, friend: 0,
+        you: { name: "Ali", matches: 4, level: 3, score: 1 },
+        friend: { name: "Jasur", matches: 9, level: 2, score: 0 },
         rows: [{ metric: "adr", you: 90, friend: 80, winner: "you" }],
       },
     },
-    { steamId: "76561198000000003", name: "<b>x", matches: 1, wins: 0, comparison: null },
   ];
   const chat = bot({ friends });
   await chat.say("/start");
@@ -615,7 +615,7 @@ test("achievements, friends and the invite open from the menu", async () => {
   assert.deepEqual(actions(picture.payload), ["new:friends", "new:home"]);
 
   await chat.press("friends");
-  assert.match(String(chat.last("editMessageText")?.text), /&lt;b&gt;x: Yana 2 ta match kerak/);
+  assert.match(String(chat.last("editMessageText")?.text), /Siz: 3-daraja: Usta/);
   assert.ok(actions(chat.last("editMessageText")).includes(`friend:${mate}`));
   const before = chat.calls.filter((call) => call.method === "sendPhoto").length;
   await chat.press("friend:76561198000000003");

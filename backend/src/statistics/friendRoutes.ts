@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { getAchievements } from "./achievements.js";
-import { listFriends, matchesToCompare } from "./friends.js";
+import { listFriends } from "./friends.js";
 import { getInvite } from "./invites.js";
 import { renderFriendsImage } from "./friendsImage.js";
 
@@ -39,7 +39,7 @@ export function registerFriendRoutes(
     const userId = await options.getUserId(request);
     if (!userId) return signIn(reply);
     return reply.header("cache-control", "no-store")
-      .send({ matchesToCompare, friends: await friends(userId) });
+      .send({ friends: await friends(userId) });
   });
 
   app.get("/api/player/friends/:steamId/picture", async (request, reply) => {
@@ -53,7 +53,7 @@ export function registerFriendRoutes(
     // Only someone the user played with, never any Steam ID.
     const friend = (await friends(userId))
       .find(({ steamId }) => steamId === params.data.steamId);
-    if (!friend?.comparison) return reply.code(404).send({ error: "Comparison not found" });
+    if (!friend) return reply.code(404).send({ error: "Comparison not found" });
     return reply.header("cache-control", "no-store").type("image/png")
       .send(await renderFriendsImage(friend, query.data.language));
   });

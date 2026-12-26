@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 237 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 238 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 19/19 o'tdi |
 | Migration 001-030, bo'sh bazada | o'tdi |
 
@@ -211,7 +211,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 ## Yutuqlar va do'stlar (2026-12-26)
 
 - "Yutuqlaringiz" asosiy sahifada (`Achievements.tsx`, ro'yxati `AchievementList.tsx`, chizmasi `backend/src/brand/badgeArt.ts`, hisobi `backend/src/statistics/achievements.ts`): 9 ta do'ppi nishoni: ACE, clutch, 4 kill, pichoq, Zeus, granata, molotov, noscope va devor orqali killar. Birorta tahlil qilingan match bo'lmasa, bo'lim chiqmaydi. Migration kerak bo'lmadi, eski matchlar ham sanaladi. Noscope va devor `killTags` dan olinadi, u yo'q eski momentlar sanalmaydi.
-- "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Do'st deb shu odam bilan bir jamoada o'ynaganlar olinadi, Steam do'stlar ro'yxati emas (`backend/src/statistics/friends.ts`). Solishtirish birga 3 match bo'lganda ochiladi (`matchesToCompare`), faqat ikkalasida KAST va assist bor matchlar sanaladi. Clutch foiz emas, soni: urinishlar bazada yo'q.
+- "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Do'st deb shu odam bilan bir jamoada o'ynaganlar olinadi, Steam do'stlar ro'yxati emas (`backend/src/statistics/friends.ts`). Faqat KAST va assist bor matchlar sanaladi. Hisob va daraja pastdagi "Do'stlar dueli" bo'limida.
 - "Rasm qilib yuborish": `GET /api/player/friends/:steamId/picture` (`friendsImage.ts`), telefonda ulashish oynasi, kompyuterda fayl. Shriftda yo'q belgilar rasmdagi ismdan olib tashlanadi.
 - Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi.
 - Brauzerda haqiqiy API, vaqtinchalik baza va o'ylab topilgan matchlar bilan 375 va 1280 pikselda sinaldi. Haqiqiy matchlar bilan ko'rilmagan, telefondagi ulashish oynasi ham sinalmagan.
@@ -240,6 +240,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Sana "26-dekabr", vaqt "5 daqiqa oldin" ko'rinishida: `src/dayText.ts`, mini app ham shundan oladi. "Umumiy kompyuterdamisiz?" oynasi telefonda chiqmaydi.
 - Bosh sahifada tarif va savollarda bot klipni faqat `@nishoncs2` obunachilariga yuborishi yozilgan. Botdagi obuna matnlari yumshatildi.
 - Lokal brauzerda o'ylab topilgan ma'lumot bilan 390, 800 va 1280 pikselda sinaldi. Ko'rilmagan: haqiqiy akkaunt, 3 tadan ko'p klip bilan filtrlar, profildagi admin bloki.
+
+## Do'stlar dueli (2026-12-26)
+
+- Do'stlar bo'limi "Duel" kartasida (`FriendsPage.tsx`): ikki o'yinchi, hisob, daraja va jadval. Solishtirish birinchi matchdan ochiq, "3 match birga" sharti olib tashlandi.
+- Hisob har kimning birinchi tahlil qilingan matchidan hozirgacha: sizning matchlaringiz va do'stning o'z akkauntidagi matchlar, bir demo bir marta (`friends.ts`). Do'st Nishon'da bo'lmasa, faqat sizning matchlaringizdagi natijasi bor. Nishon'dan oldingi o'yinlar hisobga kirmaydi. Ro'yxatga baribir faqat bir jamoada o'ynaganlar chiqadi, 10 tagacha.
+- Daraja reyting bo'yicha 5 ta (`levelOf`): Shogird, Chaqqon (0,80), Usta (0,95), Polvon (1,10), Afsona (1,30). Clutch endi har matchga o'rtacha.
+- O'ylab topilgan ma'lumot bilan lokal brauzerda ko'rildi.
 
 ## Majburiy kanal obunasi (2026-12-26)
 

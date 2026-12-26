@@ -688,15 +688,6 @@ dd {
   margin-top: 8px;
 }
 
-#app .friends-list button {
-  padding: 7px 14px 7px 8px;
-  background: var(--panel);
-}
-
-#app .friends-list button[aria-pressed="true"] {
-  background: var(--panel-raised);
-}
-
 #app .friends-duel .moment-main {
   padding: 0 16px;
   background: #3f5be8;

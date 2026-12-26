@@ -11,12 +11,12 @@ test("achievements and friends are counted from the user's own matches", async (
     return;
   }
   const unique = String(Date.now()).slice(-9);
-  const [me, mate, enemy] = ["1", "2", "3"].map((digit) => `7656119${unique}${digit}`);
-  const userId = randomUUID();
+  const [me, mate, enemy, stranger] = ["1", "2", "3", "4"].map((digit) => `7656119${unique}${digit}`);
+  const [userId, mateId] = [randomUUID(), randomUUID()];
   const codes: string[] = [];
 
   // The last one is the same recording as the one before it.
-  const addMatch = async (index: number, sha: string) => {
+  const addMatch = async (index: number, sha: string, owner = userId, player = me) => {
     const code = `friends-${unique}-${index}`;
     codes.push(code);
     const [job, demo, parse] = [randomUUID(), randomUUID(), randomUUID()];
@@ -26,26 +26,26 @@ test("achievements and friends are counted from the user's own matches", async (
     await pool.query(
       `INSERT INTO highlight_jobs (id, user_id, match_id, source_provider, provider_match_id, status, stage, progress)
        VALUES ($1, $2, $3, 'steam', $4, 'completed', 'rendering', 100)`,
-      [job, userId, match.rows[0].id, code],
+      [job, owner, match.rows[0].id, code],
     );
     await pool.query(
       `INSERT INTO faceit_demo_acquisitions (id, user_id, match_id, provider_match_id, status,
          storage_id, file_size_bytes, sha256, downloaded_at, expires_at)
        VALUES ($1, $2, $3, $4, 'downloaded', $5, 1024, $6, NOW(), NOW() + INTERVAL '1 day')`,
-      [demo, userId, match.rows[0].id, code, randomUUID(), sha],
+      [demo, owner, match.rows[0].id, code, randomUUID(), sha],
     );
     await pool.query(
       `INSERT INTO faceit_demo_parses (id, highlight_job_id, acquisition_id, user_id, demo_sha256,
          file_size_bytes, parser_name, parser_version, map_name, tick_rate, round_count, kill_count, parsed_at)
        VALUES ($1, $2, $3, $4, $5, 1024, 't', '1', 'de_ancient', 64, 2, 10, NOW() + $6::int * INTERVAL '1 minute')`,
-      [parse, job, demo, userId, sha, index],
+      [parse, job, demo, owner, sha, index],
     );
     await pool.query(
       `INSERT INTO faceit_demo_players (parse_id, steam_id, player_name, team_number,
          kills, deaths, damage, rounds_won, assists, kast_rounds)
        VALUES ($1, $2, 'Me', 2, 9, 1, 300, 2, 0, 2), ($1, $3, $5, 2, 1, 2, 100, 2, 1, 1),
               ($1, $4, 'Enemy', 3, 0, 2, 0, 0, 0, 0)`,
-      [parse, me, mate, enemy, `Mate ${index}`],
+      [parse, player, mate, enemy, `Mate ${index}`],
     );
     await pool.query(
       `INSERT INTO faceit_demo_rounds (parse_id, round_number, start_tick, end_tick)
@@ -55,9 +55,9 @@ test("achievements and friends are counted from the user's own matches", async (
     // An ace, then four kills after the mate's opening one.
     const weapons = ["knife_karambit", "taser", "hegrenade", "inferno"];
     const kills = [
-      ...Array.from({ length: 5 }, () => ({ round: 1, killer: me, weapon: "ak47" })),
+      ...Array.from({ length: 5 }, () => ({ round: 1, killer: player, weapon: "ak47" })),
       { round: 2, killer: mate, weapon: "awp" },
-      ...Array.from({ length: 4 }, (_, kill) => ({ round: 2, killer: me, weapon: weapons[kill] })),
+      ...Array.from({ length: 4 }, (_, kill) => ({ round: 2, killer: player, weapon: weapons[kill] })),
     ];
     for (const [event, { round, killer, weapon }] of kills.entries()) {
       await pool.query(
@@ -72,7 +72,7 @@ test("achievements and friends are counted from the user's own matches", async (
         `INSERT INTO faceit_demo_moments (parse_id, round_number, moment_key, moment_type,
            player_steam_id, weapon, kill_count, headshot_count, tick, timestamp_ms, evidence)
          VALUES ($1, 1, $2, $3, $4, 'ak47', 5, 3, 50, 0, '{"killTags": {"2": "wallbang"}}')`,
-        [parse, key, type, me],
+        [parse, key, type, player],
       );
     }
   };
@@ -87,7 +87,8 @@ test("achievements and friends are counted from the user's own matches", async (
     );
     await addMatch(1, "a".repeat(64));
     await addMatch(2, "b".repeat(64));
-    assert.equal((await listFriends(userId))[0].comparison, null);
+    const [early] = await listFriends(userId);
+    assert.deepEqual([early.matches, early.comparison.friend.matches], [2, 2]);
     await addMatch(3, "c".repeat(64));
     await addMatch(4, "c".repeat(64));
 
@@ -104,15 +105,33 @@ test("achievements and friends are counted from the user's own matches", async (
       [mate, "Mate 4", 3, 3],
     );
     const shown = Object.fromEntries(
-      friends[0].comparison!.rows.map(({ metric, you, friend }) => [metric, [you, friend]]),
+      friends[0].comparison.rows.map(({ metric, you, friend }) => [metric, [you, friend]]),
     );
     assert.deepEqual(shown.openings, [50, 50]);
     assert.deepEqual(shown.headshots, [33, 0]);
-    assert.deepEqual(shown.clutches, [3, 0]);
+    assert.deepEqual(shown.clutches, [1, 0]);
+
+    // The mate signs up: their match without the user counts, a shared one counts once.
+    await pool.query("INSERT INTO users (id) VALUES ($1)", [mateId]);
+    await pool.query(
+      `INSERT INTO provider_accounts (user_id, provider, provider_user_id, verified_at)
+       VALUES ($1, 'steam', $2, NOW())`,
+      [mateId, mate],
+    );
+    await addMatch(5, "d".repeat(64), mateId, stranger);
+    await addMatch(6, "a".repeat(64), mateId);
+    const [grown] = await listFriends(userId);
+    assert.deepEqual(
+      [grown.matches, grown.comparison.you.matches, grown.comparison.friend.matches], [3, 3, 4],
+    );
+    assert.deepEqual(
+      (await listFriends(mateId)).map(({ steamId, matches }) => [steamId, matches]),
+      [[me, 1], [stranger, 1]],
+    );
     assert.deepEqual(await listFriends(randomUUID()), []);
   } finally {
     await pool.query("DELETE FROM matches WHERE provider_match_id = ANY($1)", [codes]);
-    await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+    await pool.query("DELETE FROM users WHERE id = ANY($1)", [[userId, mateId]]);
     await pool.end();
   }
 });

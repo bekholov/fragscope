@@ -88,7 +88,7 @@ export const miniApi = {
     }),
   achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
-  friends: () => request<{ friends: Friend[]; matchesToCompare: number }>("/friends"),
+  friends: () => request<{ friends: Friend[] }>("/friends"),
   invite: () => request<Invite>("/invite"),
   sendFriend: (steamId: string) =>
     request<{ status: string }>(`/friends/${encodeURIComponent(steamId)}/send`, { method: "POST" }),

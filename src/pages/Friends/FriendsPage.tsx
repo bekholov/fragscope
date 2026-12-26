@@ -9,12 +9,12 @@ import {
 import InviteCard from "../../components/invite/InviteCard";
 import { pepper } from "../../components/moments/pepper";
 import type { AppLanguage } from "../../miniapp/api";
-import type { Friend, Invite } from "../../statistics/api";
+import type { Friend, FriendPlayer, Invite } from "../../statistics/api";
 import "./friends.css";
 
 /** The site and the mini app ask the server in different ways. */
 export type FriendsApi = {
-  friends: () => Promise<{ friends: Friend[]; matchesToCompare: number }>;
+  friends: () => Promise<{ friends: Friend[] }>;
   invite: () => Promise<Invite>;
   /** Shares the comparison; true when the picture went to the bot's chat. */
   picture: (friend: Friend, language: AppLanguage) => Promise<boolean>;
@@ -30,9 +30,33 @@ const Pepper = ({ className }: { className: string }) => (
   </svg>
 );
 
-const Face = ({ name, side }: { name: string | null; side: "you" | "friend" }) => (
-  <span className={`friends-face is-${side}`} aria-hidden="true">{initial(name)}</span>
-);
+function Fighter({ t, name, label, player, side }: {
+  t: FriendsText;
+  name: string | null;
+  label: string;
+  player?: FriendPlayer;
+  side: "you" | "friend";
+}) {
+  return (
+    <div className={`duel-player is-${side}`}>
+      <span className={`friends-face${player ? "" : " is-empty"}`} aria-hidden="true">
+        {player || side === "you" ? initial(name) : "?"}
+      </span>
+      <b>{label}</b>
+      {player ? (
+        <>
+          <span className="duel-peppers" aria-hidden="true">
+            {Array.from({ length: t.friendsLevels.length }, (_, index) => (
+              <Pepper key={index} className={index < player.level ? `is-${side}` : ""} />
+            ))}
+          </span>
+          <strong>{t.friendsLevels[player.level - 1]}</strong>
+          <small>{t.friendsMatches.replace("{n}", String(player.matches))}</small>
+        </>
+      ) : null}
+    </div>
+  );
+}
 
 function Comparison({ t, friend, language, api }: {
   t: FriendsText;
@@ -41,8 +65,6 @@ function Comparison({ t, friend, language, api }: {
   api: FriendsApi;
 }) {
   const [picture, setPicture] = useState<"idle" | "working" | "error" | "sent">("idle");
-  const { comparison } = friend;
-  if (!comparison) return null;
   const name = friend.name ?? t.friendsNoName;
   const share = async () => {
     setPicture("working");
@@ -54,22 +76,13 @@ function Comparison({ t, friend, language, api }: {
   };
 
   return (
-    <section className="friends-duel">
-      <div className="friends-score">
-        <div><Face name={comparison.yourName} side="you" /><b>{t.friendsYou}</b></div>
-        <p>
-          <span className="is-you">{comparison.you}</span>
-          <i aria-hidden="true">:</i>
-          <span className="is-friend">{comparison.friend}</span>
-        </p>
-        <div><Face name={friend.name} side="friend" /><b>{name}</b></div>
-      </div>
+    <div className="friends-table">
       <table>
         <thead>
           <tr><th>{t.friendsYou}</th><th>{t.friendsMetric}</th><th>{name}</th></tr>
         </thead>
         <tbody>
-          {comparison.rows.map(({ metric, you, friend: theirs, winner }) => (
+          {friend.comparison.rows.map(({ metric, you, friend: theirs, winner }) => (
             <tr key={metric}>
               <td className={winner === "you" ? "is-best" : ""}>
                 {winner === "you" ? <Pepper className="is-you" /> : null}
@@ -85,8 +98,9 @@ function Comparison({ t, friend, language, api }: {
         </tbody>
       </table>
       <p className="friends-together">
+        {t.friendsSince}{" "}
         {t.friendsTogether.replace("{n}", String(friend.matches))
-          .replace("{wins}", String(friend.wins))}
+          .replace("{wins}", String(friend.wins))}.
       </p>
       <button
         type="button"
@@ -101,104 +115,91 @@ function Comparison({ t, friend, language, api }: {
       </button>
       {picture === "sent" ? <p className="friends-sent" role="status">{t.friendsInChat}</p> : null}
       {picture === "error" ? <p className="friends-error" role="alert">{t.friendsPictureError}</p> : null}
-    </section>
+    </div>
   );
 }
 
-function FriendsPage({ language, api, mascot }: {
+function FriendsPage({ language, api, mascot, yourName }: {
   language: AppLanguage;
   api: FriendsApi;
   mascot: string;
+  yourName: string | null;
 }) {
   const t = friendsText[language];
   const [state, setState] = useState<
-    { status: "loading" | "error" } | { status: "ready"; friends: Friend[]; needed: number }
+    { status: "loading" | "error" } | { status: "ready"; friends: Friend[] }
   >({ status: "loading" });
   const [chosen, setChosen] = useState<string | null>(null);
   const load = useCallback(() => api.friends().then(
-    ({ friends, matchesToCompare }) =>
-      setState({ status: "ready", friends, needed: matchesToCompare }),
+    ({ friends }) => setState({ status: "ready", friends }),
     () => setState({ status: "error" }),
   ), [api]);
   useEffect(() => { void load(); }, [load]);
 
   const friends = state.status === "ready" ? state.friends : [];
-  const compared = friends.filter((friend) => friend.comparison !== null);
-  const waiting = friends.filter((friend) => friend.comparison === null);
-  const open = compared.find((friend) => friend.steamId === chosen) ?? compared[0];
+  const open = friends.find((friend) => friend.steamId === chosen) ?? friends[0];
+  const comparison = open?.comparison;
 
   return (
     <div className="dash friends">
-      <header className="dash-head">
-        <h1>{t.friendsTitle}</h1>
-        <p>{t.friendsText}</p>
-      </header>
-
-      {state.status === "loading" ? (
-        <p className="dash-empty" role="status">{t.friendsLoading}</p>
-      ) : state.status === "error" ? (
-        <div className="inline-alert" role="alert">
-          {t.friendsError}{" "}
-          <button type="button" className="text-button" onClick={() => void load()}>
-            {t.friendsRetry}
-          </button>
+      <section className="friends-duel">
+        <header>
+          <h1>{t.friendsTitle}</h1>
+          <p>{t.friendsText}</p>
+        </header>
+        <div className="duel-players">
+          <Fighter
+            t={t}
+            side="you"
+            name={comparison?.you.name ?? yourName}
+            label={t.friendsYou}
+            player={comparison?.you}
+          />
+          {comparison ? (
+            <p className="duel-score">
+              <span className="is-you">{comparison.you.score}</span>
+              <i aria-hidden="true">:</i>
+              <span className="is-friend">{comparison.friend.score}</span>
+            </p>
+          ) : <p className="duel-versus" aria-hidden="true">VS</p>}
+          <Fighter
+            t={t}
+            side="friend"
+            name={open?.name ?? null}
+            label={open?.name ?? t.friendsNoName}
+            player={comparison?.friend}
+          />
         </div>
-      ) : state.status === "ready" && state.friends.length === 0 ? (
-        <div className="dash-empty">
-          {t.friendsEmpty}
-        </div>
-      ) : null}
-
-      {compared.length > 1 ? (
-        <div className="friends-list" role="group" aria-label={t.friendsTitle}>
-          {compared.map((friend) => (
-            <button
-              key={friend.steamId}
-              type="button"
-              aria-pressed={friend === open}
-              onClick={() => setChosen(friend.steamId)}
-            >
-              <Face name={friend.name} side="friend" />
-              <span>
-                {friend.name ?? t.friendsNoName}
-                <small>{t.friendsMatches.replace("{n}", String(friend.matches))}</small>
-              </span>
+        {state.status === "loading" ? (
+          <p className="duel-note" role="status">{t.friendsLoading}</p>
+        ) : state.status === "error" ? (
+          <p className="duel-note" role="alert">
+            {t.friendsError}{" "}
+            <button type="button" className="text-button" onClick={() => void load()}>
+              {t.friendsRetry}
             </button>
-          ))}
-        </div>
-      ) : null}
-      {open ? (
-        <Comparison key={open.steamId} t={t} friend={open} language={language} api={api} />
-      ) : null}
+          </p>
+        ) : !open ? <p className="duel-note">{t.friendsEmpty}</p> : null}
+        {friends.length > 1 ? (
+          <div className="friends-list" role="group" aria-label={t.friendsTitle}>
+            {friends.map((friend) => (
+              <button
+                key={friend.steamId}
+                type="button"
+                aria-pressed={friend === open}
+                onClick={() => setChosen(friend.steamId)}
+              >
+                {friend.name ?? t.friendsNoName}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {open ? (
+          <Comparison key={open.steamId} t={t} friend={open} language={language} api={api} />
+        ) : null}
+      </section>
 
       <InviteCard language={language} load={api.invite} mascot={mascot} />
-
-      {waiting.length > 0 && state.status === "ready" ? (
-        <section className="dash-section">
-          <h2>{t.friendsWaiting}</h2>
-          <p className="friends-lead">
-            {t.friendsWaitingText.replace("{n}", String(state.needed))}
-          </p>
-          <ul className="friends-waiting">
-            {waiting.map((friend) => (
-              <li key={friend.steamId}>
-                <Face name={friend.name} side="friend" />
-                <span>
-                  {friend.name ?? t.friendsNoName}
-                  <small>
-                    {t.friendsMore.replace("{n}", String(state.needed - friend.matches))}
-                  </small>
-                </span>
-                <span className="friends-steps" aria-hidden="true">
-                  {Array.from({ length: state.needed }, (_, index) => (
-                    <Pepper key={index} className={index < friend.matches ? "is-friend" : ""} />
-                  ))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }

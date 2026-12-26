@@ -5,8 +5,8 @@ import type { AppLanguage } from "../highlights/momentText.js";
 import { badgeArt } from "../brand/badgeArt.js";
 import { achievementCards } from "./achievementCards.js";
 import type { Achievements } from "./achievements.js";
-import type { Friend } from "./friends.js";
-import { friendsText, metricLabels, metricText } from "./friendsText.js";
+import type { Friend, Player } from "./friends.js";
+import { friendsText, levelText, metricLabels, metricText } from "./friendsText.js";
 
 const font = (name: string) =>
   fileURLToPath(new URL(`../../assets/fonts/${name}`, import.meta.url));
@@ -39,18 +39,22 @@ export function printableName(name: string | null, otherwise: string): string {
 
 export function friendsImageSvg(friend: Friend, language: AppLanguage): string {
   const { comparison } = friend;
-  if (!comparison) throw new Error("not_enough_matches");
   const t = friendsText[language];
-  const face = (x: number, name: string, color: string) =>
-    `<circle cx="${x}" cy="260" r="100" fill="#181d2a" stroke="${color}" stroke-width="7"/>` +
-    display(x, 297, 110, color, name[0].toUpperCase(), middle) +
-    body(x, 420, name.length > 11 ? 29 : 36, "#eef1f7", name, `${middle} font-weight="700"`);
+  const face = (x: number, name: string, color: string, { level, matches }: Player) =>
+    `<circle cx="${x}" cy="222" r="88" fill="#181d2a" stroke="${color}" stroke-width="7"/>` +
+    display(x, 255, 98, color, name[0].toUpperCase(), middle) +
+    body(x, 366, name.length > 11 ? 29 : 36, "#eef1f7", name, `${middle} font-weight="700"`) +
+    Array.from({ length: 5 }, (_, index) => qalampir(
+      index < level ? color : "#343c50", ink, `translate(${x + (index - 2) * 40} 418) scale(.72)`,
+    )).join("") +
+    body(x, 474, 29, color, levelText(level, t), `${middle} font-weight="700"`) +
+    body(x, 512, 26, "#aab3c5", t.friendsMatches.replace("{n}", String(matches)), middle);
 
-  const top = 480;
-  const step = 104;
+  const top = 548;
+  const step = 97;
   const rows = comparison.rows.map(({ metric, you, friend: theirs, winner }, index) => {
     const line = top + index * step;
-    const base = line + 71;
+    const base = line + 68;
     const pepper = (x: number, color: string) => qalampir(color, ink, `translate(${x} ${base - 13}) scale(.86)`);
     const value = (own: boolean) => {
       const wins = winner === (own ? "you" : "friend");
@@ -68,14 +72,13 @@ export function friendsImageSvg(friend: Friend, language: AppLanguage): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <rect width="${width}" height="${height}" fill="${ink}"/>
 ${doppiRim(width, 1.5)}
-${face(220, printableName(comparison.yourName, t.friendsPlayer), yourColor)}
-${face(width - 220, printableName(friend.name, t.friendsNoName), friendColor)}
-${display(width / 2 - 36, 345, 270, yourColor, String(comparison.you), 'text-anchor="end"')}
-<circle cx="${width / 2}" cy="223" r="17" fill="#59627a"/><circle cx="${width / 2}" cy="321" r="17" fill="#59627a"/>
-${display(width / 2 + 36, 345, 270, friendColor, String(comparison.friend))}
+${face(220, printableName(comparison.you.name, t.friendsPlayer), yourColor, comparison.you)}
+${face(width - 220, printableName(friend.name, t.friendsNoName), friendColor, comparison.friend)}
+${display(width / 2 - 36, 320, 250, yourColor, String(comparison.you.score), 'text-anchor="end"')}
+<circle cx="${width / 2}" cy="207" r="16" fill="#59627a"/><circle cx="${width / 2}" cy="298" r="16" fill="#59627a"/>
+${display(width / 2 + 36, 320, 250, friendColor, String(comparison.friend.score))}
 ${rows}
 <rect x="64" y="${end}" width="${width - 128}" height="2" fill="#262c3b"/>
-${body(64, end + 77, 32, "#aab3c5", t.friendsTogetherPicture.replace("{n}", String(friend.matches)))}
 ${body(width - 64, end + 77, 34, "#eef1f7", "nishoncs.uz", 'text-anchor="end" font-weight="700"')}
 ${nishonMark(width - 320, end + 65, 62)}
 </svg>`;

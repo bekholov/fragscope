@@ -28,13 +28,14 @@ import {
 import { isTelegramLinkCode } from "./telegramLinking.js";
 import { achievementCards } from "../statistics/achievementCards.js";
 import type { Achievements } from "../statistics/achievements.js";
-import { matchesToCompare, type Friend } from "../statistics/friends.js";
+import type { Friend } from "../statistics/friends.js";
 import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import {
   clipsPerFriend,
   friendsPerMonth,
   friendsText,
   inviteShareUrl,
+  levelText,
 } from "../statistics/friendsText.js";
 import type { Invite } from "../statistics/invites.js";
 
@@ -789,7 +790,7 @@ export async function handleTelegramUpdate(
         // Only someone they played with; any other id finds nothing.
         const friend = (await store.friends(account.userId))
           .find((item) => item.steamId === value);
-        if (!friend?.comparison || !await sendPicture(
+        if (!friend || !await sendPicture(
           await renderFriendsImage(friend, language), [[
             { text: t.buttonFriends, callback_data: "new:friends" },
             { text: t.buttonMenu, callback_data: "new:home" },
@@ -882,27 +883,20 @@ function achievementsScreen(achievements: Achievements, language: AppLanguage): 
 
 function friendsScreen(friends: Friend[], language: AppLanguage): Screen {
   const t = friendsText[language];
-  const compared = friends.filter((friend) => friend.comparison);
-  const waiting = friends.filter((friend) => !friend.comparison);
   return {
     text: [
       `<b>${t.friendsTitle}</b>`,
-      friends.length === 0 ? t.friendsEmpty : t.friendsText,
-      ...(waiting.length > 0
-        ? [
-            "",
-            `<b>${t.friendsWaiting}</b>`,
-            t.friendsWaitingText.replace("{n}", String(matchesToCompare)),
-            ...waiting.map(({ name, matches }) =>
-              `▫️ ${escapeTelegramHtml((name ?? t.friendsNoName).slice(0, 64))}: ${
-                t.friendsMore.replace("{n}", String(matchesToCompare - matches))
-              }`),
-          ]
-        : []),
+      ...(friends.length === 0 ? [t.friendsEmpty] : [
+        t.friendsText,
+        "",
+        `${t.friendsYou}: ${levelText(friends[0].comparison.you.level, t)}`,
+        "",
+        t.friendsSince,
+      ]),
     ].join("\n"),
     buttons: [
-      ...compared.map(({ steamId, name, comparison }) => [{
-        text: `${(name ?? t.friendsNoName).slice(0, 40)}, ${comparison!.you} : ${comparison!.friend}`,
+      ...friends.map(({ steamId, name, comparison }) => [{
+        text: `${(name ?? t.friendsNoName).slice(0, 40)}, ${comparison.you.score} : ${comparison.friend.score}`,
         callback_data: `friend:${steamId}`,
       }]),
       [{ text: botCopy[language].buttonInvite, callback_data: "invite", style: "success" }],

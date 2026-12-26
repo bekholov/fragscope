@@ -733,7 +733,12 @@ function Home({ me, account, t, reloadMe }: {
         <AchievementsPage t={t} language={me.language} />
       ) : tab === "friends" ? (
         <main>
-          <FriendsPage language={me.language} api={chatFriends} mascot="/qoplon.svg" />
+          <FriendsPage
+            language={me.language}
+            api={chatFriends}
+            mascot="/qoplon.svg"
+            yourName={WebApp.initDataUnsafe?.user?.first_name ?? null}
+          />
         </main>
       ) : tab === "settings" ? (
         <SettingsPage

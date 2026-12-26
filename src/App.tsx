@@ -67,6 +67,9 @@ function DashboardApp() {
     auth.status === "authenticated",
   );
 
+  const siteName = auth.session.authenticated
+    ? auth.session.user.accounts.find((account) => account.display_name)?.display_name ?? null
+    : null;
   const isOwner = auth.session.authenticated && Boolean(auth.session.user.admin);
   const problemCount = useProblemCount(isOwner);
 
@@ -184,7 +187,14 @@ function DashboardApp() {
           onNavigate={navigate}
         />
       ) : active === "friends" ? (
-        auth.status === "authenticated" ? <FriendsPage language={t.languageCode} api={siteFriends} mascot="/nishoncha.svg" /> : null
+        auth.status === "authenticated" ? (
+          <FriendsPage
+            language={t.languageCode}
+            api={siteFriends}
+            mascot="/nishoncha.svg"
+            yourName={siteName}
+          />
+        ) : null
       ) : active === "matches" ? (
         <MatchesPage
           t={t}

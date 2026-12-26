@@ -1,10 +1,7 @@
 import { planned } from "../db/pool.js";
 import { kastPercent, nishonRating, type MatchTotals } from "../highlights/playerRating.js";
 
-/** Fewer matches together say nothing about who plays better. */
-export const matchesToCompare = 3;
-const mostCompared = 10;
-const mostWaiting = 5;
+const mostFriends = 10;
 
 export const comparedMetrics = [
   "rating", "adr", "kd", "kast", "headshots", "openings", "clutches",
@@ -18,21 +15,31 @@ export type ComparisonRow = {
   friend: number | null;
   winner: "you" | "friend" | null;
 };
+/** One of the two, over all their analysed matches. */
+export type Player = {
+  name: string | null;
+  matches: number;
+  /** 1 to 5, by the rating. */
+  level: number;
+  /** In how many of the rows they are ahead. */
+  score: number;
+};
 export type Friend = {
   steamId: string;
   name: string | null;
+  /** Together on one side, and how many of those were won. */
   matches: number;
   wins: number;
-  /** Null until there are enough matches together. */
-  comparison: { yourName: string | null; you: number; friend: number; rows: ComparisonRow[] } | null;
+  comparison: { you: Player; friend: Player; rows: ComparisonRow[] };
 };
 
-/** One player's totals in one match the user played on the same side. */
+/** One player's totals in one match. */
 export type SharedMatchRow = {
-  parse_id: string;
   steam_id: string;
   player_name: string | null;
   is_own: boolean;
+  /** On the same side as the user in this match. */
+  together: boolean;
   round_count: number;
   rounds_won: number | null;
   kills: number;
@@ -66,7 +73,7 @@ function sum(rows: SharedMatchRow[]): Totals {
   };
 }
 
-function shown(totals: Totals): Record<ComparedMetric, number | null> {
+function shown(totals: Totals, matches: number): Record<ComparedMetric, number | null> {
   const { rounds, kills, deaths } = totals;
   const share = (part: number, whole: number) =>
     whole > 0 ? Math.round(part / whole * 100) : null;
@@ -77,13 +84,18 @@ function shown(totals: Totals): Record<ComparedMetric, number | null> {
     kast: kastPercent(totals),
     headshots: share(totals.headshots, kills),
     openings: share(totals.openings, rounds),
-    clutches: totals.clutches,
+    clutches: Math.round(totals.clutches / matches * 100) / 100,
   };
 }
 
+/** The rating each level above the first begins at; 1.00 is an average game. */
+const levelsFrom = [0.8, 0.95, 1.1, 1.3];
+export const levelOf = (rating: number): number =>
+  1 + levelsFrom.filter((from) => rating >= from).length;
+
 export function compare(own: SharedMatchRow[], theirs: SharedMatchRow[]) {
-  const you = shown(sum(own));
-  const friend = shown(sum(theirs));
+  const you = shown(sum(own), own.length);
+  const friend = shown(sum(theirs), theirs.length);
   const rows = comparedMetrics.map((metric): ComparisonRow => {
     const [left, right] = [you[metric], friend[metric]];
     const winner = left === null || right === null || left === right
@@ -91,53 +103,85 @@ export function compare(own: SharedMatchRow[], theirs: SharedMatchRow[]) {
       : left > right ? "you" : "friend";
     return { metric, you: left, friend: right, winner };
   });
+  const player = (side: "you" | "friend", matches: SharedMatchRow[], rating: number | null) => ({
+    name: matches[0].player_name,
+    matches: matches.length,
+    level: levelOf(rating ?? 0),
+    score: rows.filter((row) => row.winner === side).length,
+  });
   return {
-    yourName: own[0]?.player_name ?? null,
-    you: rows.filter((row) => row.winner === "you").length,
-    friend: rows.filter((row) => row.winner === "friend").length,
+    you: player("you", own, you.rating),
+    friend: player("friend", theirs, friend.rating),
     rows,
   };
 }
 
 /** The rows come with the latest match first. */
 export function groupFriends(rows: SharedMatchRow[]): Friend[] {
-  const own = new Map(rows.filter((row) => row.is_own).map((row) => [row.parse_id, row]));
+  const own = rows.filter((row) => row.is_own);
+  if (own.length === 0) return [];
   const byFriend = new Map<string, SharedMatchRow[]>();
   for (const row of rows) {
-    if (row.is_own || !own.has(row.parse_id)) continue;
+    if (row.is_own) continue;
     byFriend.set(row.steam_id, [...(byFriend.get(row.steam_id) ?? []), row]);
   }
-  const friends = [...byFriend].map(([steamId, theirs]): Friend => ({
-    steamId,
-    name: theirs[0].player_name,
-    matches: theirs.length,
-    wins: theirs.filter((row) => row.rounds_won !== null && row.rounds_won * 2 > row.round_count).length,
-    comparison: theirs.length < matchesToCompare
-      ? null
-      : compare(theirs.map((row) => own.get(row.parse_id)!), theirs),
-  })).sort((left, right) => right.matches - left.matches);
-  return [
-    ...friends.filter((friend) => friend.comparison).slice(0, mostCompared),
-    ...friends.filter((friend) => !friend.comparison).slice(0, mostWaiting),
-  ];
+  return [...byFriend].map(([steamId, theirs]): Friend => {
+    const together = theirs.filter((row) => row.together);
+    return {
+      steamId,
+      name: theirs[0].player_name,
+      matches: together.length,
+      wins: together
+        .filter((row) => row.rounds_won !== null && row.rounds_won * 2 > row.round_count).length,
+      comparison: compare(own, theirs),
+    };
+  }).filter((friend) => friend.matches > 0)
+    .sort((left, right) => right.matches - left.matches)
+    .slice(0, mostFriends);
 }
 
-/** People the user played with on the same side in analysed matches. */
+/**
+ * People the user played with on the same side, each with all their matches
+ * Nishon knows: those of the user, and those of the friend's own account.
+ */
 export async function listFriends(userId: string): Promise<Friend[]> {
   const { rows } = await planned.query(
-    `WITH mine AS (
+    `WITH accounts AS (
+       SELECT account.user_id, account.provider_user_id AS steam_id
+       FROM provider_accounts account
+       JOIN users ON users.id = account.user_id AND users.blocked_at IS NULL
+       WHERE account.provider = 'steam'
+         AND (account.linkage_status = 'verified' OR account.verified_at IS NOT NULL)
+     ), mine AS (
        SELECT DISTINCT ON (parsed.demo_sha256)
-              parsed.id AS parse_id, parsed.parsed_at, parsed.round_count,
-              player.steam_id, player.team_number
+              parsed.demo_sha256, player.parse_id, player.steam_id, player.team_number
        FROM faceit_demo_parses parsed
-       JOIN faceit_demo_players player ON player.parse_id = parsed.id
-       JOIN provider_accounts account
-         ON account.user_id = parsed.user_id
-        AND account.provider = 'steam'
-        AND (account.linkage_status = 'verified' OR account.verified_at IS NOT NULL)
-        AND account.provider_user_id = player.steam_id
+       JOIN accounts ON accounts.user_id = parsed.user_id
+       JOIN faceit_demo_players player
+         ON player.parse_id = parsed.id AND player.steam_id = accounts.steam_id
        WHERE parsed.user_id = $1
        ORDER BY parsed.demo_sha256, parsed.parsed_at DESC
+     ), people AS (
+       SELECT player.steam_id, player.steam_id = mine.steam_id AS is_own
+       FROM mine
+       JOIN faceit_demo_players player
+         ON player.parse_id = mine.parse_id AND player.team_number = mine.team_number
+       GROUP BY player.steam_id, player.steam_id = mine.steam_id
+       ORDER BY is_own DESC, COUNT(*) DESC, player.steam_id
+       LIMIT $2
+     ), games AS (
+       SELECT DISTINCT ON (people.steam_id, parsed.demo_sha256)
+              people.steam_id, people.is_own, parsed.id AS parse_id, parsed.parsed_at,
+              parsed.round_count,
+              COALESCE(mine.team_number = player.team_number, FALSE) AS together
+       FROM people
+       LEFT JOIN accounts ON accounts.steam_id = people.steam_id
+       JOIN faceit_demo_parses parsed
+         ON parsed.user_id = $1 OR parsed.user_id = accounts.user_id
+       JOIN faceit_demo_players player
+         ON player.parse_id = parsed.id AND player.steam_id = people.steam_id
+       LEFT JOIN mine ON mine.demo_sha256 = parsed.demo_sha256
+       ORDER BY people.steam_id, parsed.demo_sha256, parsed.parsed_at DESC
      ), kills AS (
        SELECT kill.parse_id, kill.killer_steam_id, kill.is_headshot, kill.round_number,
               ROW_NUMBER() OVER (
@@ -145,38 +189,36 @@ export async function listFriends(userId: string): Promise<Friend[]> {
                 ORDER BY kill.tick, kill.event_index
               ) AS place
        FROM faceit_demo_kill_events kill
-       JOIN mine ON mine.parse_id = kill.parse_id
-       WHERE kill.killer_team <> kill.victim_team
+       WHERE kill.parse_id IN (SELECT parse_id FROM games)
+         AND kill.killer_team <> kill.victim_team
      ), shots AS (
        SELECT parse_id, killer_steam_id AS steam_id,
               COUNT(*) FILTER (WHERE is_headshot) AS headshots,
               COUNT(*) FILTER (WHERE place = 1 AND round_number IS NOT NULL) AS openings
        FROM kills GROUP BY parse_id, killer_steam_id
      ), clutches AS (
-       SELECT moment.parse_id, moment.player_steam_id AS steam_id, COUNT(*) AS won
-       FROM faceit_demo_moments moment
-       JOIN mine ON mine.parse_id = moment.parse_id
-       WHERE moment.moment_type LIKE 'clutch%'
-       GROUP BY moment.parse_id, moment.player_steam_id
+       SELECT parse_id, player_steam_id AS steam_id, COUNT(*) AS won
+       FROM faceit_demo_moments
+       WHERE parse_id IN (SELECT parse_id FROM games) AND moment_type LIKE 'clutch%'
+       GROUP BY parse_id, player_steam_id
      )
-     SELECT mine.parse_id, player.steam_id, player.player_name,
-            player.steam_id = mine.steam_id AS is_own,
-            mine.round_count, player.rounds_won, player.kills, player.deaths,
+     SELECT games.steam_id, player.player_name, games.is_own, games.together,
+            games.round_count, player.rounds_won, player.kills, player.deaths,
             player.assists, player.damage, player.kast_rounds,
             COALESCE(shots.headshots, 0)::int AS headshots,
             COALESCE(shots.openings, 0)::int AS openings,
             COALESCE(clutches.won, 0)::int AS clutches
-     FROM mine
+     FROM games
      JOIN faceit_demo_players player
-       ON player.parse_id = mine.parse_id AND player.team_number = mine.team_number
-     LEFT JOIN shots ON shots.parse_id = mine.parse_id AND shots.steam_id = player.steam_id
+       ON player.parse_id = games.parse_id AND player.steam_id = games.steam_id
+     LEFT JOIN shots ON shots.parse_id = games.parse_id AND shots.steam_id = games.steam_id
      LEFT JOIN clutches
-       ON clutches.parse_id = mine.parse_id AND clutches.steam_id = player.steam_id
+       ON clutches.parse_id = games.parse_id AND clutches.steam_id = games.steam_id
      WHERE player.kills IS NOT NULL AND player.deaths IS NOT NULL
        AND player.damage IS NOT NULL AND player.assists IS NOT NULL
        AND player.kast_rounds IS NOT NULL
-     ORDER BY mine.parsed_at DESC, mine.parse_id, player.steam_id`,
-    [userId],
+     ORDER BY games.parsed_at DESC, games.parse_id, games.steam_id`,
+    [userId, mostFriends + 1],
   );
   return groupFriends(rows as SharedMatchRow[]);
 }

@@ -46,7 +46,7 @@
 .invite-actions a,
 .invite .invite-actions button {
   display: inline-flex;
-  flex: 1 1 170px;
+  flex: 1 1 210px;
   min-height: 48px;
   align-items: center;
   justify-content: center;

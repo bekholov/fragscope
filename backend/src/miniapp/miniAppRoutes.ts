@@ -25,7 +25,6 @@ import {
   type TelegramBotStore,
 } from "../highlights/telegramBotStore.js";
 import { listUserHighlightVideos } from "../highlights/videoService.js";
-import { matchesToCompare } from "../statistics/friends.js";
 import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import { friendsText } from "../statistics/friendsText.js";
 import { createClipKey } from "./clipKey.js";
@@ -314,7 +313,7 @@ export function registerMiniAppRoutes(
     mini.get("/friends", async (request, reply) => {
       const linked = await account(request);
       if (!linked) return reply.code(409).send(notLinked);
-      return { matchesToCompare, friends: await store.friends(linked.userId) };
+      return { friends: await store.friends(linked.userId) };
     });
 
     mini.get("/invite", async (request, reply) => {
@@ -356,7 +355,7 @@ export function registerMiniAppRoutes(
       if (!linked) return reply.code(409).send(notLinked);
       const { steamId } = request.params as { steamId: string };
       const friend = (await store.friends(linked.userId)).find((item) => item.steamId === steamId);
-      const { status, body } = await sendPicture(request, friend?.comparison
+      const { status, body } = await sendPicture(request, friend
         ? await renderFriendsImage(friend, person(request).language)
         : null);
       return reply.code(status).send(body);

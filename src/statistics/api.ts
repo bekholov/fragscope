@@ -628,23 +628,29 @@ export type Invite = {
 export type FriendMetric =
   "rating" | "adr" | "kd" | "kast" | "headshots" | "openings" | "clutches";
 
+/** One of the two, over all their analysed matches. */
+export type FriendPlayer = {
+  name: string | null;
+  matches: number;
+  level: number;
+  score: number;
+};
+
 export type Friend = {
   steamId: string;
   name: string | null;
   matches: number;
   wins: number;
-  /** Null until there are enough matches together. */
   comparison: {
-    yourName: string | null;
-    you: number;
-    friend: number;
+    you: FriendPlayer;
+    friend: FriendPlayer;
     rows: Array<{
       metric: FriendMetric;
       you: number | null;
       friend: number | null;
       winner: "you" | "friend" | null;
     }>;
-  } | null;
+  };
 };
 
 async function readOwn(path: string): Promise<Response> {
@@ -662,7 +668,6 @@ export const getInvite = async () =>
 export const getFriends = async () =>
   await (await readOwn("/api/player/friends")).json() as {
     friends: Friend[];
-    matchesToCompare: number;
   };
 
 export const getFriendsPicture = async (steamId: string, language: string) =>

@@ -92,10 +92,13 @@ function mini(options: {
       },
     }),
     friends: async () => [
-      { steamId: "76561198000000002", name: "Jasur", matches: 1, wins: 0, comparison: null },
       {
         steamId: "76561198000000003", name: "Olim", matches: 3, wins: 1,
-        comparison: { yourName: "Ali", you: 0, friend: 0, rows: [] },
+        comparison: {
+          you: { name: "Ali", matches: 3, level: 1, score: 0 },
+          friend: { name: "Olim", matches: 3, level: 1, score: 0 },
+          rows: [],
+        },
       },
     ],
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 0, rewarded: 0 }),
@@ -312,7 +315,7 @@ test("the mini app API needs no CSRF cookie but refuses other sites", () => {
 test("pictures of achievements and friends go to the person's own chat", async () => {
   const { app, events } = mini();
   const post = (url: string) => app.inject({ method: "POST", url: `/api/app${url}`, headers });
-  assert.equal((await app.inject({ url: "/api/app/friends", headers })).json().matchesToCompare, 3);
+  assert.equal((await app.inject({ url: "/api/app/friends", headers })).json().friends.length, 1);
   assert.equal((await app.inject({ url: "/api/app/achievements", headers })).json().counts.zeus, 1);
   assert.match((await app.inject({ url: "/api/app/invite", headers })).json().url, /abcdefgh$/);
   assert.equal((await post("/achievements/send")).statusCode, 200);
