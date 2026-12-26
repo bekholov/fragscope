@@ -17,6 +17,14 @@ pool.on("error", () => {
   console.error(JSON.stringify({ stage: "database_pool", code: "idle_connection_lost" }));
 });
 
+// The pool listens only to idle connections. One lost while in use would end
+// the whole program; its query fails and is handled where it was made.
+pool.on("connect", (client) => {
+  client.on("error", () => {
+    console.error(JSON.stringify({ stage: "database_pool", code: "connection_lost" }));
+  });
+});
+
 /**
  * For statements that run on every page and join many tables: the database
  * spends far longer planning them than running them, so each connection keeps

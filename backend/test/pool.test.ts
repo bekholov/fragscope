@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { EventEmitter } from "node:events";
 import test from "node:test";
+import { pool } from "../src/db/pool.js";
 
 test("pool applies the selected SSL mode to PostgreSQL clients", () => {
   for (const [nodeEnv, sslMode, expected] of [
@@ -39,4 +41,10 @@ test("pool applies the selected SSL mode to PostgreSQL clients", () => {
     ], { cwd: process.cwd(), env: environment, encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr || result.error?.message);
   }
+});
+
+test("a connection lost while in use does not end the program", () => {
+  const client = new EventEmitter();
+  pool.emit("connect", client as never);
+  assert.doesNotThrow(() => client.emit("error", new Error("read ECONNRESET")));
 });
