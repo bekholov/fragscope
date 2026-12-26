@@ -609,6 +609,60 @@ export async function getSubscriptionOverview(): Promise<SubscriptionOverview> {
   return await response.json() as SubscriptionOverview;
 }
 
+export type AchievementCounts = {
+  matches: number;
+  aces: number;
+  quads: number;
+  clutches: number;
+  /** Opponents in the hardest clutch won. */
+  bestClutch: number;
+  knives: number;
+  noscopes: number;
+  wallbangs: number;
+};
+
+export type FriendMetric =
+  "rating" | "adr" | "kd" | "kast" | "headshots" | "openings" | "clutches";
+
+export type Friend = {
+  steamId: string;
+  name: string | null;
+  matches: number;
+  wins: number;
+  /** Null until there are enough matches together. */
+  comparison: {
+    yourName: string | null;
+    you: number;
+    friend: number;
+    rows: Array<{
+      metric: FriendMetric;
+      you: number | null;
+      friend: number | null;
+      winner: "you" | "friend" | null;
+    }>;
+  } | null;
+};
+
+async function readOwn(path: string): Promise<Response> {
+  const response = await fetch(`${apiBaseUrl}${path}`, { credentials: "include" });
+  if (!response.ok) throw new Error("STATISTICS_UNAVAILABLE");
+  return response;
+}
+
+export const getAchievements = async () =>
+  await (await readOwn("/api/player/achievements")).json() as AchievementCounts;
+
+export const getFriends = async () =>
+  await (await readOwn("/api/player/friends")).json() as {
+    friends: Friend[];
+    matchesToCompare: number;
+  };
+
+export const getFriendsPicture = async (steamId: string, language: string) =>
+  (await readOwn(
+    `/api/player/friends/${encodeURIComponent(steamId)}/picture?language=${language}`,
+  )).blob();
+
 export async function getHighlightLibrary(): Promise<HighlightVideo[]> {
   const response = await fetch(`${apiBaseUrl}/api/player/highlights/library`, {
     credentials: "include",

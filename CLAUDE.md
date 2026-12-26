@@ -35,7 +35,7 @@ Bizda yetishmaydi:
 - Kelishilgan, hali qilinmagan (2026-12-24): logo (burchakdagi belgi va oxiridagi karta) pullik obunada olib tashlanadi, bepulda qoladi; raqib nigohi (oxirgi kill o'ldirilgan o'yinchi ko'zi bilan) faqat namuna, qo'shish pullik obuna ishga tushganda qayta muhokama qilinadi. Raqib yozuvi uchun `playerSteamId` ga `victim_steam_id` berilsa yetadi, 5,5 soniyalik yozuv 86 soniyada chiqdi, uning niki yashirilishi kerak.
 - Klipga filtr yo'q.
 - O'zbek to'lov tizimlari yo'q (bazada faqat `manual` va `stripe`).
-- Oylik clip ligasi yo'q (League sahifasi faqat FACEIT level va ELO ko'rsatadi).
+- Oylik clip ligasi yo'q (League sahifasi faqat FACEIT yoqilganda chiqadi, level va ELO ko'rsatadi).
 
 Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-demo-manager.com/docs/cli
 - `csdm video <demo> <start-tick> <end-tick> --focus-player <steamID64>`: sinaldi, 720p60 MP4 berdi. Avval `csdm analyze` kerak.
@@ -74,7 +74,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Tuzilma
 
-- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, bo'limlar ham hash orqali: `#dashboard/matches`, `/clips`, `/league`, `/profile` (`src/dashboardRoute.ts`). Tillar: uz, ru, en.
+- `src/`: React 19, Vite 8, TypeScript. React Router yo'q: landing/dashboard `#dashboard` hash orqali, landing tillari `/`, `/ru`, `/en`, bo'limlar ham hash orqali: `#dashboard/matches`, `/clips`, `/friends`, `/profile` (`src/dashboardRoute.ts`). Tillar: uz, ru, en.
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
@@ -97,12 +97,12 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-26) | 68/68 o'tdi |
+| Frontend test (2026-12-26) | 77/77 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 223 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 20/20 o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 228 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 21/21 o'tdi |
 | Migration 001-028, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
@@ -207,6 +207,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Qurollar kill bo'yicha saralanadi, o'q soni aldaydi (haqiqiy akkauntda Negev birinchi chiqardi). "Eng yaxshi natija": 100 ta o'qqa kill, snayper va shotgunlarsiz, jami killning kamida 5% i. Steam M4A4 bilan M4A1-S ni, USP-S bilan P2000 ni birga sanaydi deb yozilgan (Steam hujjatida tasdiqlanmagan).
 - Steam hamma rejimni birga sanaydi, Mirage kabi xaritalarni umuman bermaydi, `total_shots_hit` noto'g'ri: shuning uchun xarita va umumiy aniqlik ko'rsatilmaydi.
 - Haqiqiy akkaunt raqamlari bilan lokal brauzerda 375 va 1280 pikselda sinaldi.
+
+## Yutuqlar va do'stlar (2026-12-26)
+
+- "Yutuqlaringiz" asosiy sahifada (`Achievements.tsx`, chizmasi `AchievementBadge.tsx`, hisobi `backend/src/statistics/achievements.ts`): do'ppi nishonlari ACE, clutch, 4 kill, pichoq, noscope va devor orqali killar uchun. Birorta tahlil qilingan match bo'lmasa, bo'lim chiqmaydi. Migration kerak bo'lmadi, eski matchlar ham sanaladi. Noscope va devor `killTags` dan olinadi, u yo'q eski momentlar sanalmaydi.
+- "Do'stlar" menyuda liga o'rnida (`faceitEnabled` `true` bo'lsa liga qaytadi, eski `#dashboard/league` manzili do'stlarni ochadi). Do'st deb shu odam bilan bir jamoada o'ynaganlar olinadi, Steam do'stlar ro'yxati emas (`backend/src/statistics/friends.ts`). Solishtirish birga 3 match bo'lganda ochiladi (`matchesToCompare`), faqat ikkalasida KAST va assist bor matchlar sanaladi. Clutch foiz emas, soni: urinishlar bazada yo'q.
+- "Rasm qilib yuborish": `GET /api/player/friends/:steamId/picture` (`friendsImage.ts`), telefonda ulashish oynasi, kompyuterda fayl. Shriftda yo'q belgilar rasmdagi ismdan olib tashlanadi.
+- Oylik liga haqidagi "tayyorlanmoqda" sahifasi olib tashlandi. Mini app va botda bu ikki bo'lim yo'q.
+- Brauzerda haqiqiy API, vaqtinchalik baza va o'ylab topilgan matchlar bilan 375 va 1280 pikselda sinaldi. Haqiqiy matchlar bilan ko'rilmagan, telefondagi ulashish oynasi ham sinalmagan.
 
 ## Nishon nomi va milliy dizayn (2026-12-25)
 

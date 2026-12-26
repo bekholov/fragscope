@@ -6,6 +6,7 @@ import {
   Swords,
   Trophy,
   UserRound,
+  UsersRound,
 } from "lucide-react";
 import { translations } from "./i18n";
 import { getBackendHealth } from "./auth/api";
@@ -23,7 +24,7 @@ import MatchesPage from "./pages/Matches/MatchesPage";
 import SteamLoginPanel from "./components/auth/SteamLoginPanel";
 import SteamMatchesPage from "./pages/Matches/SteamMatchesPage";
 import LeaguePage from "./pages/League/LeaguePage";
-import LeagueSoonPage from "./pages/League/LeagueSoonPage";
+import FriendsPage from "./pages/Friends/FriendsPage";
 import ProfilePage from "./pages/Profile/ProfilePage";
 import LandingPage from "./pages/Landing/LandingPage";
 import PrivacyPage from "./pages/Privacy/PrivacyPage";
@@ -44,7 +45,11 @@ function subscribeToHash(onChange: () => void): () => void {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-const openSection = () => sectionFromHash(window.location.hash);
+const openSection = () => {
+  const section = sectionFromHash(window.location.hash);
+  // Friends took the league's place in the menu; old addresses still work.
+  return section === "league" && !faceitEnabled ? "friends" : section;
+};
 
 function DashboardApp() {
   const [language, setLanguage] = useState<Language>(loadLanguage);
@@ -104,7 +109,9 @@ function DashboardApp() {
     { id: "home", icon: LayoutDashboard, label: t.home },
     { id: "matches", icon: Swords, label: t.matches },
     { id: "clips", icon: Clapperboard, label: t.clips },
-    { id: "league", icon: Trophy, label: t.league },
+    faceitEnabled
+      ? { id: "league", icon: Trophy, label: t.league }
+      : { id: "friends", icon: UsersRound, label: t.friends },
     { id: "profile", icon: UserRound, label: t.profile },
   ];
   const [activeFilter, setActiveFilter] = useState<ClipFilter>("all");
@@ -157,11 +164,15 @@ function DashboardApp() {
           onRefreshSteamStatistics={steamStatistics.refresh}
         />
       ) : !faceitEnabled && auth.status === "disconnected" &&
-        (active === "matches" || active === "clips") ? (
+        (active === "matches" || active === "clips" || active === "friends") ? (
         <div className="dash">
           <header className="dash-head">
-            <h1>{active === "matches" ? t.matches : t.clips}</h1>
-            <p>{active === "matches" ? t.matchesSteamSubtitle : t.clipsSubtitle}</p>
+            <h1>{t[active]}</h1>
+            <p>
+              {active === "matches"
+                ? t.matchesSteamSubtitle
+                : active === "clips" ? t.clipsSubtitle : t.friendsText}
+            </p>
           </header>
           <SteamLoginPanel t={t} authStatus={auth.status} onConnectSteam={auth.connectSteam} />
         </div>
@@ -171,8 +182,8 @@ function DashboardApp() {
           authenticated={auth.status === "authenticated"}
           onNavigate={navigate}
         />
-      ) : !faceitEnabled && active === "league" ? (
-        <LeagueSoonPage t={t} />
+      ) : active === "friends" ? (
+        auth.status === "authenticated" ? <FriendsPage t={t} /> : null
       ) : active === "matches" ? (
         <MatchesPage
           t={t}

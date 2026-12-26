@@ -63,6 +63,7 @@ import { registerDemoUploadRoutes } from "./highlights/demoUploadRoutes.js";
 import { registerDemoRoutes } from "./highlights/demoRoutes.js";
 import { registerHighlightMomentRoutes } from "./highlights/momentRoutes.js";
 import { registerSubscriptionRoutes } from "./highlights/subscriptionRoutes.js";
+import { registerFriendRoutes } from "./statistics/friendRoutes.js";
 import { registerHighlightVideoRoutes } from "./highlights/videoRoutes.js";
 import { registerClipSharingRoutes } from "./highlights/clipSharingRoutes.js";
 import { registerHighlightRenderRoutes } from "./highlights/renderRoutes.js";
@@ -853,6 +854,10 @@ registerHighlightMomentRoutes(app, {
 });
 
 registerSubscriptionRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerFriendRoutes(app, {
   getUserId: async (request) => (await getSession(request))?.userId ?? null,
 });
 

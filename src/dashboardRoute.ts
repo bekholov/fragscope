@@ -1,7 +1,7 @@
 import type { NavigationId } from "./types/navigation";
 
 const root = "#dashboard";
-const sections: readonly NavigationId[] = ["home", "matches", "clips", "league", "profile"];
+const sections: readonly NavigationId[] = ["home", "matches", "clips", "friends", "league", "profile"];
 
 export function isDashboardHash(hash: string): boolean {
   return hash.startsWith(root);

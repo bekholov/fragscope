@@ -4,6 +4,7 @@ import {
   getSteamMatchHistoryCredentialStatus,
   type AuthSessionResponse,
 } from "../../auth/api";
+import Achievements from "../../components/achievements/Achievements";
 import SteamLoginPanel from "../../components/auth/SteamLoginPanel";
 import SteamStatisticsSection from "../../components/dashboard/SteamStatisticsSection";
 import Footer from "../../components/layout/Footer";
@@ -181,6 +182,8 @@ function SteamHomePage({
           </div>
         )}
       </section>
+
+      {steam ? <Achievements t={t} /> : null}
 
       <FaceitSoon t={t} />
 

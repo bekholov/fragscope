@@ -1,0 +1,67 @@
+.achievements-lead {
+  margin: -8px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievements li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 14px 8px 16px;
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.achievements strong {
+  margin-top: 10px;
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.achievements span {
+  margin-top: 4px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.achievements .is-missing strong {
+  color: var(--dim);
+}
+
+.badge {
+  width: 118px;
+  height: 118px;
+}
+
+.badge-ace { color: #ff6b62; }
+.badge-clutch { color: var(--grade-rare); }
+.badge-quad { color: #ee6bff; }
+.badge-knife { color: #2fcdb2; }
+.badge-noscope { color: #a676ff; }
+.badge-wallbang { color: #6f88ff; }
+
+.is-missing .badge {
+  filter: grayscale(1);
+  opacity: 0.32;
+}
+
+.badge-ground { fill: #141927; }
+.badge-thread { fill: var(--thread); stroke: none; }
+.badge-stitch { fill: none; stroke: #141927; stroke-width: 2; stroke-dasharray: 3 6; }
+.badge-rim { fill: none; stroke: var(--thread); stroke-width: 2.5; }
+.badge-rim g { stroke-width: 3.6; }
+.badge-cut { fill: none; stroke: #141927; stroke-width: 3.5; }

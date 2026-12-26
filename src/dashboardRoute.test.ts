@@ -3,7 +3,7 @@ import { hashForSection, isDashboardHash, sectionFromHash } from "./dashboardRou
 
 describe("dashboard addresses", () => {
   it("gives every section its own address and reads it back", () => {
-    for (const section of ["home", "matches", "clips", "league", "profile"] as const) {
+    for (const section of ["home", "matches", "clips", "friends", "league", "profile"] as const) {
       const hash = hashForSection(section);
       expect(isDashboardHash(hash)).toBe(true);
       expect(sectionFromHash(hash)).toBe(section);
