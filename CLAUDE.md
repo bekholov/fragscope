@@ -47,13 +47,14 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Production render uchun CS2 o'rnatilgan, videokartali alohida kompyuter kerak. Sinov uchun shu kompyuter yetadi (CS2, csdm 3.21.1, FFmpeg bor). Render.com'dagi server bunga yaramaydi.
 - Protokolga `playerSteamId` maydoni qo'shildi.
 
-## Production holati (2026-12-24)
+## Production holati (2026-12-26)
 
-- `main` = `feature/highlight-pipeline` = `4710798`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`. Migration 001-014 qo'llangan, checksum'lar yozilgan.
-- `/api/auth/steam/start` Steam'ga to'g'ri yo'naltiradi. Haqiqiy Steam akkaunt bilan to'liq login hali tasdiqlanmagan.
-- Workerlar production'da ishga tushirilmagan, faqat API ishlaydi. `STEAM_API_KEY`, `FACEIT_API_KEY` va Telegram sozlamalari Render'da yo'q.
-- Bepul Render bazasi 2027-01-19 da o'chiriladi. Ungacha pullik reja yoki ko'chirish kerak.
+- `main` = `feature/highlight-pipeline` = `2d46a98`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-028 qo'llangan.
+- Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
+- Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
+- Sahifalar, `/api/ready` va Steam'ga yo'naltirish tekshirildi. Haqiqiy Steam login, bot va mini app internetda hali tasdiqlanmagan.
+- Klip kompyuteri (`clip-computer`) production bazasiga hali ulanmagan: match topish, tahlil va klip yozish ishlamaydi. Lokal bazadagi match va kliplar production'da yo'q.
 - `git reset --hard`, `git clean`, `git checkout .` va `git stash -u` ni foydalanuvchi ruxsatisiz ishlatmang.
 
 ## Tuzilma
@@ -62,7 +63,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-028. 015-028 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-028. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -122,7 +123,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 22. **Tuzatildi (2026-12-25): sayt kamchiliklari.** Sahifa yangilansa ham bo'lim saqlanadi va "orqaga" ishlaydi. "Tahlil qilingan matchlar" `parsed_at` bo'yicha sanaladi. Matchlar sahifasida hisob, natija, kill / o'lim va ADR bor (`matchResult.ts`, API'dagi `processing[].player`, migration 021 dan oldin tahlil qilingan matchda `null`). Telefon va tor oynada menyu yozuvlari to'liq. Nomlar bir xil: "moment" (topilgan vaziyat) va "klip" (video), "highlight" va "haylayt" yozilmaydi. Landing'da 1080p va avtomatik klip yozilgan. Brauzerda o'ylab topilgan ma'lumot bilan sinaldi.
 
-## FACEIT demosini fayl bilan yuklash (2026-12-26, faqat lokal, commit qilinmagan)
+## FACEIT demosini fayl bilan yuklash (2026-12-26)
 
 - Matchlar sahifasida (`DemoUpload.tsx`, `src/statistics/demoUpload.ts`): `.dem`, `.dem.gz`, `.dem.zst`, 700 MB gacha (`DEMO_UPLOAD_MAX_BYTES`), ochilgani 2 GB gacha, kuniga 10 ta. Bepul tarifda ham bor, klip shu 5 talik limitga kiradi. Mini app'da yo'q.
 - Fayl 4 MB qismlarda API'ga boradi (`demoUploadRoutes.ts`, jadval `demo_uploads`, migration 024), R2 yoqilgan bo'lsa `uploads/` da, bo'lmasa `DEMO_STORAGE_DIR` da turadi (u holda API va parser bitta papkani ko'rishi kerak). `parser-worker` qismlarni yig'adi, ochadi, tahlil qiladi va o'chiradi (`demoUploadWorker.ts`).
@@ -130,7 +131,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Brauzerda 251 MB haqiqiy Steam demosi (server nomi FACEIT'ga almashtirilib, 179 MB `.zst` qilingan) to'liq o'tdi. Haqiqiy FACEIT demosi bilan hali sinalmagan: server nomi, formati va tahlili tasdiqlanmagan. Vercel orqali ham sinalmagan.
 - Havola bilan yuklash haqiqiy FACEIT match sinovidan keyin qilinadi.
 
-## Admin panel saytda (2026-12-26, migration 025, faqat lokal, commit qilinmagan)
+## Admin panel saytda (2026-12-26, migration 025)
 
 - Manzil `/admin.html`: saytda ham, Telegram ichida ham bitta panel (`src/admin/`, server `backend/src/admin/`). Saytda kirish: Steam yoki Telegram bilan kirgan akkauntga ulangan Telegram ID `TELEGRAM_ADMIN_IDS` da bo'lsa ochiladi (`siteAdmin.ts`), alohida parol yo'q. Havola yon menyu va profilda faqat egaga ko'rinadi. Shu env API'da ham bo'lishi shart.
 - Sessiya bilan kelgan o'zgartirish so'rovlari CSRF tokenini talab qiladi (`adminRoutes.ts` ichidagi hook). `/api/admin/` umumiy CSRF tekshiruvidan ozod, shuning uchun bu hookni olib tashlamang.
@@ -141,7 +142,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Panel dasturni qayta ishga tushira olmaydi (serverdagi jarayonlarni boshqarish yo'q) va kod xatosini tuzatmaydi.
 - Brauzerda vaqtinchalik baza va o'ylab topilgan ma'lumot bilan sinaldi. Haqiqiy Telegram ichida, ogohlantirish xabari va production'da hali sinalmagan.
 
-## Serverdan oldingi tayyorgarlik (2026-12-26, migration 026, faqat lokal)
+## Serverdan oldingi tayyorgarlik (2026-12-26, migration 026)
 
 - Steam yopiq yoki akkauntga kirilmagan bo'lsa (`backend/adapters/steam.mjs`, reestrdagi `ActiveUser`), klip va demo urinishni sarflamay kutadi (`computerBusyCodes`, `deferredCodes`). Panelda "Steam" alohida xizmat: 5 daqiqa tayyor bo'lmasa, egaga xabar boradi.
 - `npm run clip-computer` (`clipComputer.ts`): `steam-worker`, `parser-worker` va `render-worker` ni bitta dasturda yoqadi, to'xtaganini qayta ko'taradi, yopiq Steam'ni ochadi, jurnali `backend/var/private/logs/`. O'zi to'xtasa, uchalasi ham to'xtaydi. Windows'da ulanish uzilgan jarayon `close` bermaydi, `exit` ni kuting.
@@ -150,14 +151,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
 - Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Haqiqiy klip bilan ham (Inferno, 10,2 soniya): Steam yopiq paytda `capture_steam_not_running` bilan 0 urinishda kutdi, `clip-computer` Steam'ni 8 soniyada ochdi, klip birinchi urinishda 245 soniyada yozildi va Telegramga ketdi (Bot API qabul qildi, 140 soniya, internet sekin edi; shundan keyin yuborish muddati 300 soniyaga uzaytirildi). Sinalmagan: Steam akkauntdan chiqib ketgan holat, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
 
-## KAST va Nishon reytingi (2026-12-26, migration 028, faqat lokal)
+## KAST va Nishon reytingi (2026-12-26, migration 028)
 
 - `playerRating.ts`: KAST (kill, assist, tirik qolish yoki 5 soniyada javob qaytarilgan o'lim) va reyting. Bazada faqat sanoqlar (`faceit_demo_players.assists`, `kast_rounds`), foiz va reyting o'qiyotganda hisoblanadi, shuning uchun formulani o'zgartirsa eski matchlar ham yangilanadi. Formula HLTV 2.0 ning ochiq taxminiy ko'rinishi, bir raunddagi ko'p killar alohida hisobga olinmaydi.
 - Haqiqiy demoda (Competitive, 23 raund) csdm bilan solishtirildi: 10 o'yinchidan 7 tasida KDA, ADR, KAST va reyting aynan mos. Qolganida: matchdan chiqib ketgan o'yinchini csdm "tirik" deb sanaydi, biz yo'q; `world` orqali o'zini o'ldirish bizda o'lim, csdm'da emas.
 - Ko'rinadi: Matchlar sahifasi va mini app (natija, K/D, ADR bilan birga, izohi ochiladigan qatorda), bot yuboradigan match rasmi. Ma'lumot yo'q bo'lsa sayt ko'rsatmaydi, rasmda "—".
 - Lokal bazadagi 2 matchga demosidan bir martalik skript bilan qo'shildi (kodda yo'q). Yangi rasm haqiqiy Telegramga hali yuborilmagan.
 
-## Klipni havola bilan ulashish (2026-12-26, migration 027, faqat lokal)
+## Klipni havola bilan ulashish (2026-12-26, migration 027)
 
 - Klip kartasida (`ShareVideo.tsx`) va mini app'da (`ShareClip`) "Ulashish": klipga `/k/<16 belgi>` manzili beriladi (`highlight_videos.share_id`, `clipSharing.ts`), uni kirmagan odam ham ochadi. Yopilsa `NULL` bo'ladi, qayta ulashilsa yangi manzil chiqadi. Klip o'chsa yoki egasi bloklansa, havola ham ishlamaydi. Botda bu tugma yo'q.
 - Ochiq sahifani API o'zi HTML qilib beradi (`clipSharingRoutes.ts`, `sharedClipPage.ts`), skriptsiz: Telegram kabi chatlar rasmli ko'rinishni `og:` belgilaridan oladi. Tili brauzer tilidan, bo'lmasa uz. Qidiruvga kirmaydi (`noindex`). O'yinchi ismi demodan keladi, shuning uchun `escape` dan o'tkazing.
@@ -165,7 +166,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Havola yopilgandan keyin ham R2'ning imzolangan manzili 3 soatgacha ishlaydi, maxfiylik sahifasida yozilgan.
 - Brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Haqiqiy Telegramdagi rasmli ko'rinish, haqiqiy R2 va Vercel orqali hali sinalmagan (internetdagi manzil kerak).
 
-## Yuklama va so'nggi ko'rik (2026-12-26, faqat lokal)
+## Yuklama va so'nggi ko'rik (2026-12-26)
 
 - `planned.query` (`db/pool.ts`): har sahifada ishlaydigan ko'p jadvalli so'rovlar rejasi ulanishda saqlanadi. Usiz kutubxona so'rovini baza 27 ms rejalab, 0,06 ms bajarardi. Bitta sahifa ochilishi bazada 37 ms dan 2,5 ms ga tushdi.
 - O'lchov: 300 ta o'ylab topilgan foydalanuvchi (har birida 10 match) bir vaqtda sahifa ochdi (8 tadan so'rov), API bitta yadroda: hammasi 1 soniyada javob oldi, xato yo'q, xotira 172 MB. Bu shu kompyuterda; Render'da o'lchanmagan (Starter 0,5 CPU, baza 0,1 CPU).
@@ -173,14 +174,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Kirmagan odamga Matchlar va Kliplar sahifasida ham Steam orqali kirish tugmasi chiqadi. Klipi tayyor moment "Momentlar" da takrorlanmaydi.
 - `nishon.uz` domeni band. O'z domenimiz bo'lmaguncha `siteUrl` eski Vercel manzili.
 
-## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26, faqat lokal, commit qilinmagan)
+## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26)
 
 - Klip kartasi (`src/components/clips/VideoCard.tsx`, `videoCard.css`): katta kadr, nomi kadr ustida moment darajasi rangida, bitta "Yuklab olish" menyusi (oddiy va TikTok nusxasi), o'chirish belgi bilan. Video faqat bosilganda yuklanadi.
 - Panelning Holat sahifasi: tepada Qoplon nechta ish borligini aytadi, ostida zanjir (match topish, demo tahlili, klip yozish, Telegramga yuborish). Qaysi xizmat va xato turi qaysi halqaga tegishli ekani `src/admin/chainSteps.ts` da. Yangi xizmat yoki muammo turi qo'shilsa, uni ham shu yerga yozing, aks holda zanjirda ko'rinmaydi.
 - Panelga kirish: menyuda muammolar soni bilan "Admin" bo'limi (tor oynada va telefonda ham), profilda alohida blok (`AdminLink.tsx`, `useProblemCount.ts`). Faqat egaga chiqadi.
 - Brauzerda o'ylab topilgan ma'lumot bilan 1280, 800 va 375 pikselda sinaldi. Haqiqiy kliplar bilan va Telegram ichida hali ko'rilmagan.
 
-## Nishon nomi va milliy dizayn (2026-12-25, faqat lokal, commit qilinmagan)
+## Nishon nomi va milliy dizayn (2026-12-25)
 
 - Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.
 - Ataylab eski qolgan: `siteUrl`, Vercel/Render nomlari (foydalanuvchi yangisini ochgach almashtiriladi), cookie, localStorage, protokol, env va R2 bucket nomlari (ichki, o'zgartirilsa kirganlar chiqib ketadi yoki adapter ishlamaydi). Bot, kanal va guruhning nomi, rasmi va tavsifi 2026-12-26 da haqiqiy Telegramda yangilandi: "Nishon", "Nishon", "Nishon suhbat". Botning nomini ham `npm run telegram-setup` yozadi.
@@ -193,7 +194,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Botda Qoplon holatlari: salomlashish, Telegram ulandi (`linked.jpg`), klip chiqmadi (`failed.jpg`), limit yoki joy tugadi (`limit.jpg`). Xato xabari endi rasm bilan boradi, tugmalari yangi xabar ochadi (`new:`).
 - Sayt va mini app brauzerda, klip kadrlari va hisobot rasmda ko'rildi. Klip va bot haqiqiy Telegramda sinaldi (pastga qarang).
 
-## Yangi dizayn, AI, bot va SEO (2026-12-24, faqat feature branchda)
+## Yangi dizayn, AI, bot va SEO (2026-12-24)
 
 - Dizayn: moment darajasi CS2 skin noyobligi ranglari bilan (`src/statistics/momentGrade.ts`), belgisi raundlar chizig'i (`MatchTimeline.tsx`). Ranglar va shriftlar `src/index.css` da. noscope.gg dizayni ko'chirilmagan.
 - FACEIT `src/features.ts` dagi `faceitEnabled = false` bilan yashirilgan, kodi joyida. `true` qilinsa eski FACEIT sahifalari qaytadi.
