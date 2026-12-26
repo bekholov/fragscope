@@ -49,14 +49,14 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 
 ## Production holati (2026-12-26)
 
-- `main` = `feature/highlight-pipeline` = `617a476`. Vercel (`https://fragscope.vercel.app`) va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
+- Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
 - Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-029 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
 - Sahifalar, `/api/ready` va Steam'ga yo'naltirish tekshirildi. Haqiqiy Steam login, bot va mini app internetda hali tasdiqlanmagan.
 - Klip kompyuteri hozircha foydalanuvchining noutbuki, `clip-computer` yoqilgan paytdagina match topiladi va klip yoziladi. Lokal bazadagi match va kliplar production'da yo'q.
-- `src/features.ts` dagi `siteUrl` va `public/robots.txt` domen ochilguncha ataylab eski Vercel manzilida. Render yangi nusxani qo'ygach, eski nusxa botni yana 2 daqiqacha ushlab turadi.
+- Manzil almashsa birga o'zgaradi: `src/features.ts` dagi `siteUrl`, `public/robots.txt`, Render'dagi `FRONTEND_ORIGIN`, `STEAM_REALM`, `STEAM_RETURN_URL`, `TELEGRAM_SITE_URL` va botning menyu tugmasi. Render yangi nusxani qo'ygach, eski nusxa botni yana 2 daqiqacha ushlab turadi.
 - `git reset --hard`, `git clean`, `git checkout .` va `git stash -u` ni foydalanuvchi ruxsatisiz ishlatmang.
 
 ## Internetdagi birinchi klip (2026-12-26)
@@ -64,7 +64,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Shu noutbuk internetdagi bazaga `backend/.env.online` bilan ulanadi (gitga kirmaydi, foydalanuvchi to'ldirgan). Yoqish, `backend/` dan: `DOTENV_CONFIG_PATH=.env.online DEMO_STORAGE_DIR=D:/nishon/demos npm.cmd run clip-computer`. Demo papkasi lokal bazanikidan alohida bo'lsin: `steam-worker` bazada yo'q demolarni o'chiradi.
 - To'liq zanjir internetda o'tdi: match topildi, 15 moment chiqdi, klip 183 soniyada yozildi, serverdagi bot uni Telegramga yubordi (birinchi urinish `telegram_network_error`, ikkinchisi o'tdi).
 - Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
-- `nishoncs.uz` hali `.uz` zonasida ko'rinmaydi. Ochilgach: Render'dagi 4 manzil, push, Vercel'da eski manzildan yo'naltirish, bot tugmasi, kanal posti (`namunalar/kanal/`).
+- `nishoncs.uz` ga o'tish tekshirildi: sahifalar, `/api/ready`, Steam'ga yo'naltirishdagi qaytish manzili va cookie, eski manzildan yo'naltirish, bot tugmasi. Yangi manzilda haqiqiy Steam login va mini app Telegram ichida hali tasdiqlanmagan. Domen muddati 2027-yil dekabrda tugaydi. Kanal posti `namunalar/kanal/` da, hali joylanmagan.
 
 ## Sovg'a klip (2026-12-26, migration 029, production'da)
 
@@ -187,7 +187,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - O'lchov: 300 ta o'ylab topilgan foydalanuvchi (har birida 10 match) bir vaqtda sahifa ochdi (8 tadan so'rov), API bitta yadroda: hammasi 1 soniyada javob oldi, xato yo'q, xotira 172 MB. Bu shu kompyuterda; Render'da o'lchanmagan (Starter 0,5 CPU, baza 0,1 CPU).
 - Render'ning Hobby rejasida oyiga 5 GB trafik bepul. Bot klipni R2'dan olib Telegramga yuborganda (25 MB) shu trafik sarflanadi, shuning uchun `telegram-worker` ni klip kompyuterida ishlatish arzonroq (`RUN_TELEGRAM_BOT` uni API ichida ham yoqadi, ikkalasi birga ishlamasin).
 - Kirmagan odamga Matchlar va Kliplar sahifasida ham Steam orqali kirish tugmasi chiqadi. Klipi tayyor moment "Momentlar" da takrorlanmaydi.
-- `nishon.uz` domeni band. O'z domenimiz bo'lmaguncha `siteUrl` eski Vercel manzili.
+- `nishon.uz` domeni band, shuning uchun `nishoncs.uz` olindi.
 
 ## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26)
 
