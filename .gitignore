@@ -28,3 +28,7 @@ backend/var/private/
 *.njsproj
 *.sln
 *.sw?
+
+# Copies of the settings with secrets
+backend/.env.*
+!backend/.env.example
