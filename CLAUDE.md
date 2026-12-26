@@ -64,7 +64,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - Shu noutbuk internetdagi bazaga `backend/.env.online` bilan ulanadi (gitga kirmaydi, foydalanuvchi to'ldirgan). Yoqish, `backend/` dan: `DOTENV_CONFIG_PATH=.env.online DEMO_STORAGE_DIR=D:/nishon/demos npm.cmd run clip-computer`. Demo papkasi lokal bazanikidan alohida bo'lsin: `steam-worker` bazada yo'q demolarni o'chiradi.
 - To'liq zanjir internetda o'tdi: match topildi, 15 moment chiqdi, klip 183 soniyada yozildi, serverdagi bot uni Telegramga yubordi (birinchi urinish `telegram_network_error`, ikkinchisi o'tdi).
 - Admin panel va mini app haqiqiy Telegram ichida ochildi. Botning chap pastdagi "Nishon" tugmasi mini app'ni ochadi (`setChatMenuButton`), manzil almashsa uni ham yangilang. Telegram yangi tugmani 2-3 daqiqa kechikib ko'rsatadi.
-- `nishoncs.uz` ga o'tish tekshirildi: sahifalar, `/api/ready`, Steam'ga yo'naltirishdagi qaytish manzili va cookie, eski manzildan yo'naltirish, bot tugmasi. Yangi manzilda haqiqiy Steam login va mini app Telegram ichida hali tasdiqlanmagan. Domen muddati 2027-yil dekabrda tugaydi. Kanal posti `namunalar/kanal/` da, hali joylanmagan.
+- `nishoncs.uz` ga o'tish tekshirildi: sahifalar, `/api/ready`, Steam'ga yo'naltirishdagi qaytish manzili va cookie, eski manzildan yo'naltirish, bot tugmasi. Yangi manzilda haqiqiy Steam login va mini app Telegram ichida hali tasdiqlanmagan. Domen muddati 2027-yil dekabrda tugaydi. Kanal posti (`namunalar/kanal/`) 2026-12-26 da `@nishoncs2` ga joylandi va qadaldi.
 
 ## Sovg'a klip (2026-12-26, migration 029, production'da)
 
