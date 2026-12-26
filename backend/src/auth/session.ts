@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { config } from "../config.js";
-import { pool } from "../db/pool.js";
+import { planned, pool } from "../db/pool.js";
 
 export type SessionUser = {
   sessionId: string;
@@ -79,7 +79,7 @@ async function findSession(request: FastifyRequest): Promise<SessionUser | null>
   if (!token) return null;
 
   const refreshTokenHash = hashRefreshToken(token);
-  const result = await pool.query(
+  const result = await planned.query(
     `SELECT session.id, session.user_id
      FROM sessions session
      JOIN users ON users.id = session.user_id AND users.blocked_at IS NULL

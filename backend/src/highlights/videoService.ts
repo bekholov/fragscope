@@ -1,7 +1,7 @@
-import { pool } from "../db/pool.js";
+import { planned, pool } from "../db/pool.js";
 
 export async function listUserHighlightVideos(userId: string) {
-  const result = await pool.query(
+  const result = await planned.query(
     `SELECT video.id AS video_id, video.moment_id, video.source_provider,
             video.file_size_bytes, video.duration_ms, video.width, video.height,
             video.thumbnail_storage_id, video.thumbnail_file_size_bytes,

@@ -197,6 +197,7 @@ export const uz: Translations = {
   detectedMomentsSubtitle: "Matchlaringizdan topilgan momentlar. Tugmani bosing, moment videoga aylanadi.",
   detectedMomentsLoading: "Aniqlangan momentlar yuklanmoqda...",
   detectedMomentsError: "Aniqlangan momentlarni yuklab bo‘lmadi.",
+  allMomentsClipped: "Hamma momentlaringiz klip qilingan. Yangi match o‘ynang.",
   detectedMomentsEmpty: "Hali moment topilmagan.",
   detectedMomentsUnauthenticated: "Momentlaringizni ko‘rish uchun Steam orqali kiring.",
   detectedMomentsUnlinked: "Momentlaringizni ko‘rish uchun Steam’ni ulang.",

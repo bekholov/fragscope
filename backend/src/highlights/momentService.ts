@@ -1,4 +1,4 @@
-import { pool } from "../db/pool.js";
+import { planned } from "../db/pool.js";
 import { faceitDemoPrefix } from "./steamDemoImport.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 
@@ -63,7 +63,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
   processing: FaceitDemoProcessing[];
   moments: FaceitDemoMoment[];
 }> {
-  const result = await pool.query(
+  const result = await planned.query(
     `SELECT moment.id AS moment_id, m.finished_at AS match_date,
             h.source_provider, h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
             parsed.map_name, parsed.round_count, parsed.parsed_at,

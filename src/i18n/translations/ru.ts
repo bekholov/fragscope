@@ -197,6 +197,7 @@ export const ru: Translations = {
   detectedMomentsSubtitle: "Моменты из ваших матчей. Нажмите кнопку, и момент станет видео.",
   detectedMomentsLoading: "Загрузка найденных моментов...",
   detectedMomentsError: "Не удалось загрузить найденные моменты.",
+  allMomentsClipped: "Все ваши моменты уже стали клипами. Сыграйте новый матч.",
   detectedMomentsEmpty: "Моментов пока нет.",
   detectedMomentsUnauthenticated: "Войдите через Steam, чтобы увидеть свои моменты.",
   detectedMomentsUnlinked: "Подключите Steam, чтобы увидеть свои моменты.",

@@ -20,6 +20,7 @@ import { faceitEnabled } from "./features";
 import HomePage from "./pages/Home/HomePage";
 import SteamHomePage from "./pages/Home/SteamHomePage";
 import MatchesPage from "./pages/Matches/MatchesPage";
+import SteamLoginPanel from "./components/auth/SteamLoginPanel";
 import SteamMatchesPage from "./pages/Matches/SteamMatchesPage";
 import LeaguePage from "./pages/League/LeaguePage";
 import LeagueSoonPage from "./pages/League/LeagueSoonPage";
@@ -155,6 +156,15 @@ function DashboardApp() {
           steamStatisticsData={steamStatistics.data}
           onRefreshSteamStatistics={steamStatistics.refresh}
         />
+      ) : !faceitEnabled && auth.status === "disconnected" &&
+        (active === "matches" || active === "clips") ? (
+        <div className="dash">
+          <header className="dash-head">
+            <h1>{active === "matches" ? t.matches : t.clips}</h1>
+            <p>{active === "matches" ? t.matchesSteamSubtitle : t.clipsSubtitle}</p>
+          </header>
+          <SteamLoginPanel t={t} authStatus={auth.status} onConnectSteam={auth.connectSteam} />
+        </div>
       ) : !faceitEnabled && active === "matches" ? (
         <SteamMatchesPage
           t={t}

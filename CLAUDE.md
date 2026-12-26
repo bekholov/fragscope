@@ -18,7 +18,7 @@ match data → demo yuklash → parsing → moment aniqlash → clip render → 
 - Asosiy demo manbasi: Steam (Premier, Competitive). FACEIT rasmiy ruxsat olingach. FACEIT kodi o'chirilmaydi.
 
 Raqobatchi qanday ishlaydi (o'z saytidagi ma'lumot):
-Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) → match o'zi qo'shiladi → eng yaxshi moment Telegram'ga o'zi keladi → qolganlarini "Yaratish" tugmasi bilan. Bepul 720p60, 45 000 so'm 1080p60, 65 000 so'm 1080p120. To'lov: Click, Payme, Uzum, Uzcard, Humo, Visa.
+Steam'ga ikki kod bir marta ulanadi (authentication code va oxirgi match kodi) → match o'zi qo'shiladi → eng yaxshi moment Telegram'ga o'zi keladi → qolganlarini "Yaratish" tugmasi bilan. 2026-12-26 dagi narxi: Force Buy (1080p60) 3 oyga 94 500, yiliga 270 000 so'm; Full Buy (1080p120, raqib nigohi) 3 oyga 136 500, yiliga 390 000 so'm. FACEIT matchlari ham avtomatik, KAST va reyting, skin sovg'ali oylik liga bor. Ikkinchi raqib csdemo.uz: 37 ko'rsatkich, 2D replay, ochiq kliplar lentasi, kunlik bepul tangalar, o'zbek tili. To'lov: Click, Payme, Uzum, Uzcard, Humo, Visa.
 
 Shuning uchun `.dem` faylni qo'lda yuklash faqat sinov bosqichi. Ommaviy versiyada avtomatik Steam ulanishi shart.
 
@@ -149,6 +149,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Akkauntni o'chirish: Profil sahifasida, "NISHON" deb yozib tasdiqlanadi (`accountDeletion.ts`, `DELETE /api/account`). Avval fayllar, keyin baza: ombor javob bermasa, akkaunt qoladi. Boshqa odam bilan umumiy match o'chmaydi. Foydalanuvchi ma'lumoti `user_id` siz yangi jadvalda saqlansa, uni shu faylga ham qo'shing. Bot va mini app'da bu tugma yo'q.
 - Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
 - Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Haqiqiy klip bilan ham (Inferno, 10,2 soniya): Steam yopiq paytda `capture_steam_not_running` bilan 0 urinishda kutdi, `clip-computer` Steam'ni 8 soniyada ochdi, klip birinchi urinishda 245 soniyada yozildi va Telegramga ketdi (Bot API qabul qildi, 140 soniya, internet sekin edi; shundan keyin yuborish muddati 300 soniyaga uzaytirildi). Sinalmagan: Steam akkauntdan chiqib ketgan holat, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
+
+## Yuklama va so'nggi ko'rik (2026-12-26, faqat lokal)
+
+- `planned.query` (`db/pool.ts`): har sahifada ishlaydigan ko'p jadvalli so'rovlar rejasi ulanishda saqlanadi. Usiz kutubxona so'rovini baza 27 ms rejalab, 0,06 ms bajarardi. Bitta sahifa ochilishi bazada 37 ms dan 2,5 ms ga tushdi.
+- O'lchov: 300 ta o'ylab topilgan foydalanuvchi (har birida 10 match) bir vaqtda sahifa ochdi (8 tadan so'rov), API bitta yadroda: hammasi 1 soniyada javob oldi, xato yo'q, xotira 172 MB. Bu shu kompyuterda; Render'da o'lchanmagan (Starter 0,5 CPU, baza 0,1 CPU).
+- Render'ning Hobby rejasida oyiga 5 GB trafik bepul. Bot klipni R2'dan olib Telegramga yuborganda (25 MB) shu trafik sarflanadi, shuning uchun `telegram-worker` ni klip kompyuterida ishlatish arzonroq (`RUN_TELEGRAM_BOT` uni API ichida ham yoqadi, ikkalasi birga ishlamasin).
+- Kirmagan odamga Matchlar va Kliplar sahifasida ham Steam orqali kirish tugmasi chiqadi. Klipi tayyor moment "Momentlar" da takrorlanmaydi.
+- `nishon.uz` domeni band. O'z domenimiz bo'lmaguncha `siteUrl` eski Vercel manzili.
 
 ## Klip kartasi "Afisha" va panel "Zanjir" (2026-12-26, faqat lokal, commit qilinmagan)
 

@@ -150,6 +150,7 @@ export type TelegramLinkCode = {
 
 export type HighlightVideo = {
   video_id: string;
+  moment_id: string;
   source_provider: "faceit" | "steam";
   file_size_bytes: number;
   /** Clips made before the vertical copy existed have none. */

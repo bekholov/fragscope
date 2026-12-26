@@ -208,6 +208,12 @@ function ClipsPage({
     refreshFaceitMoments,
   ]);
 
+  // A moment whose clip is ready is shown once, as the clip.
+  const clippedMoments = new Set(videos.map((video) => video.moment_id));
+  const openMoments = faceitMoments.filter((moment) =>
+    moment.render_status !== "completed" || !clippedMoments.has(moment.moment_id)
+  );
+
   const momentsStatus = !authenticated
     ? "unauthenticated"
     : !momentAccountId
@@ -550,8 +556,11 @@ function ClipsPage({
             faceitProcessing.every((item) => item.parsed_at !== null) ? (
               <p className="muted">{t.detectedMomentsEmpty}</p>
             ) : null}
+            {faceitMoments.length > 0 && openMoments.length === 0 ? (
+              <p className="muted">{t.allMomentsClipped}</p>
+            ) : null}
             <div className="moment-grid">
-              {faceitMoments.map((moment) => (
+              {openMoments.map((moment) => (
                 (() => {
                   const createErrors: Record<string, string> = {
                     capture_adapter_not_configured: t.clipErrorUnavailable,

@@ -197,6 +197,7 @@ export const en: Translations = {
   detectedMomentsSubtitle: "Moments found in your matches. Press the button to turn one into a video.",
   detectedMomentsLoading: "Loading detected moments...",
   detectedMomentsError: "Unable to load detected moments.",
+  allMomentsClipped: "All your moments are clips already. Play a new match.",
   detectedMomentsEmpty: "No moments yet.",
   detectedMomentsUnauthenticated: "Sign in through Steam to see your moments.",
   detectedMomentsUnlinked: "Connect Steam to see your moments.",

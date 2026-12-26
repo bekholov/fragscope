@@ -195,6 +195,7 @@ export type Translations = {
   detectedMomentsSubtitle: string;
   detectedMomentsLoading: string;
   detectedMomentsError: string;
+  allMomentsClipped: string;
   detectedMomentsEmpty: string;
   detectedMomentsUnauthenticated: string;
   detectedMomentsUnlinked: string;
