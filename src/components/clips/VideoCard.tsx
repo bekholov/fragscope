@@ -9,12 +9,14 @@ import { formatMapName } from "../maps/mapName";
 import GradeMark from "../moments/GradeMark";
 import "../moments/moments.css";
 import DeleteVideo from "./DeleteVideo";
+import ShareVideo from "./ShareVideo";
 import "./videoCard.css";
 
 type VideoCardProps = {
   t: Translations;
   video: HighlightVideo;
   onDelete: () => Promise<void>;
+  onShare: (open: boolean) => Promise<void>;
 };
 
 function formatDuration(durationMs: number): string {
@@ -76,7 +78,7 @@ function DownloadMenu({ t, video }: Pick<VideoCardProps, "t" | "video">) {
   );
 }
 
-function VideoCard({ t, video, onDelete }: VideoCardProps) {
+function VideoCard({ t, video, onDelete, onShare }: VideoCardProps) {
   const [playing, setPlaying] = useState(false);
   const title = t[momentTitleKey[video.moment_type]];
   const grade = momentGrade(video.moment_type, video.kill_count);
@@ -128,6 +130,7 @@ function VideoCard({ t, video, onDelete }: VideoCardProps) {
           <div><dt>{t.highlightScore}</dt><dd>{video.score ?? "—"}</dd></div>
         </dl>
         <DownloadMenu t={t} video={video} />
+        <ShareVideo t={t} path={video.share_path} onShare={onShare} />
         <DeleteVideo t={t} onDelete={onDelete} />
       </footer>
     </article>

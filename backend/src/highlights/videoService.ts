@@ -6,7 +6,7 @@ export async function listUserHighlightVideos(userId: string) {
             video.file_size_bytes, video.duration_ms, video.width, video.height,
             video.thumbnail_storage_id, video.thumbnail_file_size_bytes,
             video.thumbnail_sha256, video.vertical_file_size_bytes,
-            video.video_codec, video.audio_codec, video.created_at,
+            video.video_codec, video.audio_codec, video.created_at, video.share_id,
             highlight.provider_match_id, parsed.map_name,
             moment.moment_type, moment.weapon, moment.kill_count,
             moment.headshot_count, moment.round_number, moment.timestamp_ms,
@@ -77,6 +77,7 @@ export async function listUserHighlightVideos(userId: string) {
     player_name: typeof row.player_name === "string" ? row.player_name : null,
     score: row.score === null || row.score === undefined ? null : Number(row.score),
     stream_url: `/api/player/highlights/videos/${encodeURIComponent(String(row.video_id))}`,
+    share_path: typeof row.share_id === "string" ? `/k/${row.share_id}` : null,
     thumbnail_url: row.thumbnail_storage_id
       ? `/api/player/highlights/videos/${encodeURIComponent(String(row.video_id))}/thumbnail`
       : null,

@@ -56,6 +56,8 @@ export type Clip = {
   video: string;
   hasVertical: boolean;
   picture: string | null;
+  /** Path of the page anyone may open, null while the clip is private. */
+  sharePath: string | null;
 };
 
 const request = telegramRequest("/api/app");
@@ -74,6 +76,10 @@ export const miniApi = {
     }),
   deleteClip: (clipId: string) =>
     request<{ status: string }>(`/clips/${clipId}/delete`, { method: "POST" }),
+  shareClip: (clipId: string, open: boolean) =>
+    request<{ sharePath: string | null }>(`/clips/${clipId}/share`, {
+      method: "POST", body: { open },
+    }),
   save: (settings: Partial<Settings>) =>
     request<{ status: string }>("/settings", { method: "POST", body: settings }),
 };

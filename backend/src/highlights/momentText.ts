@@ -71,8 +71,8 @@ export function momentFacts(
   const place = roundTitle(moment.round_number, language);
   const kills = {
     uz: `${moment.kill_count} kill, ${moment.headshot_count} headshot`,
-    ru: `убийств: ${moment.kill_count}, в голову: ${moment.headshot_count}`,
-    en: `kills: ${moment.kill_count}, headshots: ${moment.headshot_count}`,
+    ru: `Убийств: ${moment.kill_count}, в голову: ${moment.headshot_count}`,
+    en: `Kills: ${moment.kill_count}, headshots: ${moment.headshot_count}`,
   }[language];
   return `${map ? `${map}, ` : ""}${place}. ${kills}`;
 }

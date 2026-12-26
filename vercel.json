@@ -3,6 +3,10 @@
     {
       "source": "/api/:path*",
       "destination": "https://fragscope.onrender.com/api/:path*"
+    },
+    {
+      "source": "/k/:path*",
+      "destination": "https://fragscope.onrender.com/k/:path*"
     }
   ],
   "headers": [

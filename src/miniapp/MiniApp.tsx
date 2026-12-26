@@ -8,6 +8,7 @@ import { telegramBotUrl } from "../features";
 import { momentGrade } from "../statistics/momentGrade";
 import { formatWeaponName } from "../statistics/weaponName";
 import { TelegramRequestError } from "../telegramRequest";
+import { shareUrl, telegramShareUrl } from "../shareLink";
 import { WebApp } from "../telegramWebApp";
 import { useLoad } from "../useLoad";
 import {
@@ -178,7 +179,83 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
   );
 }
 
-function ClipPage({ clip, t, onDeleted }: { clip: Clip; t: Copy; onDeleted: () => void }) {
+function ShareClip({ clip, t, onChange }: { clip: Clip; t: Copy; onChange: () => void }) {
+  const [path, setPath] = useState(clip.sharePath);
+  const [working, setWorking] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const change = async (open: boolean) => {
+    setWorking(true);
+    setError(null);
+    setCopied(false);
+    try {
+      setPath((await miniApi.shareClip(clip.id, open)).sharePath);
+      feel("success");
+      onChange();
+    } catch (reason) {
+      setError(errorText(reason, t));
+      feel("error");
+    } finally {
+      setWorking(false);
+    }
+  };
+  const send = (shared: string) => {
+    const url = telegramShareUrl(shared);
+    if (hasModernTelegram()) WebApp.openTelegramLink(url);
+    else window.open(url, "_blank", "noopener");
+  };
+  const copy = async (shared: string) => {
+    try {
+      await navigator.clipboard.writeText(shareUrl(shared));
+      setCopied(true);
+    } catch {
+      // The address is on screen and can be selected by hand.
+    }
+  };
+  return (
+    <>
+      {path ? (
+        <div className="note share">
+          <p>{t.shareText}</p>
+          <p className="address">{shareUrl(path)}</p>
+          <div className="choices">
+            <button type="button" className="main" onClick={() => send(path)}>
+              {t.shareTelegram}
+            </button>
+            <button type="button" className="quiet" onClick={() => void copy(path)}>
+              <span aria-live="polite">{copied ? t.shareCopied : t.shareCopy}</span>
+            </button>
+            <button
+              type="button"
+              className="quiet"
+              disabled={working}
+              onClick={() => void change(false)}
+            >
+              {t.shareClose}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="quiet second"
+          disabled={working}
+          onClick={() => void change(true)}
+        >
+          {t.share}
+        </button>
+      )}
+      {error && <p className="problem" role="alert">{error}</p>}
+    </>
+  );
+}
+
+function ClipPage({ clip, t, onDeleted, onShared }: {
+  clip: Clip;
+  t: Copy;
+  onDeleted: () => void;
+  onShared: () => void;
+}) {
   const [sending, setSending] = useState<"wide" | "vertical" | null>(null);
   const [sent, setSent] = useState<Partial<Record<"wide" | "vertical", "sent" | "queued">>>({});
   const lastSent = sent.vertical ?? sent.wide;
@@ -253,6 +330,7 @@ function ClipPage({ clip, t, onDeleted }: { clip: Clip; t: Copy; onDeleted: () =
         </button>
       )}
       {error && <p className="problem" role="alert">{error}</p>}
+      <ShareClip clip={clip} t={t} onChange={onShared} />
       {removal === "idle" ? (
         <button type="button" className="remove" onClick={() => setRemoval("asking")}>
           {t.remove}
@@ -507,6 +585,7 @@ function Home({ me, account, t, reloadMe }: {
             key={clipId}
             clip={opened}
             t={t}
+            onShared={refresh}
             onDeleted={() => {
               setClipId(null);
               refresh();

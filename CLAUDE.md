@@ -62,7 +62,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-026. 015-026 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-027. 015-027 production'da hali qo'llanmagan, lokal bazada hammasi bor. Ro'yxat `migrate.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -85,9 +85,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 217 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-26) | 221 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, bo'sh bazada, soxta Telegram token bilan (2026-12-26) | 20/20 o'tdi |
-| Migration 001-026, bo'sh bazada | o'tdi |
+| Migration 001-027, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -149,6 +149,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Akkauntni o'chirish: Profil sahifasida, "NISHON" deb yozib tasdiqlanadi (`accountDeletion.ts`, `DELETE /api/account`). Avval fayllar, keyin baza: ombor javob bermasa, akkaunt qoladi. Boshqa odam bilan umumiy match o'chmaydi. Foydalanuvchi ma'lumoti `user_id` siz yangi jadvalda saqlansa, uni shu faylga ham qo'shing. Bot va mini app'da bu tugma yo'q.
 - Shu oydagi kliplar soni akkaunt xeshi bilan `deleted_account_usage` da qoladi, qayta kirgan odamga limit yangilanmaydi. Xesh `SESSION_SECRET` ga bog'liq.
 - Sinaldi: vaqtinchalik bazada jarayonni o'ldirib qayta yonishi, brauzerda o'ylab topilgan akkauntni o'chirish. Haqiqiy klip bilan ham (Inferno, 10,2 soniya): Steam yopiq paytda `capture_steam_not_running` bilan 0 urinishda kutdi, `clip-computer` Steam'ni 8 soniyada ochdi, klip birinchi urinishda 245 soniyada yozildi va Telegramga ketdi (Bot API qabul qildi, 140 soniya, internet sekin edi; shundan keyin yuborish muddati 300 soniyaga uzaytirildi). Sinalmagan: Steam akkauntdan chiqib ketgan holat, avtomatik yonish (faqat `-Check`), haqiqiy R2'dan akkaunt fayllarini o'chirish.
+
+## Klipni havola bilan ulashish (2026-12-26, migration 027, faqat lokal)
+
+- Klip kartasida (`ShareVideo.tsx`) va mini app'da (`ShareClip`) "Ulashish": klipga `/k/<16 belgi>` manzili beriladi (`highlight_videos.share_id`, `clipSharing.ts`), uni kirmagan odam ham ochadi. Yopilsa `NULL` bo'ladi, qayta ulashilsa yangi manzil chiqadi. Klip o'chsa yoki egasi bloklansa, havola ham ishlamaydi. Botda bu tugma yo'q.
+- Ochiq sahifani API o'zi HTML qilib beradi (`clipSharingRoutes.ts`, `sharedClipPage.ts`), skriptsiz: Telegram kabi chatlar rasmli ko'rinishni `og:` belgilaridan oladi. Tili brauzer tilidan, bo'lmasa uz. Qidiruvga kirmaydi (`noindex`). O'yinchi ismi demodan keladi, shuning uchun `escape` dan o'tkazing.
+- Sahifaning o'z CSP'si bor (`pagePolicy`). Vercel `/k/*` ni ham Render'ga uzatadi (`vercel.json`), lokalda `vite.config.ts` dagi proxy. Shriftlari `public/fonts/` da.
+- Havola yopilgandan keyin ham R2'ning imzolangan manzili 3 soatgacha ishlaydi, maxfiylik sahifasida yozilgan.
+- Brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Haqiqiy Telegramdagi rasmli ko'rinish, haqiqiy R2 va Vercel orqali hali sinalmagan (internetdagi manzil kerak).
 
 ## Yuklama va so'nggi ko'rik (2026-12-26, faqat lokal)
 

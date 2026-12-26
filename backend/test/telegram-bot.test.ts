@@ -133,6 +133,8 @@ function bot(options: {
     },
     queueClip: async (...args) => { events.push(["queue", ...args]); return true; },
     deleteClip: async (...args) => { events.push(["delete", ...args]); return true; },
+    shareClip: async () => null,
+    unshareClip: async () => false,
     setNotifications: async (...args) => { events.push(["notify", ...args]); },
     setAutoClips: async (...args) => { events.push(["auto", ...args]); },
   };

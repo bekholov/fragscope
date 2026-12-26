@@ -64,6 +64,7 @@ import { registerDemoRoutes } from "./highlights/demoRoutes.js";
 import { registerHighlightMomentRoutes } from "./highlights/momentRoutes.js";
 import { registerSubscriptionRoutes } from "./highlights/subscriptionRoutes.js";
 import { registerHighlightVideoRoutes } from "./highlights/videoRoutes.js";
+import { registerClipSharingRoutes } from "./highlights/clipSharingRoutes.js";
 import { registerHighlightRenderRoutes } from "./highlights/renderRoutes.js";
 import { registerTelegramNotificationRoutes } from "./highlights/telegramNotificationRoutes.js";
 import { registerTelegramLinkRoutes } from "./highlights/telegramLinkRoutes.js";
@@ -852,6 +853,11 @@ registerHighlightMomentRoutes(app, {
 });
 
 registerSubscriptionRoutes(app, {
+  getUserId: async (request) => (await getSession(request))?.userId ?? null,
+});
+
+registerClipSharingRoutes(app, {
+  origin: config.FRONTEND_ORIGIN,
   getUserId: async (request) => (await getSession(request))?.userId ?? null,
 });
 

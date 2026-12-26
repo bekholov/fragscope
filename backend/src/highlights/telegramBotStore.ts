@@ -3,6 +3,7 @@ import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 import type { AppLanguage } from "./momentText.js";
 import { createUserClipJob, retryUserRenderJob } from "./renderRoutes.js";
+import { shareClip, unshareClip } from "./clipSharing.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
 import { consumeTelegramLinkCode, type TelegramLinkResult } from "./telegramLinking.js";
@@ -74,6 +75,8 @@ export type TelegramBotStore = {
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string, vertical: boolean): Promise<boolean>;
   deleteClip(userId: string, videoId: string): Promise<boolean>;
+  shareClip(userId: string, videoId: string): Promise<string | null>;
+  unshareClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
   setAutoClips(userId: string, enabled: boolean): Promise<void>;
 };
@@ -324,6 +327,8 @@ export const telegramBotStore: TelegramBotStore = {
   },
 
   deleteClip: (userId, videoId) => deleteUserHighlightVideo(userId, videoId),
+  shareClip,
+  unshareClip,
 
   async setNotifications(userId, enabled) {
     await setTelegramClipNotifications(userId, enabled);

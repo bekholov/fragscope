@@ -279,6 +279,19 @@ body {
   margin-top: 12px;
 }
 
+#app .share {
+  background: var(--panel-raised);
+}
+
+#app .share .quiet {
+  background: var(--line);
+}
+
+.address {
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 /* Settings */
 
 #app .label {

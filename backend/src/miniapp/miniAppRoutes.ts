@@ -193,6 +193,7 @@ export function registerMiniAppRoutes(
               hasVertical: video.vertical_file_size_bytes !== null,
               seconds: Math.round(video.duration_ms / 1000),
               createdAt: video.created_at,
+              sharePath: video.share_path,
               video: `${video.stream_url}${key}`,
               picture: video.thumbnail_url && `${video.thumbnail_url}${key}`,
             };
@@ -268,6 +269,28 @@ export function registerMiniAppRoutes(
         });
       }
       return { status: "deleted" };
+    });
+
+    mini.post("/clips/:id/share", async (request, reply) => {
+      const params = idSchema.safeParse(request.params);
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      const body = z.object({ open: z.boolean() }).safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ error: "Invalid request", code: "invalid" });
+      const { open } = body.data;
+      const path = !params.success
+        ? null
+        : open
+          ? await store.shareClip(linked.userId, params.data.id)
+          : await store.unshareClip(linked.userId, params.data.id);
+      if (!path) {
+        return reply.code(404).send({
+          error: "Clip not found",
+          code: "clip_not_found",
+          message: botCopy[person(request).language].clipMissing,
+        });
+      }
+      return { sharePath: open ? path : null };
     });
 
     mini.post("/settings", async (request, reply) => {

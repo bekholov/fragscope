@@ -13,6 +13,7 @@ import {
   getSubscriptionOverview,
   createHighlightClip,
   deleteHighlightVideo,
+  setHighlightVideoShared,
   retryHighlightRender,
   requestDemoAcquisition,
   type DashboardStatistics,
@@ -328,6 +329,13 @@ function ClipsPage({
     // The moment is free again and the storage has shrunk.
     void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
     if (momentAccountId) void refreshFaceitMoments(momentAccountId).catch(() => undefined);
+  };
+
+  const shareVideo = async (videoId: string, open: boolean) => {
+    const path = await setHighlightVideoShared(videoId, open);
+    setVideos((current) => current.map((item) =>
+      item.video_id === videoId ? { ...item, share_path: path } : item
+    ));
   };
 
   const openMatch = async (match: PlayerMatch) => {
@@ -802,6 +810,7 @@ function ClipsPage({
                       t={t}
                       video={video}
                       onDelete={() => deleteVideo(video.video_id)}
+                      onShare={(open) => shareVideo(video.video_id, open)}
                     />
                   ))}
                 </div>

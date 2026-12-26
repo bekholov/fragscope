@@ -173,6 +173,8 @@ export type HighlightVideo = {
   score: number | null;
   stream_url: string;
   thumbnail_url: string | null;
+  /** Path of the page anyone may open, null while the clip is private. */
+  share_path: string | null;
 };
 
 export type FaceitMatchDetail = {
@@ -648,6 +650,23 @@ export async function deleteHighlightVideo(videoId: string): Promise<void> {
   );
   // A clip already deleted elsewhere is gone just the same.
   if (!response.ok && response.status !== 404) throw new Error("VIDEO_DELETE_FAILED");
+}
+
+/** Opens or closes the clip's public page and returns its path. */
+export async function setHighlightVideoShared(
+  videoId: string,
+  open: boolean,
+): Promise<string | null> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/player/highlights/videos/${encodeURIComponent(videoId)}/share`,
+    {
+      method: open ? "POST" : "DELETE",
+      credentials: "include",
+      headers: csrfHeaders(),
+    },
+  );
+  if (!response.ok) throw new Error("VIDEO_SHARE_FAILED");
+  return (await response.json() as { share_path: string | null }).share_path;
 }
 
 export async function getTelegramNotificationSettings(): Promise<TelegramNotificationSettings> {

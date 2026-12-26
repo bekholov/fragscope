@@ -272,6 +272,14 @@ export type Translations = {
   downloadWide: string;
   downloadVertical: string;
   megabytes: string;
+  shareVideo: string;
+  shareVideoText: string;
+  shareVideoLink: string;
+  shareVideoCopy: string;
+  shareVideoCopied: string;
+  shareVideoTelegram: string;
+  shareVideoClose: string;
+  shareVideoError: string;
   deleteVideo: string;
   deleteVideoAsk: string;
   deleteVideoYes: string;

@@ -76,6 +76,14 @@ function mini(options: {
       events.push(["delete", userId, id]);
       return id === clipId;
     },
+    shareClip: async (userId: string, id: string) => {
+      events.push(["share", userId, id]);
+      return id === clipId ? "/k/abcdefghijklmnop" : null;
+    },
+    unshareClip: async (userId: string, id: string) => {
+      events.push(["unshare", userId, id]);
+      return id === clipId;
+    },
     setLanguage: log("language"),
     setNews: log("news"),
     setNotifications: log("delivery"),
@@ -109,7 +117,8 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
   const routes = [
     ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
     ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
-    ["POST", `/api/app/clips/${clipId}/delete`], ["POST", "/api/app/settings"],
+    ["POST", `/api/app/clips/${clipId}/delete`], ["POST", `/api/app/clips/${clipId}/share`],
+    ["POST", "/api/app/settings"],
   ] as const;
   for (const [method, url] of routes) {
     for (const authorization of [
@@ -223,6 +232,18 @@ test("a person deletes a clip of their own", async () => {
   assert.deepEqual(events.at(-1), ["delete", "user-1", clipId]);
   assert.equal(await remove(momentId), 404);
   assert.equal(await remove("1"), 404);
+  await app.close();
+});
+
+test("a person opens and closes the link of a clip of their own", async () => {
+  const { app, events } = mini();
+  const share = (id: string, payload: object) =>
+    app.inject({ method: "POST", url: `/api/app/clips/${id}/share`, headers, payload });
+  assert.deepEqual((await share(clipId, { open: true })).json(), { sharePath: "/k/abcdefghijklmnop" });
+  assert.deepEqual((await share(clipId, { open: false })).json(), { sharePath: null });
+  assert.deepEqual(events.filter((event) => /share/.test(String((event as unknown[])[0]))), [["share", "user-1", clipId], ["unshare", "user-1", clipId]]);
+  assert.equal((await share(momentId, { open: true })).statusCode, 404);
+  assert.equal((await share(clipId, {})).statusCode, 400);
   await app.close();
 });
 

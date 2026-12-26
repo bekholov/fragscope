@@ -146,6 +146,30 @@ test("the mini app shows and changes only the signed person's own data", async (
       method: "DELETE", url: clips[0].video, headers: csrf,
     })).statusCode, 401);
 
+    // Sharing opens one clip to anyone, closing it kills that address for good.
+    const share = (id: string, open: boolean) => post(`/api/app/clips/${id}/share`, { open });
+    assert.equal((await share(second.videoId, true)).statusCode, 404);
+    assert.equal((await share(second.videoId, false)).statusCode, 404);
+    const { sharePath } = (await share(first.videoId, true)).json();
+    assert.match(sharePath, /^\/k\/[A-Za-z0-9_-]{16}$/);
+    assert.equal((await share(first.videoId, true)).json().sharePath, sharePath);
+    assert.equal(
+      (await app.inject({ url: "/api/app/clips", headers })).json().clips[0].sharePath, sharePath,
+    );
+    assert.match((await app.inject(sharePath)).body, /<h1>ACE<\/h1>/);
+    const watched = await app.inject({
+      url: `${sharePath}/video`, headers: { range: "bytes=0-2" },
+    });
+    assert.equal(watched.statusCode, 206);
+    assert.equal(watched.body, "mp4");
+    await pool.query("UPDATE users SET blocked_at = NOW() WHERE id = $1", [first.userId]);
+    assert.equal((await app.inject(sharePath)).statusCode, 404);
+    await pool.query("UPDATE users SET blocked_at = NULL WHERE id = $1", [first.userId]);
+    assert.equal((await share(first.videoId, false)).json().sharePath, null);
+    assert.equal((await app.inject(`${sharePath}/video`)).statusCode, 404);
+    const reopened = (await share(first.videoId, true)).json().sharePath;
+    assert.notEqual(reopened, sharePath);
+
     await pool.query(
       "INSERT INTO user_video_storage_usage (user_id, stored_video_bytes) VALUES ($1, $2)",
       [first.userId, content.length + 5],
@@ -154,6 +178,7 @@ test("the mini app shows and changes only the signed person's own data", async (
     assert.equal((await post(`/api/app/clips/${first.videoId}/delete`)).statusCode, 200);
     assert.equal((await post(`/api/app/clips/${first.videoId}/delete`)).statusCode, 404);
     assert.deepEqual(await readdir(join(directory, first.userId)), []);
+    assert.equal((await app.inject(reopened)).statusCode, 404);
     assert.equal((await readdir(join(directory, second.userId))).length, 1);
     const usage = await pool.query(
       "SELECT stored_video_bytes::int AS bytes FROM user_video_storage_usage WHERE user_id = $1",

@@ -235,3 +235,86 @@
     transition: none;
   }
 }
+
+.clip-share {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  place-items: center;
+}
+
+.clip-share:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.clip-share.is-shared {
+  color: var(--blue-text);
+}
+
+.clip-share-panel {
+  order: 1;
+  display: grid;
+  flex-basis: 100%;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 8px 8px 0;
+}
+
+.clip-share-panel p {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.clip-share-panel input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+
+.clip-share-panel div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.clip-share-panel button,
+.clip-share-panel a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--line);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.clip-share-panel .is-main {
+  background: #3f5be8;
+  color: #fff;
+}
+
+.clip-share-panel button span {
+  color: inherit;
+}

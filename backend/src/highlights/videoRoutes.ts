@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
@@ -35,6 +35,106 @@ export function parseByteRange(
   return { start, end: Math.min(end, size - 1) };
 }
 
+type Video = NonNullable<Awaited<ReturnType<typeof findUserHighlightVideo>>>;
+
+export type ClipFiles =
+  | Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">
+  | Pick<R2VideoStorage, "videoLink" | "thumbnailLink">;
+
+/** The caller has already checked that this person may see the clip. */
+export async function sendClipPicture(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  storage: ClipFiles,
+  userId: string,
+  video: Video,
+) {
+  if (
+    !video.thumbnailStorageId ||
+    !video.thumbnailFileSizeBytes ||
+    !video.thumbnailSha256
+  ) {
+    return reply.code(404).send({ error: "Thumbnail not found" });
+  }
+  if ("thumbnailLink" in storage) {
+    return reply
+      .header("Cache-Control", "private, no-store")
+      .redirect(await storage.thumbnailLink(userId, video.thumbnailStorageId));
+  }
+  let path: string;
+  try {
+    path = await storage.resolveVerifiedThumbnail(
+      userId,
+      video.thumbnailStorageId,
+      video.thumbnailFileSizeBytes,
+      video.thumbnailSha256,
+    );
+  } catch {
+    request.log.error({ stage: "highlight_thumbnail_integrity_failed" });
+    return reply.code(503).send({ error: "Thumbnail is temporarily unavailable" });
+  }
+  reply
+    .header("Content-Type", "image/jpeg")
+    .header("Content-Length", String(video.thumbnailFileSizeBytes))
+    .header("Cache-Control", "private, no-store");
+  return reply.send(createReadStream(path));
+}
+
+/** The caller has already checked that this person may see the clip. */
+export async function sendClipVideo(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  storage: ClipFiles,
+  userId: string,
+  file: Pick<Video, "storageId" | "fileSizeBytes" | "sha256">,
+  options: { download: boolean; name: string },
+) {
+  const disposition = `${options.download ? "attachment" : "inline"}; filename="${options.name}.mp4"`;
+  // The browser takes the clip straight from the bucket, so watching costs
+  // this server no traffic.
+  if ("videoLink" in storage) {
+    return reply
+      .header("Cache-Control", "private, no-store")
+      .redirect(await storage.videoLink(userId, file.storageId, disposition));
+  }
+
+  let path: string;
+  try {
+    path = await storage.resolveVerifiedFile(
+      userId,
+      file.storageId,
+      file.fileSizeBytes,
+      file.sha256,
+    );
+  } catch {
+    request.log.error({ stage: "highlight_video_integrity_failed" });
+    return reply.code(503).send({ error: "Video is temporarily unavailable" });
+  }
+
+  const range = parseByteRange(
+    request.headers.range,
+    file.fileSizeBytes,
+  );
+  if (range === "invalid") {
+    reply.header("Content-Range", `bytes */${file.fileSizeBytes}`);
+    return reply.code(416).send();
+  }
+  const start = range?.start ?? 0;
+  const end = range?.end ?? file.fileSizeBytes - 1;
+  reply
+    .header("Accept-Ranges", "bytes")
+    .header("Content-Type", "video/mp4")
+    .header("Content-Length", String(end - start + 1))
+    .header("Cache-Control", "private, no-store")
+    .header("Content-Disposition", disposition);
+  if (range) {
+    reply
+      .code(206)
+      .header("Content-Range", `bytes ${start}-${end}/${file.fileSizeBytes}`);
+  }
+  return reply.send(createReadStream(path, { start, end }));
+}
+
 export function registerHighlightVideoRoutes(
   app: FastifyInstance,
   options: {
@@ -42,9 +142,7 @@ export function registerHighlightVideoRoutes(
     listVideos?: typeof listUserHighlightVideos;
     findVideo?: typeof findUserHighlightVideo;
     deleteVideo?: typeof deleteUserHighlightVideo;
-    storage?:
-      | Pick<LocalPrivateVideoStorage, "resolveVerifiedFile" | "resolveVerifiedThumbnail">
-      | Pick<R2VideoStorage, "videoLink" | "thumbnailLink">;
+    storage?: ClipFiles;
   },
 ): void {
   const storage = options.storage ?? createVideoStorage();
@@ -75,36 +173,8 @@ export function registerHighlightVideoRoutes(
       userId,
       params.data.videoId,
     );
-    if (
-      !video ||
-      !video.thumbnailStorageId ||
-      !video.thumbnailFileSizeBytes ||
-      !video.thumbnailSha256
-    ) {
-      return reply.code(404).send({ error: "Thumbnail not found" });
-    }
-    if ("thumbnailLink" in storage) {
-      return reply
-        .header("Cache-Control", "private, no-store")
-        .redirect(await storage.thumbnailLink(userId, video.thumbnailStorageId));
-    }
-    let path: string;
-    try {
-      path = await storage.resolveVerifiedThumbnail(
-        userId,
-        video.thumbnailStorageId,
-        video.thumbnailFileSizeBytes,
-        video.thumbnailSha256,
-      );
-    } catch {
-      request.log.error({ stage: "highlight_thumbnail_integrity_failed" });
-      return reply.code(503).send({ error: "Thumbnail is temporarily unavailable" });
-    }
-    reply
-      .header("Content-Type", "image/jpeg")
-      .header("Content-Length", String(video.thumbnailFileSizeBytes))
-      .header("Cache-Control", "private, no-store");
-    return reply.send(createReadStream(path));
+    if (!video) return reply.code(404).send({ error: "Thumbnail not found" });
+    return sendClipPicture(request, reply, storage, userId, video);
   });
 
   app.get("/api/player/highlights/videos/:videoId", async (request, reply) => {
@@ -122,51 +192,9 @@ export function registerHighlightVideoRoutes(
     const vertical = query?.format === "vertical";
     const file = vertical ? video.vertical : video;
     if (!file) return reply.code(404).send({ error: "Video not found" });
-    const download = query?.download === "1";
-    const disposition =
-      `${download ? "attachment" : "inline"}; filename="nishon-${video.videoId}${vertical ? "-vertical" : ""}.mp4"`;
-    // The browser takes the clip straight from the bucket, so watching costs
-    // this server no traffic.
-    if ("videoLink" in storage) {
-      return reply
-        .header("Cache-Control", "private, no-store")
-        .redirect(await storage.videoLink(userId, file.storageId, disposition));
-    }
-
-    let path: string;
-    try {
-      path = await storage.resolveVerifiedFile(
-        userId,
-        file.storageId,
-        file.fileSizeBytes,
-        file.sha256,
-      );
-    } catch {
-      request.log.error({ stage: "highlight_video_integrity_failed" });
-      return reply.code(503).send({ error: "Video is temporarily unavailable" });
-    }
-
-    const range = parseByteRange(
-      request.headers.range,
-      file.fileSizeBytes,
-    );
-    if (range === "invalid") {
-      reply.header("Content-Range", `bytes */${file.fileSizeBytes}`);
-      return reply.code(416).send();
-    }
-    const start = range?.start ?? 0;
-    const end = range?.end ?? file.fileSizeBytes - 1;
-    reply
-      .header("Accept-Ranges", "bytes")
-      .header("Content-Type", "video/mp4")
-      .header("Content-Length", String(end - start + 1))
-      .header("Cache-Control", "private, no-store")
-      .header("Content-Disposition", disposition);
-    if (range) {
-      reply
-        .code(206)
-        .header("Content-Range", `bytes ${start}-${end}/${file.fileSizeBytes}`);
-    }
-    return reply.send(createReadStream(path, { start, end }));
+    return sendClipVideo(request, reply, storage, userId, file, {
+      download: query?.download === "1",
+      name: `nishon-${video.videoId}${vertical ? "-vertical" : ""}`,
+    });
   });
 }
