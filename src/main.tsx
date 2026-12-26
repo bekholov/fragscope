@@ -4,7 +4,10 @@ import { WebApp } from "./telegramWebApp";
 import App from "./App";
 import { isDashboardHash } from "./dashboardRoute";
 import { initialLandingLanguage } from "./i18n/language";
+import { markSlowDevice } from "./slowDevice";
 import "./index.css";
+
+markSlowDevice();
 
 // Telegram Mini App initialization
 if (typeof WebApp.ready === "function") {

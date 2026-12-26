@@ -19,8 +19,26 @@
   --grade-covert: #eb4b4b;
   --grade-rare: #ffc53d;
 
+  /* Do'ppi glass: the bottom menu and the buttons on a video. Solid unless
+     the browser can blur, the phone is quick and the person does not mind. */
+  --thread: #f4efe2;
+  --glass-menu: rgb(15 19 29 / 97%);
+  --glass-button: rgb(15 19 29 / 82%);
+  --glass-line: rgb(244 239 226 / 30%);
+  --glass-blur: none;
+
   --display: "Sofia Sans Extra Condensed Variable", "Arial Narrow", sans-serif;
   --body: "Onest Variable", system-ui, sans-serif;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    :root:not(.is-slow) {
+      --glass-menu: rgb(15 19 29 / 74%);
+      --glass-button: rgb(15 19 29 / 60%);
+      --glass-blur: blur(12px) saturate(1.4);
+    }
+  }
 }
 
 * {
@@ -69,6 +87,32 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* The bottom menu of the site and the mini app floats, under a do'ppi's rim. */
+.glass-menu {
+  overflow: hidden;
+  border: 1px solid var(--glass-line);
+  border-radius: 20px;
+  background: var(--glass-menu);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
+}
+
+.glass-menu::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 15px;
+  background: url("/rim.svg") 0 0 / 15px 15px repeat-x;
+  content: "";
+  opacity: 0.85;
+}
+
+.nav-pepper {
+  width: 16px;
+  height: 20px;
+  color: var(--grade-rare);
 }
 
 /* The owner's message to everyone, on the site and in the mini app. */

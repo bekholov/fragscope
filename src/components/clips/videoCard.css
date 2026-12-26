@@ -37,7 +37,10 @@
   right: 12px;
   padding: 3px 8px;
   border-radius: 6px;
-  background: rgb(11 13 19 / 85%);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-button);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -96,7 +99,13 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgb(11 13 19 / 72%);
+  color: var(--thread);
+  outline: 1.5px dashed rgb(244 239 226 / 60%);
+  outline-offset: 4px;
+  border: 1px solid var(--glass-line);
+  background: var(--glass-button);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   place-items: center;
   transition: background 150ms, transform 150ms;
 }

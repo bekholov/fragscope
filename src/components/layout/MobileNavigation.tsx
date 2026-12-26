@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import NavPepper from "../navigation/NavPepper";
 import type { NavigationId, NavigationItem } from "../../types/navigation";
 
 type MobileNavigationProps = {
@@ -17,7 +18,7 @@ function MobileNavigation({
   onNavigate,
 }: MobileNavigationProps) {
   return (
-    <nav className="mobile-nav" aria-label={sectionLabel}>
+    <nav className="mobile-nav glass-menu" aria-label={sectionLabel}>
       {menu.map((item) => (
         <button
           key={item.id}
@@ -27,7 +28,9 @@ function MobileNavigation({
           onClick={() => onNavigate(item.id)}
           aria-current={active === item.id ? "page" : undefined}
         >
-          <item.icon size={19} strokeWidth={1.8} aria-hidden="true" />
+          {active === item.id
+            ? <NavPepper />
+            : <item.icon size={20} strokeWidth={1.8} aria-hidden="true" />}
           <small>{item.label}</small>
         </button>
       ))}

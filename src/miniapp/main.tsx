@@ -4,7 +4,10 @@ import "../index.css";
 import "../components/moments/moments.css";
 import { WebApp } from "../telegramWebApp";
 import { MiniApp } from "./MiniApp";
+import { markSlowDevice } from "../slowDevice";
 import "./miniapp.css";
+
+markSlowDevice();
 
 WebApp.ready();
 WebApp.expand();

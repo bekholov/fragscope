@@ -7,7 +7,7 @@ body {
 #app {
   max-width: 640px;
   margin: 0 auto;
-  padding: 18px 16px calc(96px + env(safe-area-inset-bottom));
+  padding: 18px 16px calc(118px + env(safe-area-inset-bottom));
 }
 
 #app h1,
@@ -355,8 +355,12 @@ body {
   box-sizing: content-box;
   padding: 10px;
   border-radius: 50%;
+  color: var(--thread);
   fill: currentColor;
-  background: rgb(11 13 19 / 82%);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-button);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 .shelf strong {
@@ -590,9 +594,12 @@ dd {
   display: grid;
   width: 44px;
   place-items: center;
-  border-radius: 8px;
-  color: #fff;
-  background: rgb(11 13 19 / 0.72);
+  border-radius: 12px;
+  color: var(--thread);
+  border: 1px solid var(--glass-line);
+  background: var(--glass-button);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 
 #app .guest h1 {
@@ -633,12 +640,12 @@ dd {
 #app nav {
   position: fixed;
   z-index: 1;
-  inset: auto 0 0;
+  inset: auto 12px calc(12px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--line);
-  background: var(--panel);
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 18px 6px 5px;
 }
 
 #app nav button {
@@ -649,15 +656,11 @@ dd {
   gap: 3px;
   padding: 6px 4px;
   font-size: 14px;
-  color: var(--dim);
+  color: #d5dae5;
 }
 
 #app nav [aria-current] {
-  color: var(--text);
-}
-
-#app nav [aria-current] svg {
-  color: var(--blue-text);
+  color: var(--thread);
 }
 
 /* Stronger than the reset of paragraphs above. */

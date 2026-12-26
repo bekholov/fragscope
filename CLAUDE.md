@@ -196,6 +196,11 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Panelga kirish: menyuda muammolar soni bilan "Admin" bo'limi (tor oynada va telefonda ham), profilda alohida blok (`AdminLink.tsx`, `useProblemCount.ts`). Faqat egaga chiqadi.
 - Brauzerda o'ylab topilgan ma'lumot bilan 1280, 800 va 375 pikselda sinaldi. Haqiqiy kliplar bilan va Telegram ichida hali ko'rilmagan.
 
+## Do'ppi shishasi (2026-12-26)
+
+- Pastki menyu (saytning telefon ko'rinishi va mini app, `.glass-menu`) suzib turadi: tutunrang shisha, tepasida do'ppi hoshiyasi, ochiq bo'limda qalampir (`NavPepper.tsx`). Video ustidagi tugmalar va vaqt yozuvi ham shisha. Ranglari `src/index.css` dagi `--glass-*` da, boshqa joyga shisha qo'shmang: matn o'qilishi yomonlashadi.
+- Sekin Android telefonlarda (`src/slowDevice.ts`: Telegram "LOW" degan, 4 yadrogacha yoki 2 GB gacha xotira) va shaffoflikni o'chirgan odamda xiralashtirish yo'q, fon to'q. Haqiqiy telefonda tezligi o'lchanmagan.
+
 ## Nishon nomi va milliy dizayn (2026-12-25)
 
 - Sayt nomi FRAGSCOPE'dan **Nishon**ga almashdi: sayt, mini app, bot matnlari, klip, match hisoboti, maxfiylik sahifasi. Matnda "Nishon", logo yonida "NISHON" yoziladi.

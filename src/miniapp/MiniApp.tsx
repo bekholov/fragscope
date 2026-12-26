@@ -4,6 +4,7 @@ import { ClipSteps } from "../ClipSteps";
 import { Check, Clapperboard, Gift, Play, Settings2, Swords } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import SampleVideo from "../components/clips/SampleVideo";
+import NavPepper from "../components/navigation/NavPepper";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import { matchResult } from "../statistics/matchResult";
@@ -720,7 +721,7 @@ function Home({ me, account, t, reloadMe }: {
             ))}</>)}
         </main>
       )}
-      <nav aria-label={t.sections}>
+      <nav className="glass-menu" aria-label={t.sections}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -731,7 +732,7 @@ function Home({ me, account, t, reloadMe }: {
               setTab(id);
             }}
           >
-            <Icon size={20} aria-hidden="true" />
+            {tab === id ? <NavPepper /> : <Icon size={20} aria-hidden="true" />}
             {label}
           </button>
         ))}
