@@ -21,6 +21,8 @@ export type AdminOverview = {
   oldestRenderMinutes: number | null;
   deliveriesWaiting: number;
   errorsToday: number;
+  // People whose question to the admin has no answer yet.
+  supportWaiting: number;
 };
 
 export type AdminError = { stage: string; code: string; count: number; minutesAgo: number };
@@ -128,7 +130,9 @@ export const adminStore: AdminStore = {
          (SELECT COUNT(*) FROM telegram_video_deliveries
            WHERE status IN ('queued', 'processing'))::int AS "deliveriesWaiting",
          (SELECT COUNT(*) FROM (${problemRows}) problem
-           WHERE problem.at > NOW() - INTERVAL '1 day')::int AS "errorsToday"`,
+           WHERE problem.at > NOW() - INTERVAL '1 day')::int AS "errorsToday",
+         (SELECT COUNT(DISTINCT telegram_user_id) FROM support_messages
+           WHERE answered_at IS NULL)::int AS "supportWaiting"`,
     );
     return result.rows[0];
   },
@@ -244,6 +248,7 @@ function overviewScreen(data: AdminOverview, panelUrl: string | null): Screen {
       data.errorsToday > 0
         ? `⚠️ Xatolar, 24 soatda: ${data.errorsToday}`
         : "✅ 24 soatda xato yo‘q",
+      ...(data.supportWaiting > 0 ? [`📤 Javob kutayotgan odamlar: ${data.supportWaiting}`] : []),
     ].join("\n"),
     buttons: [
       panelUrl

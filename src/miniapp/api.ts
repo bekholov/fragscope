@@ -6,6 +6,7 @@ import type {
   FaceitDemoProcessing,
   FriendList,
   Invite,
+  Saves,
 } from "../statistics/api";
 
 export type AppLanguage = "uz" | "ru" | "en";
@@ -87,6 +88,8 @@ export const miniApi = {
       method: "POST", body: { open },
     }),
   achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
+  saves: (signal: AbortSignal) => request<Saves>("/saves", { signal }),
+  sendSaves: () => request<{ status: string }>("/saves/send", { method: "POST" }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
   friends: () => request<FriendList>("/friends"),
   invite: () => request<Invite>("/invite"),

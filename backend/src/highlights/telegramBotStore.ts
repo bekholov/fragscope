@@ -1,5 +1,7 @@
 import { releaseHeldClips } from "./channelMembership.js";
 import { pool } from "../db/pool.js";
+import { getSaves } from "../statistics/saves.js";
+import type { Saves } from "../statistics/savesText.js";
 import { getAchievements, type Achievements } from "../statistics/achievements.js";
 import { listFriends, type FriendList } from "../statistics/friends.js";
 import { getInvite, type Invite } from "../statistics/invites.js";
@@ -18,6 +20,8 @@ export type BotUser = {
   language: AppLanguage;
   languageChosen: boolean;
   newsEnabled: boolean;
+  /** What they write now goes to the admin. */
+  asking: boolean;
 };
 
 export type BotAccount = {
@@ -87,6 +91,7 @@ export type TelegramBotStore = {
   /** Starts the one gift clip; false when it is not due. */
   giveWelcomeClip(userId: string): Promise<boolean>;
   achievements(userId: string): Promise<Achievements>;
+  saves(userId: string): Promise<Saves>;
   friends(userId: string): Promise<FriendList>;
   invite(userId: string): Promise<Invite>;
 };
@@ -138,7 +143,8 @@ export const telegramBotStore: TelegramBotStore = {
        ON CONFLICT (telegram_user_id) DO UPDATE
        SET updated_at = NOW(), blocked_at = NULL
        RETURNING language, language_chosen AS "languageChosen",
-         news_enabled AS "newsEnabled"`,
+         news_enabled AS "newsEnabled",
+         COALESCE(asking_until > NOW(), FALSE) AS asking`,
       [telegramUserId, detected],
     );
     return result.rows[0];
@@ -343,6 +349,7 @@ export const telegramBotStore: TelegramBotStore = {
   giveWelcomeClip,
   releaseHeldClips,
   achievements: getAchievements,
+  saves: getSaves,
   friends: listFriends,
   invite: getInvite,
 };

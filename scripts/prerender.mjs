@@ -33,9 +33,12 @@ try {
     await writeFile(file, html);
   }
 
-  const alternates = (group) => pages.filter((page) => page.group === group).map((page) =>
-    `    <xhtml:link rel="alternate" hreflang="${page.lang}" href="${page.url}"/>`
-  ).join("\n");
+  // The same list as in the <head> of the pages, with the page for all other languages.
+  const alternates = (group) => pages.filter((page) => page.group === group).flatMap((page) => [
+    page.lang, ...(page.isDefault ? ["x-default"] : []),
+  ].map((lang) =>
+    `    <xhtml:link rel="alternate" hreflang="${lang}" href="${page.url}"/>`
+  )).join("\n");
   await writeFile(resolve(dist, "sitemap.xml"), [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',

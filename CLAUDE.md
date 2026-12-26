@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-030. Hammasi production'da ham qo'llangan. Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-032. Production'da 001-030 qo'llangan, 031 va 032 hali yo'q. Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -97,13 +97,13 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-27) | 80/80 o'tdi |
+| Frontend test (2026-12-27) | 81/81 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 241 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 22/22 o'tdi |
-| Migration 001-030, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 253 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 23/23 o'tdi |
+| Migration 001-032, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -272,8 +272,32 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Do'st bilan bir jamoada o'ynalgan va tahlil qilingan match bo'lsa, avvalgidek Nishon matchlari bo'yicha (`source: "matches"`), bo'lmasa Steam'dagi umumiy hisob bo'yicha (`"steam"`): K/D, har raundda kill, headshot, yutilgan matchlar, MVP; daraja K/D dan. Steam'ning `total_damage_done` soni ishonchsiz (raundiga 200 dan oshadi), ADR qilib ko'rsatmang.
 - Steam ro'yxati yopiq yoki Steam javob bermasa, jamoadoshlar chiqadi va sababi yoziladi (`note`). Bot 12 tagacha do'stni ko'rsatadi.
 - "Savollar" bo'limi (`src/pages/Help/`, `#dashboard/help`): kompyuterda yon menyuda, telefonda tepadagi "?" belgisi, mini app'da Sozlamalar ostida. Savollar matni `helpCopy.ts` da, bosh sahifa ham shundan oladi. "Adminga yozish" `@nishoncs_admin` ga (`adminUrl`, `src/features.ts`).
-- "Nishon suhbat" guruhi yopildi (`t.me/nishoncs2_chat` endi ishlamaydi), bot unda admin: faqat xabar o'chirish va qadash huquqi. Murojaatlar shu guruhga boradi, bot kodi hali yozilmagan.
+- "Nishon suhbat" guruhi yopildi (`t.me/nishoncs2_chat` endi ishlamaydi), bot unda admin: faqat xabar o'chirish va qadash huquqi. Murojaatlar shu guruhga boradi (pastdagi "Bot yordami" bo'limi).
 - Haqiqiy akkaunt bilan so'rov sinaldi (18 do'stdan 13 tasida statistika ochiq), sahifalar lokal brauzerda o'ylab topilgan ma'lumot bilan 390 va 1280 pikselda ko'rildi.
+
+## Bot yordami: adminga yozish (2026-12-27, migration 031, production'da hali yo'q)
+
+- Botdagi Yordam: muammoni tanlash (klip, match, Steam) → "Adminga yozish" → savol yopiq guruhga karta bo'lib boradi (`support.ts`, `supportStore.ts`, `supportCopy.ts`). Admin guruhda shu kartaga Reply qilsa, javob odamga bot orqali keladi. Faqat panel egalari va guruh adminlarining javobi yuboriladi.
+- Guruhni ulash: egasi (`TELEGRAM_ADMIN_IDS`) yopiq guruhda `/support` yozadi. Ochiq guruhga ulanmaydi. Guruh ulanmagan bo'lsa, odamlar `@nishoncs_admin` ga yo'naltiriladi.
+- Savol matni bazada saqlanmaydi, faqat xabar raqamlari (`support_messages`, 90 kun). Soatiga 20 ta xabar. Panelning Holat sahifasida javob kutayotganlar soni bor.
+- `t.me/<bot>?start=ask` savol yozish oynasini ochadi, saytdagi "Botda yozish" tugmasi shunga olib boradi.
+- Faqat testlarda sinalgan, haqiqiy Telegramda hali emas.
+
+## Savollar dizayni, bosh sahifa effektlari va SEO (2026-12-27)
+
+- Savollar (`HelpList.tsx`, `help.css`): muammolar rangli kartalarda, umumiy savollar qalampir belgili ro'yxatda, adminga yozish alohida kartada. Mini app'da ham shu.
+- Bosh sahifa harakatlari: `motion.css` va `useMotion.ts`. `data-move` bo'sh bo'lsa, qism shunchaki ko'rinadi: JavaScript'siz, qidiruv robotiga va harakatni o'chirgan odamga hech narsa yashirilmaydi. Yangi qism qo'shsangiz `data-move=""` yozing. Telegram qismi to'liq suhbat ko'rinishida (`ChatScene.tsx`), undagi klip faqat ekranda turganda o'ynaydi.
+- Qo'l silkitayotgan Qoplon: `public/qoplon-wave.svg` (`npm run draw-brand` chizadi).
+- Qidiruvdan topiladigan yangi sahifa: match kodini qayerdan olish (`src/pages/CodeGuide/`): `/cs2-match-kodi`, `/ru/kod-matcha-cs2`, `/en/cs2-match-code`. Steam sahifasi yoki profildagi nomlar o'zgarsa, matnini ham yangilang.
+- `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`. Yandex Webmaster'ga hali qo'shilmagan.
+- Lokal brauzerda 390 va 1280 pikselda sinaldi. Haqiqiy telefonda tezligi o'lchanmagan.
+
+## Qutqarishlar va qarz daftari (2026-12-27, migration 032, production'da hali yo'q)
+
+- Qutqarish: raqib sherigingizga o'q tekkizgan, siz uni 3 soniya ichida o'ldirgansiz va sherigingiz yana kamida 3 soniya yashagan (`backend/src/highlights/saves.ts`). Granata va olov hisobga kirmaydi. Jadval `faceit_demo_saves`; avval tahlil qilingan matchda `saves_known = false`, u sanalmaydi.
+- Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va "Qarz daftari" (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang). Daftarda eng ko'p qutqarish bo'lgan 5 kishi, notanish jamoadoshlar ham bo'lishi mumkin.
+- Rasmi (`savesImageSvg`) do'stlarga yuborilgani uchun egasining tilidan yozilgan ("Mendan 4 ta choy qarz").
+- Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Klip kompyuteri (`clip-computer`) yangi kod bilan qayta yoqilmasa, yangi matchlarda ham sanalmaydi.
 
 ## Majburiy kanal obunasi (2026-12-26)
 
@@ -298,7 +322,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 - Dizayn: moment darajasi CS2 skin noyobligi ranglari bilan (`src/statistics/momentGrade.ts`), belgisi raundlar chizig'i (`MatchTimeline.tsx`). Ranglar va shriftlar `src/index.css` da. noscope.gg dizayni ko'chirilmagan.
 - FACEIT `src/features.ts` dagi `faceitEnabled = false` bilan yashirilgan, kodi joyida. `true` qilinsa eski FACEIT sahifalari qaytadi.
-- AI sharhlovchi: `momentCaster.ts`, `POST /api/player/highlights/moments/:id/commentary`. `ANTHROPIC_API_KEY` bo'lmasa tugma ko'rinmaydi. Claude'ga faqat o'yin faktlari boradi, ism va Steam ID bormaydi. Natija saqlanadi, kunlik limit bor (foydalanuvchiga 20, jami 300). Haqiqiy API bilan hali sinalmagan.
+- AI sharhlovchi: `momentCaster.ts`, `POST /api/player/highlights/moments/:id/commentary`. `ANTHROPIC_API_KEY` bo'lmasa tugma ko'rinmaydi. Claude'ga faqat o'yin faktlari boradi, ism va Steam ID bormaydi. Natija saqlanadi, kunlik limit bor (foydalanuvchiga 20, jami 300). Haqiqiy API bilan hali sinalmagan. Uslubi (2026-12-27): sarlavha va sharh bitta o'xshatish yoki xalq maqoli atrofida yoziladi, haqiqiy odamga gap to'qilmaydi (`systemPrompt`).
 - Bot: `telegramBot.ts` (mantiq), `telegramBotStore.ts` (baza), `telegramApi.ts`. /start, /clips, /status, /notifications, /language, /help. Klip `telegram_file_id` orqali qayta yuklamasdan yuboriladi. `TELEGRAM_SITE_URL` bo'lmasa sayt tugmalari chiqmaydi. 2026-12-24 da haqiqiy Telegram bilan lokal sinaldi, klip 5 soniyada keldi, ko'rinishini foydalanuvchi tasdiqladi.
 - Bot, yangi oqim (2026-12-24 da lokal ishga tushirildi, foydalanuvchi haqiqiy Telegramda tasdiqladi): birinchi /start tilni so'raydi, keyin rasm bilan salomlashadi (`backend/assets/bot/`). Menyu bitta xabar ichida almashadi. Botdan klip yaratish (`/moments`), `/settings`, namuna klip, Telegram'ni uzish bor. Matnlar `telegramBotCopy.ts` da. Telegram ulanganda klip yuborish o'zi yoqiladi.
 - Bot admin paneli (`telegramAdmin.ts`, /admin): statistika, navbat, xatolar, hammaga xabar. Faqat `TELEGRAM_ADMIN_IDS` dagi Telegram ID'lar uchun, boshqalarga noma'lum buyruqdek ko'rinadi. ID'ni bot `/id` buyrug'i bilan aytadi.
@@ -323,6 +347,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
 - `public/media/klip-namuna-{uz,ru,en}.mp4`: bosh sahifa, bot (`sample`) va mini app birinchi sahifasidagi namuna (`SampleVideo.tsx`). Foydalanuvchining haqiqiy momenti (Inferno, 14-raund), begona niklar ko'rinmasin deb o'yin panelisiz qayta yozilgan, dizayni `composeClip` niki, ism o'rnida "Sizning nikingiz". Klip dizayni o'zgarsa, namunani ham yangilang. Repo ochiq.
+- Bosh sahifa va mini app'dagi namunalar (2026-12-27): 4 klip (`samplePicture.ts` dagi `sampleClips`), hammasi foydalanuvchining o'z matchlaridan: Inferno 14 va 13-raund, Ancient 18 va 10-raund. Har kirgan odamga tasodifiy klip birinchi chiqadi, tugasa keyingisi boshlanadi (`useSampleReel.ts`). Bot hali ham faqat `klip-namuna` ni yuboradi. Yangi klip qo'shish: o'yin panelisiz yozib, `composeClip` bilan uch tilda chizing (nom o'rnida "Sizning nikingiz"), begona nik ko'rinmasin, boshqa odamning matchini uning ruxsatisiz olmang.
 
 ## HANDOFF bilan kod orasidagi farqlar
 

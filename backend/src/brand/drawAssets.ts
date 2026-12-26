@@ -42,6 +42,7 @@ save("public/icon-512.png", appIcon, 512);
 save("public/rim.svg", svg("0 0 44 44", doppiRim(44)));
 save("public/nishoncha.svg", svg("-202 -152 360 340", nishoncha()));
 save("public/qoplon.svg", svg("-215 -145 430 375", qoplon("hello")));
+save("public/qoplon-wave.svg", svg("-215 -145 430 375", qoplon("hello", true, true)));
 save("public/qoplon-calm.svg", svg("-145 -145 290 290", qoplonHead("calm")));
 save("public/qoplon-worried.svg", svg("-145 -145 290 290", qoplonHead("failed")));
 

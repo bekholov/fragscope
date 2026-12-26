@@ -93,6 +93,7 @@ export function StatePage({ overview, problems, onOpenUser, onAllProblems }: {
                 <div><dt>Botni ochgan</dt><dd>{data.overview.botUsers}</dd></div>
                 <div><dt>Akkauntini ulagan</dt><dd>{data.overview.botLinked}</dd></div>
                 <div><dt>Botni bloklagan</dt><dd>{data.overview.botBlocked}</dd></div>
+                <div><dt>Admin javobini kutayotgan</dt><dd>{data.overview.supportWaiting}</dd></div>
               </dl>
             </section>
             <section>

@@ -1,7 +1,9 @@
 import { renderToString } from "react-dom/server";
-import { languagePaths, privacyPaths } from "../../i18n/language";
+import { codeGuidePaths, languagePaths, privacyPaths } from "../../i18n/language";
 import { siteUrl, telegramBotUrl } from "../../features";
 import type { Language } from "../../types/language";
+import CodeGuidePage from "../CodeGuide/CodeGuidePage";
+import { codeGuideCopy, steamFilm } from "../CodeGuide/codeGuideCopy";
 import PrivacyPage from "../Privacy/PrivacyPage";
 import { privacyCopy } from "../Privacy/privacyCopy";
 import LandingPage from "./LandingPage";
@@ -24,16 +26,17 @@ function escapeHtml(value: string): string {
 
 export type PrerenderedPage = {
   // Pages of one group are translations of each other.
-  group: "landing" | "privacy";
+  group: "landing" | "privacy" | "code-guide";
   file: string;
   url: string;
   lang: string;
   language: Language;
+  isDefault: boolean;
   head: string;
   body: string;
 };
 
-// The privacy page is plain text, so it needs no picture or structured data.
+// The privacy page is plain text, so it needs no structured data.
 function renderPrivacyHead(language: Language): string {
   const copy = privacyCopy[language];
   return [
@@ -44,6 +47,58 @@ function renderPrivacyHead(language: Language): string {
       `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${privacyPaths[item]}" />`
     ),
     `<link rel="alternate" hreflang="x-default" href="${siteUrl}${privacyPaths.UZ}" />`,
+    `<meta property="og:site_name" content="Nishon" />`,
+    `<meta property="og:title" content="${escapeHtml(copy.title)}" />`,
+    `<meta property="og:url" content="${siteUrl}${privacyPaths[language]}" />`,
+    `<meta property="og:image" content="${siteUrl}/og-${language.toLowerCase()}.png" />`,
+  ].join("\n    ");
+}
+
+function renderCodeGuideHead(language: Language): string {
+  const copy = codeGuideCopy[language];
+  const url = `${siteUrl}${codeGuidePaths[language]}`;
+  const lang = language.toLowerCase();
+  const title = escapeHtml(copy.metaTitle);
+  const description = escapeHtml(copy.metaDescription);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "VideoObject",
+        name: copy.title,
+        description: copy.metaDescription,
+        thumbnailUrl: `${siteUrl}/media/steam-ulash-${lang}.jpg`,
+        contentUrl: `${siteUrl}/media/steam-ulash-${lang}.mp4`,
+        uploadDate: `${steamFilm.published}T00:00:00+05:00`,
+        duration: steamFilm.duration[language],
+        inLanguage: lang,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Nishon", item: `${siteUrl}${languagePaths[language]}` },
+          { "@type": "ListItem", position: 2, name: copy.title, item: url },
+        ],
+      },
+    ],
+  };
+  return [
+    `<title>${title}</title>`,
+    `<meta name="description" content="${description}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    ...languages.map((item) =>
+      `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${codeGuidePaths[item]}" />`
+    ),
+    `<link rel="alternate" hreflang="x-default" href="${siteUrl}${codeGuidePaths.EN}" />`,
+    `<meta property="og:type" content="article" />`,
+    `<meta property="og:site_name" content="Nishon" />`,
+    `<meta property="og:title" content="${title}" />`,
+    `<meta property="og:description" content="${description}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:locale" content="${locales[language]}" />`,
+    `<meta property="og:image" content="${siteUrl}/og-${lang}.png" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll("<", "\\u003c")}</script>`,
   ].join("\n    ");
 }
 
@@ -117,6 +172,7 @@ export function renderPages(): PrerenderedPage[] {
     url: `${siteUrl}${languagePaths[language]}`,
     lang: language.toLowerCase(),
     language,
+    isDefault: language === "UZ",
     head: renderHead(language),
     body: renderToString(<LandingPage language={language} />),
   }));
@@ -126,8 +182,19 @@ export function renderPages(): PrerenderedPage[] {
     url: `${siteUrl}${privacyPaths[language]}`,
     lang: language.toLowerCase(),
     language,
+    isDefault: language === "UZ",
     head: renderPrivacyHead(language),
     body: renderToString(<PrivacyPage language={language} />),
   }));
-  return [...landing, ...privacy];
+  const codeGuide = languages.map((language) => ({
+    group: "code-guide" as const,
+    file: `${codeGuidePaths[language].slice(1)}/index.html`,
+    url: `${siteUrl}${codeGuidePaths[language]}`,
+    lang: language.toLowerCase(),
+    language,
+    isDefault: language === "EN",
+    head: renderCodeGuideHead(language),
+    body: renderToString(<CodeGuidePage language={language} />),
+  }));
+  return [...landing, ...codeGuide, ...privacy];
 }

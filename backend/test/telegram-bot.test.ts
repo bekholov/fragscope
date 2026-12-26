@@ -18,6 +18,7 @@ import {
   telegramSiteUrl,
 } from "../src/highlights/telegramBot.js";
 import { botCommands, botCopy } from "../src/highlights/telegramBotCopy.js";
+import type { SupportStore } from "../src/highlights/supportStore.js";
 import type {
   BotAccount,
   BotClip,
@@ -63,7 +64,15 @@ const overview: AdminOverview = {
   matches: 40, matchesToday: 3, clips: 20, clipsToday: 2, storageBytes: 1024 ** 3,
   demosWaiting: 0, rendersWaiting: 1, oldestRenderMinutes: 45, deliveriesWaiting: 0,
   errorsToday: 2,
+  supportWaiting: 0,
 };
+// The questions to the admin have their own tests in telegram-support.test.ts.
+const noSupport: SupportStore = {
+  group: async () => null, setGroup: async () => {}, listen: async () => {},
+  facts: async () => ({ lastMatchAt: null, syncError: null, clip: null, finding: true, recording: true }),
+  sentLastHour: async () => 0, save: async () => {}, thread: async () => null, setAnswered: async () => {},
+};
+
 const adminStore: AdminStore = {
   overview: async () => overview,
   errors: async () => [{ stage: "Klip yozish", code: "capture_failed", count: 2, minutesAgo: 5 }],
@@ -114,7 +123,7 @@ function bot(options: {
   const moments = options.moments ?? [moment];
   const store: TelegramBotStore = {
     user: async (_id, detected) => ({
-      language: language ??= detected, languageChosen: chosen, newsEnabled: true,
+      language: language ??= detected, languageChosen: chosen, newsEnabled: true, asking: false,
     }),
     setLanguage: async (_id, next) => { language = next; chosen = true; },
     setNews: async (...args) => { events.push(["news", ...args]); },
@@ -149,10 +158,12 @@ function bot(options: {
       },
     }),
     friends: async () => ({ friends: options.friends ?? [], note: null }),
+    saves: async () => ({ name: null, matches: 0, saved: 0, savedMe: 0, last: null, closest: null, people: [] }),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 2, rewarded: 1 }),
   };
   const deps = {
     store,
+    support: noSupport,
     siteUrl: options.siteUrl ?? null,
     call: async (method: string, payload: Record<string, unknown>, upload?: TelegramUpload) => {
       if (method === "getChatMember") {
@@ -631,7 +642,8 @@ test("achievements, friends and the invite open from the menu", async () => {
 
 test("the film about connecting Steam is one press away", async () => {
   const chat = bot();
-  await chat.press("help");
+  await chat.press("fix:steam");
+  await chat.press("how");
   assert.ok(actions(chat.last("editMessageText")).includes("guide"));
   await chat.press("guide");
   const film = chat.calls.filter((call) => call.method === "sendVideo").at(-1);

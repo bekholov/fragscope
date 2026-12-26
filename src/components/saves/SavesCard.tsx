@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { Send } from "lucide-react";
+import { friendsText } from "../../../backend/src/statistics/friendsText";
+import {
+  debtOf, lastSaveText, savesText, timesText,
+} from "../../../backend/src/statistics/savesText";
+import type { AppLanguage } from "../../miniapp/api";
+import type { Saves } from "../../statistics/api";
+import "./saves.css";
+
+type Props = {
+  data: Saves;
+  language: AppLanguage;
+  /** Shares the debt book; true when the picture went to the bot's chat. */
+  onPicture: () => Promise<boolean>;
+  picturesGoToChat?: boolean;
+};
+
+/** How often the player kept a teammate alive, and who owes whom. */
+function SavesCard({ data, language, onPicture, picturesGoToChat = false }: Props) {
+  const t = savesText[language];
+  const words = friendsText[language];
+  const [picture, setPicture] = useState<"idle" | "working" | "error" | "sent">("idle");
+  const most = data.people.reduce<Saves["people"][number] | null>(
+    (best, person) => person.saved > (best?.saved ?? 0) ? person : best, null,
+  );
+  const share = async () => {
+    setPicture("working");
+    try {
+      setPicture(await onPicture() ? "sent" : "idle");
+    } catch {
+      setPicture("error");
+    }
+  };
+
+  return (
+    <div className="saves">
+      <section className="saves-card">
+        <div className="saves-rim" aria-hidden="true" />
+        <div className="saves-main">
+          <h2>
+            <span className="saves-number">{data.saved}</span>{" "}
+            <span>{timesText(data.saved, language)}</span>
+          </h2>
+          <p>{data.last ? lastSaveText(data.last, language) : t.none}</p>
+          <img src="/qoplon-wave.svg" alt="" width={215} height={188} />
+        </div>
+        {data.saved + data.savedMe > 0 ? (
+          <dl className="saves-facts">
+            {most ? (
+              <div>
+                <dt>{t.most.replace("{n}", String(most.saved))}</dt>
+                <dd>{most.name ?? t.mate}</dd>
+              </div>
+            ) : null}
+            {data.closest === null ? null : (
+              <div>
+                <dt>{t.closest}</dt>
+                <dd>{t.health.replace("{n}", String(data.closest))}</dd>
+              </div>
+            )}
+            <div>
+              <dt>{t.savedMe}</dt>
+              <dd>{t.count.replace("{n}", String(data.savedMe))}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </section>
+
+      {data.people.length > 0 ? (
+        <section className="debts">
+          <div className="saves-rim" aria-hidden="true" />
+          <div className="debts-head">
+            <h2>{t.bookTitle}</h2>
+            <p>{t.bookText}</p>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>{t.mate}</th><th>{t.bookSaved}</th><th>{t.bookSavedMe}</th><th>{t.bookDebt}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.people.map((person, index) => {
+                const debt = debtOf(person, language);
+                return (
+                  <tr key={index}>
+                    <th scope="row">{person.name ?? t.mate}</th>
+                    <td>{person.saved}</td>
+                    <td>{person.savedMe}</td>
+                    <td className={`debt-${debt.kind}`}>{debt.text}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <button type="button" disabled={picture === "working"} onClick={() => void share()}>
+            <Send size={16} aria-hidden="true" />
+            {picture === "working"
+              ? words.friendsPictureWorking
+              : picturesGoToChat ? words.friendsToChat : words.friendsPicture}
+          </button>
+          {picture === "sent" ? <p className="debts-note" role="status">{words.friendsInChat}</p> : null}
+          {picture === "error" ? (
+            <p className="debts-note" role="alert">{words.friendsPictureError}</p>
+          ) : null}
+        </section>
+      ) : null}
+      <p className="saves-rule">{t.rule.replace("{n}", String(data.matches))}</p>
+    </div>
+  );
+}
+
+export default SavesCard;

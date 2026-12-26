@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { countSaves, type SaveRow } from "../src/statistics/saves.js";
+import { debtOf, lastSaveText, timesText } from "../src/statistics/savesText.js";
 import Fastify from "fastify";
 import test from "node:test";
 import { readSteamCircle, type SteamPerson, type SteamTotals } from "../src/providers/steamFriends.js";
@@ -131,6 +133,30 @@ test("the shared picture names both and survives any name", () => {
   assert.equal(printableName("a".repeat(40), "x").length, 16);
 });
 
+const saveRows: SaveRow[] = [
+  { own_name: "Ali", mine: true, mate: "a", name: "Olim", map_name: "de_inferno", round_number: 13, health_left: 57, reaction_ms: 700 },
+  { own_name: "Ali", mine: false, mate: "b", name: null, map_name: "de_inferno", round_number: 4, health_left: 9, reaction_ms: 100 },
+  { own_name: "Ali", mine: true, mate: "a", name: "Old name", map_name: null, round_number: 1, health_left: 3, reaction_ms: 0 },
+];
+
+test("saves become totals, debts and words", () => {
+  const saves = countSaves(4, saveRows);
+  assert.deepEqual(saves, {
+    name: "Ali", matches: 4, saved: 2, savedMe: 1, closest: 3,
+    last: { name: "Olim", map: "Inferno", round: 13, health: 57, reactionMs: 700 },
+    people: [{ name: "Olim", saved: 2, savedMe: 0 }, { name: null, saved: 0, savedMe: 1 }],
+  });
+  assert.deepEqual(saves.people.map((person) => debtOf(person, "uz").text), [
+    "Sizdan 2 ta choy qarz", "Siz 1 ta choy qarzsiz",
+  ]);
+  assert.match(lastSaveText(saves.last!, "uz"), /^Oxirgisi: Inferno, 13-raund\. Olim: 57 jon .* 0,7 soniyada/);
+  assert.deepEqual([1, 2, 5, 11, 22].map((count) => timesText(count, "ru").split(" ")[0]),
+    ["раз", "раза", "раз", "раз", "раза"]);
+  assert.deepEqual(countSaves(1, []), {
+    name: null, matches: 1, saved: 0, savedMe: 0, last: null, closest: null, people: [],
+  });
+});
+
 test("the comparison belongs to the signed-in user", async () => {
   const app = Fastify();
   registerFriendRoutes(app, {
@@ -141,16 +167,19 @@ test("the comparison belongs to the signed-in user", async () => {
         ace: 1, clutch: 0, quad: 0, knife: 0, zeus: 0, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
       },
     }),
+    saves: async () => countSaves(1, saveRows),
     friends: async () => ({ friends: groupFriends(rows), note: null }),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 1, rewarded: 0 }),
   });
   const get = (url: string, signedIn = true) =>
     app.inject({ url, headers: signedIn ? { authorization: "yes" } : {} });
   try {
-    for (const url of ["achievements", "invite", "friends", `friends/${mate}/picture`]) {
+    for (const url of ["achievements", "saves", "saves/picture", "invite", "friends", `friends/${mate}/picture`]) {
       assert.equal((await get(`/api/player/${url}`, false)).statusCode, 401);
     }
     assert.equal((await get("/api/player/friends")).json().friends.length, 2);
+    assert.equal((await get("/api/player/saves")).json().saved, 2);
+    assert.equal((await get("/api/player/saves/picture?language=en")).headers["content-type"], "image/png");
     const picture = await get(`/api/player/friends/${mate}/picture?language=ru`);
     assert.equal(picture.headers["content-type"], "image/png");
     assert.equal(picture.rawPayload.subarray(1, 4).toString(), "PNG");

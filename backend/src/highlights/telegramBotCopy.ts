@@ -131,7 +131,7 @@ const uz = {
   commands: {
     start: "🏠 Bosh menyu", moments: "⚡ Momentdan klip yaratish", clips: "🎬 Tayyor kliplarim",
     invite: "🎁 Do‘st uchun +2 klip", achievements: "🏅 Yutuqlarim", friends: "👥 Do‘stlar bilan solishtirish",
-    settings: "⚙️ Sozlamalar va til", help: "❓ Qanday ishlaydi",
+    settings: "⚙️ Sozlamalar va til", help: "❓ Yordam",
   },
   privateOnly: "Men faqat shaxsiy chatda ishlayman.",
 };
@@ -268,7 +268,7 @@ const ru: BotCopy = {
   commands: {
     start: "🏠 Главное меню", moments: "⚡ Создать клип из момента", clips: "🎬 Готовые клипы",
     invite: "🎁 +2 клипа за друга", achievements: "🏅 Мои достижения", friends: "👥 Сравнение с друзьями",
-    settings: "⚙️ Настройки и язык", help: "❓ Как это работает",
+    settings: "⚙️ Настройки и язык", help: "❓ Помощь",
   },
   privateOnly: "Я работаю только в личном чате.",
 };
@@ -403,7 +403,7 @@ const en: BotCopy = {
   commands: {
     start: "🏠 Main menu", moments: "⚡ Create a clip from a moment", clips: "🎬 My finished clips",
     invite: "🎁 +2 clips for a friend", achievements: "🏅 My achievements", friends: "👥 Compare with friends",
-    settings: "⚙️ Settings and language", help: "❓ How it works",
+    settings: "⚙️ Settings and language", help: "❓ Help",
   },
   privateOnly: "I only work in a private chat.",
 };

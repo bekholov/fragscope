@@ -158,6 +158,33 @@
   border-color: var(--text);
 }
 
+/* The plus of a question turns into a cross. */
+
+.landing .faq summary {
+  list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  position: absolute;
+  top: 24px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  background:
+    linear-gradient(var(--blue-text) 0 0) center / 16px 2px no-repeat,
+    linear-gradient(var(--blue-text) 0 0) center / 2px 16px no-repeat;
+  content: "";
+  transition: transform 200ms ease;
+}
+
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
 /* Hero */
 
 .hero {
@@ -202,7 +229,7 @@
   background: var(--panel);
 }
 
-.hero-video button {
+.hero-video > button {
   position: absolute;
   top: 16px;
   left: 16px;
@@ -219,10 +246,44 @@
 }
 
 .hero-video figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
   margin-top: 12px;
   padding-right: var(--gutter);
   color: var(--dim);
   font-size: 15px;
+}
+
+.hero-clips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hero-clips button {
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid #3a435a;
+  border-radius: 17px;
+  background: transparent;
+  color: var(--dim);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hero-clips button:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.hero-clips button[aria-pressed="true"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
 }
 
 .hero-match {
@@ -278,7 +339,7 @@
 /* Sections */
 
 .landing-section {
-  padding: clamp(76px, 10vw, 140px) var(--gutter) 0;
+  padding: clamp(72px, 8vw, 116px) var(--gutter) 0;
   scroll-margin-top: 20px;
 }
 
@@ -450,14 +511,101 @@
 }
 
 .chat {
-  max-width: 430px;
   width: 100%;
+  max-width: 760px;
   justify-self: center;
 }
 
 .chat-host {
+  overflow: hidden;
+}
+
+.chat-host img {
   display: block;
   margin: 0 auto;
+}
+
+.chat-window {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.chat-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 16px;
+  background: var(--panel-raised);
+  line-height: 1.25;
+}
+
+.chat-top strong,
+.chat-top span {
+  display: block;
+}
+
+.chat-top span {
+  color: var(--dim);
+  font-size: 14px;
+}
+
+/* A quiet do'ppi pattern, like the wallpaper of a chat. */
+.chat-room {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 18px 16px 20px;
+  background:
+    linear-gradient(rgb(13 18 34 / 94%), rgb(13 18 34 / 94%)),
+    url("/rim.svg") 0 0 / 44px 44px,
+    #101730;
+}
+
+.chat-note,
+.chat-clip,
+.chat-friend {
+  justify-self: start;
+}
+
+.chat-note,
+.landing .chat-mine,
+.landing .chat-friend {
+  padding: 11px 15px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.chat-note ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 5px 0 0;
+  padding: 0;
+  color: var(--dim);
+  font-size: 14px;
+  list-style: none;
+}
+
+.chat-note li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chat-note svg {
+  color: var(--ok);
+}
+
+.chat-typing {
+  display: none;
+}
+
+.chat-clip {
+  width: min(100%, 480px);
 }
 
 .chat-bubble {
@@ -467,10 +615,12 @@
   background: var(--panel-raised);
 }
 
-.chat-bubble img {
+.chat-bubble video {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
   margin-bottom: 12px;
   border-bottom: 4px solid var(--grade);
 }
@@ -486,7 +636,7 @@
   font-size: 15px;
 }
 
-.chat-button {
+.landing .chat-button {
   display: block;
   margin-top: 4px;
   padding: 12px;
@@ -497,8 +647,30 @@
   text-decoration: none;
 }
 
-.chat-button:hover {
+.landing .chat-button:hover {
   color: #fff;
+}
+
+.landing .chat-shared {
+  justify-self: center;
+  margin: 4px 0;
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: #0b0d13;
+  font-size: 14px;
+}
+
+.landing .chat-mine {
+  justify-self: end;
+  border-radius: 14px 14px 4px 14px;
+  background: #3f5be8;
+  color: #fff;
+}
+
+.chat-friend b {
+  display: block;
+  color: #2fcdb2;
+  font-size: 14px;
 }
 
 .status-list {
@@ -558,7 +730,8 @@
 }
 
 .faq summary {
-  padding: 19px 34px 19px 0;
+  position: relative;
+  padding: 19px 44px 19px 0;
   font-size: 18px;
   font-weight: 650;
   cursor: pointer;

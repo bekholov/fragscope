@@ -1,0 +1,328 @@
+/* Motion of the first page. useMotion.ts sets data-move to "wait" and "go"; an
+   empty value means a part that is simply there. */
+
+/* Moments: a card lands, its peppers fly out of the middle, a ring runs off. */
+
+.grade-list li {
+  position: relative;
+  overflow: hidden;
+  transition: transform 420ms cubic-bezier(.2, .9, .3, 1.1);
+}
+
+.grade-list li::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 15%) 50%, transparent 62%);
+  content: "";
+  pointer-events: none;
+  transform: translateX(-110%);
+}
+
+.grade-list .grade-mark {
+  overflow: visible;
+}
+
+.grade-list .grade-mark g {
+  transition: transform 700ms cubic-bezier(.2, .9, .3, 1.25);
+}
+
+.grade-rare .grade-mark circle {
+  animation: turn 26s linear infinite;
+}
+
+@media (hover: hover) {
+  .grade-list li:hover {
+    transform: translateY(-8px);
+  }
+
+  .grade-list li:hover::before {
+    transform: translateX(110%);
+    transition: transform 1800ms cubic-bezier(.35, 0, .3, 1);
+  }
+
+  .grade-list li:hover .grade-mark g {
+    transform: rotate(45deg) scale(1.14);
+  }
+}
+
+[data-move="wait"].grade-list li,
+[data-move="wait"].grade-list .grade-mark g {
+  opacity: 0;
+}
+
+[data-move="go"].grade-list li {
+  animation: card-land 460ms cubic-bezier(.2, .8, .25, 1) backwards;
+  animation-delay: var(--at);
+}
+
+[data-move="go"].grade-list .grade-mark g {
+  animation: pepper-shot 520ms cubic-bezier(.2, 1.3, .4, 1) backwards;
+  animation-delay: calc(var(--at) + 260ms);
+}
+
+[data-move="go"].grade-list li::after {
+  position: absolute;
+  top: 74px;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 3px solid var(--grade);
+  border-radius: 50%;
+  animation: hit-ring 620ms ease-out both;
+  animation-delay: calc(var(--at) + 260ms);
+  content: "";
+  pointer-events: none;
+}
+
+.grade-list li:nth-child(1) { --at: 0ms; }
+.grade-list li:nth-child(2) { --at: 130ms; }
+.grade-list li:nth-child(3) { --at: 260ms; }
+.grade-list li:nth-child(4) { --at: 390ms; }
+.grade-list li:nth-child(5) { --at: 620ms; }
+
+/* The rarest one arrives last and shines once. */
+[data-move="go"].grade-list li:nth-child(5)::before {
+  animation: shine 1800ms cubic-bezier(.35, 0, .3, 1) 1250ms;
+}
+
+/* Headings slide up from behind their own line. */
+
+[data-move="wait"].landing-lead > * {
+  opacity: 0;
+}
+
+[data-move="go"].landing-lead > * {
+  animation: rise 560ms cubic-bezier(.2, .8, .25, 1) backwards;
+}
+
+[data-move="go"].landing-lead > :nth-child(2) {
+  animation-delay: 140ms;
+}
+
+/* Steps: the line runs from one step to the next. */
+
+.step-list li {
+  position: relative;
+  border-top-color: transparent;
+}
+
+.step-list li::before {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--blue);
+  content: "";
+  transform-origin: left;
+}
+
+.step-list li:nth-child(2) { --at: 380ms; }
+.step-list li:nth-child(3) { --at: 760ms; }
+
+[data-move="wait"].step-list li::before {
+  transform: scaleX(0);
+}
+
+[data-move="wait"].step-list li > * {
+  opacity: 0;
+}
+
+[data-move="go"].step-list li::before {
+  animation: draw 420ms ease-in-out var(--at, 0ms) backwards;
+}
+
+[data-move="go"].step-list li > * {
+  animation: rise 420ms ease-out var(--at, 0ms) backwards;
+}
+
+/* The commentator: facts first, then the comment is called out. */
+
+[data-move="wait"].caster .caster-facts li,
+[data-move="wait"].caster blockquote {
+  opacity: 0;
+}
+
+[data-move="go"].caster .caster-facts li {
+  animation: rise 300ms ease-out backwards;
+}
+
+[data-move="go"].caster .caster-facts li:nth-child(2) { animation-delay: 110ms; }
+[data-move="go"].caster .caster-facts li:nth-child(3) { animation-delay: 220ms; }
+[data-move="go"].caster .caster-facts li:nth-child(n + 4) { animation-delay: 330ms; }
+
+[data-move="go"].caster blockquote {
+  animation: wipe 520ms cubic-bezier(.7, 0, .2, 1) 520ms backwards;
+}
+
+/* Telegram: Qoplon comes up, the bot types, the clip arrives, a friend answers. */
+
+[data-move="wait"].chat .chat-window,
+[data-move="wait"].chat .chat-host img {
+  opacity: 0;
+}
+
+[data-move="go"].chat .chat-host img {
+  animation: peek 620ms cubic-bezier(.2, 1.2, .4, 1) backwards;
+}
+
+[data-move="go"].chat .chat-window {
+  animation: appear 400ms ease backwards;
+}
+
+[data-move="go"].chat .chat-typing {
+  position: absolute;
+  bottom: 20px;
+  left: 16px;
+  display: flex;
+  gap: 7px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: var(--panel-raised);
+  animation: typing 1000ms ease 900ms both;
+}
+
+.chat-typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+  animation: dot 500ms ease-in-out infinite alternate;
+}
+
+.chat-typing i:nth-child(2) { animation-delay: 160ms; }
+.chat-typing i:nth-child(3) { animation-delay: 320ms; }
+
+[data-move="go"].chat .chat-note,
+[data-move="go"].chat .chat-clip,
+[data-move="go"].chat .chat-shared,
+[data-move="go"].chat .chat-mine,
+[data-move="go"].chat .chat-friend {
+  transform-origin: left bottom;
+  animation: message 480ms cubic-bezier(.2, 1.25, .4, 1) 420ms backwards;
+}
+
+[data-move="go"].chat .chat-note li {
+  animation: rise 300ms ease-out 700ms backwards;
+}
+
+[data-move="go"].chat .chat-note li:nth-child(2) { animation-delay: 1100ms; }
+[data-move="go"].chat .chat-note li:nth-child(3) { animation-delay: 1500ms; }
+[data-move="go"].chat .chat-clip { animation-delay: 1900ms; }
+
+[data-move="go"].chat .chat-shared { animation-delay: 2700ms; }
+
+[data-move="go"].chat .chat-mine {
+  transform-origin: right bottom;
+  animation-delay: 3000ms;
+}
+
+[data-move="go"].chat .chat-friend { animation-delay: 4000ms; }
+
+/* Lists, the price and the last call. */
+
+[data-move="wait"].status-list li,
+[data-move="wait"].price,
+[data-move="wait"].landing-final > * {
+  opacity: 0;
+}
+
+[data-move="go"].status-list li {
+  animation: rise 380ms ease-out backwards;
+}
+
+[data-move="go"].status-list li:nth-child(2) { animation-delay: 80ms; }
+[data-move="go"].status-list li:nth-child(3) { animation-delay: 160ms; }
+[data-move="go"].status-list li:nth-child(n + 4) { animation-delay: 240ms; }
+
+[data-move="go"].price {
+  animation: rise 480ms cubic-bezier(.2, .8, .25, 1) backwards;
+}
+
+[data-move="go"].landing-final > * {
+  animation: rise 420ms ease-out 260ms backwards;
+}
+
+[data-move="go"].landing-final > img {
+  animation: roll-in 760ms cubic-bezier(.2, 1, .4, 1) backwards;
+}
+
+.landing-button svg {
+  transition: transform 180ms ease;
+}
+
+.landing-button:hover svg:last-child:not(:first-child) {
+  transform: translateX(5px);
+}
+
+@keyframes card-land {
+  from { opacity: 0; transform: translateY(46px) scale(.94); }
+}
+
+@keyframes pepper-shot {
+  from { opacity: 0; transform: rotate(-120deg) scale(0); }
+}
+
+@keyframes hit-ring {
+  from { opacity: .9; transform: scale(.4); }
+  to { opacity: 0; transform: scale(5); }
+}
+
+@keyframes shine {
+  to { transform: translateX(110%); }
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(26px); }
+}
+
+@keyframes draw {
+  from { transform: scaleX(0); }
+}
+
+@keyframes wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes peek {
+  from { opacity: 1; transform: translateY(100%); }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@keyframes typing {
+  0% { opacity: 0; transform: scale(.7); }
+  18%, 88% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+@keyframes dot {
+  to { opacity: .3; transform: translateY(-4px); }
+}
+
+@keyframes message {
+  from { opacity: 0; transform: translateY(24px) scale(.86); }
+}
+
+@keyframes roll-in {
+  from { opacity: 0; transform: translateX(-160px) rotate(-200deg); }
+}
+
+@media (max-width: 860px) {
+  [data-move="go"].grade-list li::after {
+    top: 50%;
+    left: 48px;
+  }
+
+  .grade-list li:hover {
+    transform: none;
+  }
+}

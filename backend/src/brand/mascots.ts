@@ -141,7 +141,10 @@ const arms: Record<QoplonMood, string> = {
   calm: "",
 };
 
+// Moves by itself, also as a picture on a page.
+const waving = `<style>.wave{transform-origin:-128px 196px;animation:wave 4s ease-in-out infinite}@keyframes wave{0%,40%,100%{transform:none}8%,24%{transform:rotate(-9deg)}16%,32%{transform:rotate(7deg)}}@media (prefers-reduced-motion:reduce){.wave{animation:none}}</style><g class="wave">${arms.hello}</g>`;
+
 /** Drawn inside -215 -145 430 375, cut straight at the bottom. */
-export function qoplon(mood: QoplonMood, withArm = true): string {
-  return `<defs>${beqasam("beqasam")}</defs><path d="M-40 100H40V160H-40Z" fill="#fff"/><path d="M-165 240C-165 150-105 122-42 106L0 168L0 240ZM165 240C165 150 105 122 42 106L0 168L0 240Z" fill="url(#beqasam)"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${thread}" stroke-width="2.5" stroke-dasharray="5 6"/>${vest}${withArm ? arms[mood] : ""}${qoplonHead(mood)}`;
+export function qoplon(mood: QoplonMood, withArm = true, wave = false): string {
+  return `<defs>${beqasam("beqasam")}</defs><path d="M-40 100H40V160H-40Z" fill="#fff"/><path d="M-165 240C-165 150-105 122-42 106L0 168L0 240ZM165 240C165 150 105 122 42 106L0 168L0 240Z" fill="url(#beqasam)"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${thread}" stroke-width="2.5" stroke-dasharray="5 6"/>${vest}${wave ? waving : withArm ? arms[mood] : ""}${qoplonHead(mood)}`;
 }

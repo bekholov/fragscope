@@ -1,0 +1,317 @@
+.saves {
+  display: grid;
+  gap: 14px;
+  container-type: inline-size;
+}
+
+.saves h2,
+.saves p,
+.saves dl,
+.saves dd {
+  margin: 0;
+}
+
+.saves-card,
+.debts {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+.saves-card {
+  background: var(--panel);
+}
+
+.saves-rim {
+  height: 22px;
+  background: url("/rim.svg") 0 0 / 22px 22px repeat-x;
+}
+
+.saves-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 20px;
+  padding: 22px 20px 0;
+  background: linear-gradient(100deg, #16224f, var(--panel) 75%);
+}
+
+.saves-main h2 {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 16px;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.saves-number {
+  color: #fff;
+  font-size: 118px;
+  line-height: .8;
+}
+
+.saves-main p {
+  align-self: center;
+  padding: 16px 0 20px;
+  color: #b4bdd0;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.saves-main img {
+  align-self: end;
+  width: 108px;
+  height: auto;
+}
+
+.saves-facts {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.saves-facts div {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 10px 20px;
+}
+
+.saves-facts div + div {
+  border-top: 1px solid var(--line);
+}
+
+.saves-facts dt {
+  color: var(--dim);
+  font-size: 15px;
+}
+
+.saves-facts dd {
+  flex: none;
+  width: 104px;
+  text-align: left;
+  overflow: hidden;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A page of the notebook where a choyxona writes down who owes. */
+.debts {
+  --margin: 34px;
+  position: relative;
+  padding-bottom: 20px;
+  background: #efe6cf;
+  color: #2a2418;
+}
+
+.debts::after {
+  position: absolute;
+  inset: 22px auto 0 calc(var(--margin) - 14px);
+  width: 2px;
+  background: #d9756b;
+  content: "";
+}
+
+.debts .saves-rim {
+  background-color: var(--ink);
+}
+
+.debts-head {
+  padding: 22px 18px 16px var(--margin);
+}
+
+.debts-head h2 {
+  font-family: var(--display);
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.debts-head p {
+  margin-top: 8px;
+  color: #6a5d43;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.debts table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.debts tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 76px;
+  align-items: center;
+  padding: 10px 14px 10px var(--margin);
+  border-top: 1px solid #c9d3d6;
+}
+
+.debts th {
+  color: #6a5d43;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.debts thead th:nth-child(4) {
+  display: none;
+}
+
+.debts tbody th {
+  color: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.debts td {
+  padding: 0;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.debts td:nth-child(4) {
+  grid-column: 1 / -1;
+  padding-top: 4px;
+  font: 700 16px/1.35 var(--body);
+}
+
+.debts .debt-owesYou { color: #b3261e; }
+.debts .debt-youOwe { color: #2f4bd8; }
+.debts .debt-even { color: #26704a; }
+
+.debts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 16px 0 0 var(--margin);
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #2a2418;
+  color: #fffaf0;
+  font: 600 16px var(--body);
+  cursor: pointer;
+}
+
+.debts button:hover {
+  background: #453b28;
+}
+
+.debts button:disabled {
+  opacity: .65;
+  cursor: progress;
+}
+
+.debts .debts-note {
+  padding: 10px 18px 0 var(--margin);
+  font-size: 15px;
+}
+
+.saves .saves-rule {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@container (min-width: 640px) {
+  .saves-main {
+    grid-template-columns: minmax(0, 1fr) 215px;
+    align-items: start;
+    padding: 28px 34px 0;
+  }
+
+  .saves-main h2 {
+    grid-column: 1;
+    gap: 26px;
+    font-size: 46px;
+  }
+
+  .saves-number {
+    font-size: 170px;
+  }
+
+  .saves-main p {
+    grid-column: 1;
+    max-width: 560px;
+    padding: 18px 0 26px;
+    font-size: 17px;
+  }
+
+  .saves-main img {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    width: 215px;
+  }
+
+  .saves-facts {
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .saves-facts div {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+    padding: 16px 26px 18px;
+  }
+
+  .saves-facts dd {
+    width: auto;
+  }
+
+  .saves-facts div + div {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .debts {
+    --margin: 78px;
+  }
+
+  .debts-head {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 30px;
+    padding-top: 26px;
+    padding-right: 34px;
+  }
+
+  .debts-head h2 {
+    flex: none;
+    font-size: 50px;
+  }
+
+  .debts-head p {
+    max-width: 330px;
+    margin: 0;
+  }
+
+  .debts tr {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+    padding: 13px 34px 13px var(--margin);
+  }
+
+  .debts thead th:nth-child(4) {
+    display: block;
+  }
+
+  .debts td:nth-child(4) {
+    grid-column: auto;
+    padding: 0;
+    font-size: 18px;
+  }
+}

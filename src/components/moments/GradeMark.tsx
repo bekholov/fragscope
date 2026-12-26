@@ -21,13 +21,14 @@ function GradeMark({ grade }: { grade: MomentGrade }) {
   return (
     <svg className="grade-mark" viewBox="-100 -100 200 200" aria-hidden="true">
       {patterns[grade].map(({ angle, distance, scale }) => (
-        <path
-          key={angle}
-          d={pepper}
-          fill="currentColor"
-          fillRule="evenodd"
-          transform={`rotate(${angle}) translate(0 ${-distance}) rotate(${distance < 0 ? 0 : 180}) scale(${scale})`}
-        />
+        <g key={angle}>
+          <path
+            d={pepper}
+            fill="currentColor"
+            fillRule="evenodd"
+            transform={`rotate(${angle}) translate(0 ${-distance}) rotate(${distance < 0 ? 0 : 180}) scale(${scale})`}
+          />
+        </g>
       ))}
       {grade === "rare" ? (
         <circle r="92" fill="none" stroke="currentColor" strokeWidth="7" strokeDasharray="20 8.9" />

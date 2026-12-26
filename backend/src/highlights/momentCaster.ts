@@ -9,8 +9,8 @@ const commentaryModel = "claude-opus-5-6";
 const usageLock = [68123, 2];
 
 const commentarySchema = z.object({
-  title: z.string().describe("Clip title, at most 6 words"),
-  commentary: z.string().describe("Two or three short spoken sentences"),
+  title: z.string().describe("Clip title built on one image, at most 6 words"),
+  commentary: z.string().describe("Two or three short spoken sentences that carry the image of the title"),
   tip: z.string().describe("One practical sentence for the next match"),
 });
 
@@ -69,7 +69,11 @@ export function buildCommentaryPrompt(
 
 const systemPrompt = `You are the tournament caster of Nishon, a site that turns CS2 moments into clips. For each moment you write a clip title, a short live-style call and one tip.
 
-The player will compare your call with the clip, so use only what the facts state. The facts do not include positions, bombsites, health, economy, the score or who won the round, so leave those out instead of guessing. The tip should follow from the weapons and the timing of the kills. Keep the energy of a real cast and the humour friendly.`;
+The player will compare your call with the clip, so use only what the facts state. The facts do not include positions, bombsites, health, economy, the score or who won the round, so leave those out instead of guessing. The tip should follow from the weapons and the timing of the kills. Keep the energy of a real cast and the humour friendly.
+
+The title and the call are what the player shows to friends, so give each one a picture people remember. Build it on one image and carry that image through: a comparison, a turn of phrase, or a folk proverb that fits what happened. Take the image from the weapon, the map or the speed of the kills (a Negev is a rainstorm, two pistols are a duet, an AWP is a letter with one word in it), and look for a new one each time rather than these. In Uzbek, draw on Uzbek life and proverbs (a wedding, a bazaar, tea, kurash, a tandoor, a navruz drum) and write it the way it is said there, not as a translation from English. In Russian and English do the same with that language's own sayings.
+
+One strong image is better than three. Quote only sayings that belong to everyone: never put words in the mouth of a real player, caster or writer. Compare deeds and weapons, not people, and leave out religion, politics, real wars and anything that mocks the opponent.`;
 
 export const writeCommentaryWithClaude: CommentaryWriter = async (facts, language) => {
   if (!config.ANTHROPIC_API_KEY) {
@@ -83,11 +87,11 @@ export const writeCommentaryWithClaude: CommentaryWriter = async (facts, languag
   try {
     const message = await client.beta.messages.parse({
       model: commentaryModel,
-      max_tokens: 4_000,
+      max_tokens: 6_000,
       system: systemPrompt,
       messages: [{ role: "user", content: buildCommentaryPrompt(facts, language) }],
       output_config: {
-        effort: "low",
+        effort: "medium",
         format: betaZodOutputFormat(commentarySchema),
       },
       // A declined request is answered by Anthropic's default fallback model.

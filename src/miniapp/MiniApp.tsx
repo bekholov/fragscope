@@ -7,7 +7,7 @@ import {
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { friendsText } from "../../backend/src/statistics/friendsText";
 import AchievementList from "../components/achievements/AchievementList";
-import SampleVideo from "../components/clips/SampleVideo";
+import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
@@ -15,7 +15,7 @@ import NoMatchCode from "../components/auth/NoMatchCode";
 import SteamGuide from "../components/auth/SteamGuide";
 import HelpList from "../pages/Help/HelpList";
 import type { Language } from "../types/language";
-import { adminUrl } from "../features";
+import SavesCard from "../components/saves/SavesCard";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
 import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
@@ -88,7 +88,7 @@ function SampleBlock({ t, language }: { t: Copy; language: AppLanguage }) {
     <section className="sample-block">
       <h2 className="label">{t.sampleTitle}</h2>
       <div className="guest-video">
-        <SampleVideo key={language} language={language} label={t.sampleLabel} />
+        <SampleVideos key={language} language={language} label={t.sampleLabel} />
       </div>
     </section>
   );
@@ -572,9 +572,9 @@ function SettingsPage({ me, account, t, onSave }: {
 
       <HelpList
         language={me.language.toUpperCase() as Language}
-        onAdmin={() => {
-          if (hasModernTelegram()) WebApp.openTelegramLink(adminUrl);
-          else window.open(adminUrl, "_blank", "noopener");
+        onAdmin={(url) => {
+          if (hasModernTelegram()) WebApp.openTelegramLink(url);
+          else window.open(url, "_blank", "noopener");
         }}
       />
     </main>
@@ -595,6 +595,7 @@ const chatFriends: FriendsApi = {
 function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
   const words = friendsText[language];
   const { data, error, loading, reload } = useLoad(miniApi.achievements);
+  const saves = useLoad(miniApi.saves).data;
   const [picture, setPicture] = useState<"idle" | "working" | "sent" | "error">("idle");
   const send = async () => {
     setPicture("working");
@@ -629,6 +630,18 @@ function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
           {picture === "error" && (
             <p className="problem" role="alert">{words.friendsPictureError}</p>
           )}
+          {saves && saves.matches > 0 && (
+            <SavesCard
+              data={saves}
+              language={language}
+              picturesGoToChat
+              onPicture={async () => {
+                await miniApi.sendSaves();
+                feel("success");
+                return true;
+              }}
+            />
+          )}
         </>
       ))}
     </main>
@@ -645,7 +658,7 @@ function Welcome({ t, language, onConnected }: {
       <div className="guest-clip">
         <p>{t.welcomeClip}</p>
         <img src="/qoplon.svg" alt="" width={172} height={150} />
-        <div className="guest-video"><SampleVideo key={language} language={language} label={t.sampleLabel} /></div>
+        <div className="guest-video"><SampleVideos key={language} language={language} label={t.sampleLabel} /></div>
       </div>
       <h1>{t.welcome[0]} <span>{t.welcome[1]}</span></h1>
       <ol>{t.steps.map((step) => <li key={step}>{step}</li>)}</ol>

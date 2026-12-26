@@ -325,7 +325,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       [videoId, renderId, momentId, userId, randomUUID(), hash],
     );
 
-    const fresh = { language: "uz", languageChosen: false, newsEnabled: true };
+    const fresh = { language: "uz", languageChosen: false, newsEnabled: true, asking: false };
     assert.deepEqual(await telegramBotStore.user(telegramId, "uz"), fresh);
     assert.deepEqual(await telegramBotStore.user(telegramId, "en"), fresh);
     assert.ok((await adminStore.recipients("uz", null)).includes(telegramId));

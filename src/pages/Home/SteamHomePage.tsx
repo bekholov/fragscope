@@ -6,6 +6,7 @@ import {
 } from "../../auth/api";
 import Achievements from "../../components/achievements/Achievements";
 import SteamLoginPanel from "../../components/auth/SteamLoginPanel";
+import SiteSaves from "../../components/saves/SiteSaves";
 import SteamStatisticsSection from "../../components/dashboard/SteamStatisticsSection";
 import Footer from "../../components/layout/Footer";
 import FaceitSoon from "../../components/layout/FaceitSoon";
@@ -132,6 +133,8 @@ function SteamHomePage({
           </ol>
         </section>
       ) : null}
+
+      {steam ? <SiteSaves language={t.languageCode} /> : null}
 
       {authenticated ? (
         <dl className="dash-stats">

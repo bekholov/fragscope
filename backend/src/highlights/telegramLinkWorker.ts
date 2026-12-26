@@ -21,6 +21,7 @@ import {
 } from "./telegramBot.js";
 import { rewardInvites, tellInviters } from "../statistics/invites.js";
 import { updateProgressMessages } from "./telegramProgress.js";
+import { forgetOldSupport, supportStore } from "./supportStore.js";
 import { telegramBotStore } from "./telegramBotStore.js";
 
 export { logWorkerError, telegramApiRequest, TelegramBotApiError };
@@ -167,6 +168,7 @@ export async function runTelegramLinkWorker(settings: {
              WHERE window_started_at < NOW() - INTERVAL '1 day'
                AND (blocked_until IS NULL OR blocked_until <= NOW())`,
           );
+          await forgetOldSupport();
         } catch (error) {
           logWorkerError("telegram_link_worker_attempt_cleanup", error, options.token);
         }
@@ -204,6 +206,7 @@ export async function runTelegramLinkWorker(settings: {
         try {
           await inTurn(() => handleTelegramUpdate(update, {
             store: telegramBotStore,
+            support: supportStore,
             siteUrl,
             call,
             onSendError,

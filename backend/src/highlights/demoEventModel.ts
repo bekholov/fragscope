@@ -46,6 +46,19 @@ export type ParsedKillEvent = {
   tags?: KillTag[];
 };
 
+/** A teammate kept alive by killing the enemy who was shooting at them. */
+export type ParsedSave = {
+  /** The kill that did it. */
+  eventIndex: number;
+  roundNumber: number;
+  saverSteamId: string;
+  savedSteamId: string;
+  /** What the teammate had left. */
+  healthLeft: number;
+  /** From the enemy's first hit to the kill. */
+  reactionMs: number;
+};
+
 export type ParsedAlivePlayer = {
   steamId: string | null;
   name: string | null;
@@ -69,6 +82,8 @@ export type ParsedDemo = {
   rounds: ParsedDemoRound[];
   kills: ParsedKillEvent[];
   aliveSnapshots: ParsedAliveSnapshot[];
+  /** Null when the demo does not tell who hit whom, or the time. */
+  saves?: ParsedSave[] | null;
 };
 
 export type DetectedMomentType =

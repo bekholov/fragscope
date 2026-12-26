@@ -25,7 +25,7 @@ import {
   type TelegramBotStore,
 } from "../highlights/telegramBotStore.js";
 import { listUserHighlightVideos } from "../highlights/videoService.js";
-import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
+import { renderAchievementsImage, renderSavesImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import { friendsText } from "../statistics/friendsText.js";
 import { createClipKey } from "./clipKey.js";
 
@@ -310,6 +310,11 @@ export function registerMiniAppRoutes(
       return linked ? store.achievements(linked.userId) : reply.code(409).send(notLinked);
     });
 
+    mini.get("/saves", async (request, reply) => {
+      const linked = await account(request);
+      return linked ? store.saves(linked.userId) : reply.code(409).send(notLinked);
+    });
+
     mini.get("/friends", async (request, reply) => {
       const linked = await account(request);
       if (!linked) return reply.code(409).send(notLinked);
@@ -347,6 +352,16 @@ export function registerMiniAppRoutes(
       const { status, body } = await sendPicture(request, achievements.matches === 0
         ? null
         : await renderAchievementsImage(achievements, person(request).language));
+      return reply.code(status).send(body);
+    });
+
+    mini.post("/saves/send", async (request, reply) => {
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      const saves = await store.saves(linked.userId);
+      const { status, body } = await sendPicture(request, saves.people.length === 0
+        ? null
+        : await renderSavesImage(saves, person(request).language));
       return reply.code(status).send(body);
     });
 

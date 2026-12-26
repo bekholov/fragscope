@@ -3,7 +3,7 @@ import type { Overview, Problem, Service, ServiceName, System } from "./api";
 import { chainSteps, duty } from "./chainSteps";
 
 const overview = {
-  demosWaiting: 0, rendersWaiting: 0, deliveriesWaiting: 0, oldestRenderMinutes: null,
+  demosWaiting: 0, rendersWaiting: 0, deliveriesWaiting: 0, oldestRenderMinutes: null, supportWaiting: 0,
 } as Overview;
 const system = { clipFiles: "r2" } as System;
 const services = (stopped: ServiceName[] = []): Service[] =>
@@ -39,6 +39,12 @@ describe("duty", () => {
     expect(jobs(overview, services(), [])).toBe(0);
     expect(jobs(overview, services(["bot", "recorder"]), [problem("clip")])).toBe(3);
     expect(jobs(overview, services(), [], { ...system, clipFiles: "r2_unreachable" })).toBe(1);
+  });
+
+  it("counts unanswered questions as one job", () => {
+    const asked = { ...overview, supportWaiting: 3 };
+    expect(jobs(asked, services(), [])).toBe(1);
+    expect(duty(chainSteps(asked, services(), []), asked, system).text).toContain("3 kishi");
   });
 
   it("does not count a waiting clip twice when the recorder is off", () => {

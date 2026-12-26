@@ -16,6 +16,7 @@ export type Overview = {
   oldestRenderMinutes: number | null;
   deliveriesWaiting: number;
   errorsToday: number;
+  supportWaiting: number;
 };
 export type Day = { day: string; users: number; matches: number; clips: number };
 export type ServiceName = "bot" | "sender" | "parser" | "finder" | "recorder" | "steam";

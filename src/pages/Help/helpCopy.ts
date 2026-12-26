@@ -42,6 +42,7 @@ type HelpCopy = {
   adminTitle: string;
   adminText: string;
   adminButton: string;
+  adminProfile: string;
 };
 
 export const helpCopy: Record<Language, HelpCopy> = {
@@ -57,8 +58,9 @@ export const helpCopy: Record<Language, HelpCopy> = {
     ],
     generalTitle: "Umumiy savollar",
     adminTitle: "Javob topmadingizmi?",
-    adminText: "Telegram’da adminga yozing. Steam parolingiz va match kodlaringizni hech kimga yubormang.",
-    adminButton: "Adminga yozish",
+    adminText: "Botimizda adminga yozing, javob ham o‘sha yerga keladi. Steam parolingiz va match kodlaringizni hech kimga yubormang.",
+    adminButton: "Botda yozish",
+    adminProfile: "Adminning profili",
   },
   RU: {
     title: "Вопросы",
@@ -72,8 +74,9 @@ export const helpCopy: Record<Language, HelpCopy> = {
     ],
     generalTitle: "Общие вопросы",
     adminTitle: "Не нашли ответ?",
-    adminText: "Напишите админу в Telegram. Никому не отправляйте пароль Steam и коды матчей.",
-    adminButton: "Написать админу",
+    adminText: "Напишите админу через нашего бота, ответ придёт туда же. Никому не отправляйте пароль Steam и коды матчей.",
+    adminButton: "Написать в боте",
+    adminProfile: "Профиль админа",
   },
   EN: {
     title: "Questions",
@@ -87,7 +90,8 @@ export const helpCopy: Record<Language, HelpCopy> = {
     ],
     generalTitle: "General questions",
     adminTitle: "No answer here?",
-    adminText: "Message the admin on Telegram. Never send anyone your Steam password or match codes.",
-    adminButton: "Message the admin",
+    adminText: "Message the admin through our bot, and the answer comes there too. Never send anyone your Steam password or match codes.",
+    adminButton: "Write in the bot",
+    adminProfile: "Admin’s profile",
   },
 };

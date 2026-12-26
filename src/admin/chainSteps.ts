@@ -71,7 +71,7 @@ export function duty(chain: ChainStep[], overview: Overview, system: System): {
   const recorderRuns = !stopped.some(({ name }) => name === "recorder" || name === "steam");
   const waited = overview.oldestRenderMinutes ?? 0;
   const slow = recorderRuns && waited >= 15;
-  const jobs = stopped.length + problems + Number(storageDown) + Number(slow);
+  const jobs = stopped.length + problems + Number(storageDown) + Number(slow) + Number(overview.supportWaiting > 0);
 
   if (stopped.length > 0) {
     const names = stopped.map(({ name }) => serviceNames[name].title).join(", ");
@@ -80,5 +80,8 @@ export function duty(chain: ChainStep[], overview: Overview, system: System): {
   if (storageDown) return { jobs, text: "Kliplar ombori (R2) javob bermayapti. Yangi kliplar saqlanmaydi." };
   if (problems > 0) return { jobs, text: "Pastda sariq joyni bosing: sababi va tugmalari o‘sha yerda." };
   if (slow) return { jobs, text: `Klip ${waited} daqiqadan beri navbatda turibdi.` };
+  if (overview.supportWaiting > 0) {
+    return { jobs, text: `${overview.supportWaiting} kishi savoliga javob kutyapti. Telegram guruhida savolga Reply bilan javob bering.` };
+  }
   return { jobs, text: "Matchlar topilyapti, kliplar yozilib, Telegramga yuborilyapti." };
 }

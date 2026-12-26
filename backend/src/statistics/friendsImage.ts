@@ -6,6 +6,7 @@ import { badgeArt } from "../brand/badgeArt.js";
 import { achievementCards } from "./achievementCards.js";
 import type { Achievements } from "./achievements.js";
 import type { Friend, Player } from "./friends.js";
+import { debtOf, savesText, type Saves } from "./savesText.js";
 import { friendsText, levelText, metricLabels, metricText } from "./friendsText.js";
 
 const font = (name: string) =>
@@ -107,6 +108,40 @@ ${nishonMark(width - 320, 1294, 62)}
 </svg>`;
 }
 
+const paper = "#efe6cf";
+const paperInk = "#2a2418";
+const paperDim = "#6a5d43";
+const debtColors = { owesYou: "#b3261e", youOwe: "#2f4bd8", even: "#26704a" };
+
+/** The debt book: who saved whom, one line for each teammate. */
+export function savesImageSvg(saves: Saves, language: AppLanguage): string {
+  const t = savesText[language];
+  const lines = saves.people.map((person, index) => {
+    const y = 440 + index * 152;
+    const debt = debtOf(person, language, true);
+    return `<rect y="${y}" width="${width}" height="2" fill="#c9d3d6"/>` +
+      body(150, y + 68, 40, paperInk, printableName(person.name, t.mate), 'font-weight="700"') +
+      body(150, y + 116, 31, debtColors[debt.kind], debt.text, 'font-weight="700"') +
+      display(735, y + 108, 88, paperInk, String(person.saved), middle) +
+      display(940, y + 108, 88, paperDim, String(person.savedMe), middle);
+  }).join("\n");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<rect width="${width}" height="${height}" fill="${paper}"/>
+<rect width="${width}" height="58" fill="${ink}"/>
+${doppiRim(width, 1.5)}
+${display(150, 205, 118, paperInk, t.bookTitle)}
+${body(150, 262, 30, paperDim, t.bookText)}
+${saves.name ? body(150, 400, 26, paperDim, t.owner.replace("{name}", printableName(saves.name, "Nishon"))) : ""}
+${body(735, 400, 26, paperDim, t.mySaved, middle)}
+${body(940, 400, 26, paperDim, t.mySavedMe, middle)}
+${lines}
+<rect x="108" y="58" width="3" height="${height}" fill="#d9756b"/>
+<rect y="1230" width="${width}" height="120" fill="${ink}"/>
+${body(width - 64, 1306, 34, "#eef1f7", "nishoncs.uz", 'text-anchor="end" font-weight="700"')}
+${nishonMark(width - 320, 1294, 62)}
+</svg>`;
+}
+
 async function draw(svg: string): Promise<Buffer> {
   const image = await renderAsync(svg, {
     font: { fontFiles, loadSystemFonts: false, defaultFontFamily: "Onest" },
@@ -119,3 +154,6 @@ export const renderFriendsImage = (friend: Friend, language: AppLanguage) =>
 
 export const renderAchievementsImage = (achievements: Achievements, language: AppLanguage) =>
   draw(achievementsImageSvg(achievements, language));
+
+export const renderSavesImage = (saves: Saves, language: AppLanguage) =>
+  draw(savesImageSvg(saves, language));

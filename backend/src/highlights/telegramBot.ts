@@ -38,6 +38,11 @@ import {
   inviteShareUrl,
 } from "../statistics/friendsText.js";
 import type { Invite } from "../statistics/invites.js";
+import {
+  askScreen, handleSupportGroup, passQuestion, problemScreen, supportScreen,
+} from "./support.js";
+import { supportCopy } from "./supportCopy.js";
+import type { SupportStore } from "./supportStore.js";
 
 type TelegramUser = {
   id?: unknown;
@@ -50,9 +55,11 @@ type TelegramUser = {
 
 type TelegramMessage = {
   message_id?: unknown;
+  reply_to_message?: { message_id?: unknown };
+  sender_chat?: { id?: unknown };
   text?: unknown;
   photo?: unknown;
-  chat?: { id?: unknown; type?: unknown };
+  chat?: { id?: unknown; type?: unknown; username?: unknown };
   from?: TelegramUser;
 };
 
@@ -91,6 +98,7 @@ export type Screen = { text: string; buttons: Button[][] };
 
 export type BotDependencies = {
   store: TelegramBotStore;
+  support: SupportStore;
   siteUrl: string | null;
   call: (
     method: TelegramApiMethod,
@@ -114,7 +122,7 @@ export const finalFailures = new Set([
 ]);
 // Open to people outside the channel: the language, the settings and deleting.
 const openActions = new Set([
-  "lang", "language", "help", "settings", "status", "notifications", "notify", "news",
+  "lang", "language", "help", "how", "fix", "ask", "guide", "settings", "status", "notifications", "notify", "news",
   "unlink", "sample", "drop", "dropyes", "home", "joined",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
@@ -191,7 +199,7 @@ export async function handleTelegramUpdate(
   update: TelegramUpdate,
   deps: BotDependencies,
 ): Promise<void> {
-  const { store, siteUrl, call, onSendError, fileIds } = deps;
+  const { store, support, siteUrl, call, onSendError, fileIds } = deps;
   const membership = update.my_chat_member;
   if (membership) {
     const id = safeTelegramId(membership.from?.id);
@@ -207,12 +215,6 @@ export async function handleTelegramUpdate(
     return;
   }
 
-  const query = update.callback_query;
-  const user = query?.from ?? update.message?.from;
-  const message = query ? query.message : update.message;
-  const telegramUserId = safeTelegramId(user?.id);
-  if (!user || user.is_bot === true || !telegramUserId) return;
-
   const send = async (
     method: TelegramApiMethod,
     payload: Record<string, unknown>,
@@ -226,6 +228,14 @@ export async function handleTelegramUpdate(
       return { ok: false };
     }
   };
+
+  if (await handleSupportGroup(update, { store: support, send, ownerIds: deps.admin.ids })) return;
+
+  const query = update.callback_query;
+  const user = query?.from ?? update.message?.from;
+  const message = query ? query.message : update.message;
+  const telegramUserId = safeTelegramId(user?.id);
+  if (!user || user.is_bot === true || !telegramUserId) return;
 
   const command = query ? null : parseCommand(message?.text);
   if (message?.chat?.type !== "private" || safeTelegramId(message.chat.id) !== telegramUserId) {
@@ -357,9 +367,10 @@ export async function handleTelegramUpdate(
           [{ text: t.buttonSample, callback_data: "sample", style: "primary" }],
           [{ text: t.buttonGuide, callback_data: "guide" }],
           [
-            { text: t.buttonHow, callback_data: "help" },
+            { text: t.buttonHow, callback_data: "how" },
             { text: t.buttonLanguage, callback_data: "language" },
           ],
+          [{ text: t.buttonHelp, callback_data: "help" }],
         ],
       };
     }
@@ -538,6 +549,29 @@ export async function handleTelegramUpdate(
         await showLanguages();
         return true;
       case "help":
+        await show(supportScreen(language));
+        return true;
+      case "fix": {
+        const problem = (["clip", "match", "steam"] as const).find((item) => item === value);
+        if (!problem) return open("help");
+        const account = await store.account(telegramUserId);
+        // A ready clip waits for them to join, and that is the whole reason.
+        if (problem === "clip" && account && !await isMember()) await askToJoin();
+        else {
+          await show(problemScreen(problem, {
+            language,
+            account,
+            facts: account ? await support.facts(account.userId) : null,
+            profileButton: siteButton(account ? t.buttonProfile : t.buttonConnect, "success"),
+            failure: (code) => failureReason(code, language),
+          }));
+        }
+        return true;
+      }
+      case "ask":
+        await show(await askScreen(support, telegramUserId, language));
+        return true;
+      case "how":
         await show({
           text: t.help,
           buttons: [
@@ -545,7 +579,7 @@ export async function handleTelegramUpdate(
               text: t.buttonInvite, callback_data: "invite",
             }],
             [{ text: t.buttonGuide, callback_data: "guide" }],
-            [menuButton()],
+            [{ text: t.buttonBack, callback_data: "help" }, menuButton()],
           ],
         });
         return true;
@@ -625,10 +659,29 @@ export async function handleTelegramUpdate(
     onError: onSendError,
   }, deps.admin);
 
+  // Going elsewhere in the bot ends the talk with the admin.
+  const asking = botUser.asking && !query && !command;
+  if (botUser.asking && !asking) await support.listen(telegramUserId, 0);
+
   if (handledByAdmin) {
     // The admin panel has already answered.
+  } else if (asking && typeof message.message_id === "number") {
+    const answer = await passQuestion(
+      { id: message.message_id, text: typeof message.text === "string" ? message.text : null },
+      {
+        telegramUserId,
+        language,
+        name: [user.first_name, user.last_name]
+          .filter((part) => typeof part === "string" && part.trim() !== "").join(" ") || "Ismsiz",
+        username: typeof user.username === "string" && user.username ? user.username : null,
+      },
+      { store: support, send, account: () => store.account(telegramUserId) },
+    );
+    if (answer) await show(answer);
   } else if (!query) {
-    if (command?.name === "start") {
+    if (command?.name === "start" && command.argument === "ask" && botUser.languageChosen) {
+      await open("ask");
+    } else if (command?.name === "start") {
       if (command.argument && isTelegramLinkCode(command.argument)) {
         const result = await store.link(telegramUserId, command.argument, displayName(user));
         // Connecting the bot is asking for clips; Settings can turn them off.
@@ -658,7 +711,10 @@ export async function handleTelegramUpdate(
       await askToJoin();
     } else if (!command || !await open(command.name)) {
       const screen = homeScreen(await store.account(telegramUserId));
-      await show({ text: t.unknown, buttons: screen.buttons });
+      await show({
+        text: t.unknown,
+        buttons: [[{ text: supportCopy[language].ask, callback_data: "ask" }], ...screen.buttons],
+      });
     }
   } else {
     const [action, value] = typeof query.data === "string" ? query.data.split(":") : [""];

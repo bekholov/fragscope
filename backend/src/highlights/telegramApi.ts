@@ -28,6 +28,8 @@ export type TelegramApiMethod =
   | "editMessageCaption"
   | "editMessageMedia"
   | "copyMessage"
+  | "editMessageReplyMarkup"
+  | "setMessageReaction"
   | "setMyName"
   | "setMyProfilePhoto"
   | "answerCallbackQuery"

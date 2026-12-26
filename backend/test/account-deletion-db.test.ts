@@ -86,6 +86,10 @@ test("a deleted account leaves nothing behind except this month's clip count", {
       await pool.query("INSERT INTO telegram_bot_users (telegram_user_id, language) VALUES ($1, 'uz')", [telegramId]);
       await pool.query("INSERT INTO demo_uploads (user_id, byte_size, part_count) VALUES ($1, 10, 3)", [userId]);
       await pool.query(
+        `INSERT INTO support_messages (chat_id, group_message_id, telegram_user_id, user_message_id)
+         VALUES (-5, $2, $1, 1)`, [telegramId, Number(telegramId.slice(-9))],
+      );
+      await pool.query(
         `INSERT INTO sessions (user_id, refresh_token_hash, expires_at) VALUES ($1, $2, NOW() + INTERVAL '1 day')`,
         [userId, randomUUID()],
       );
@@ -149,6 +153,7 @@ test("a deleted account leaves nothing behind except this month's clip count", {
     await pool.query("DELETE FROM matches WHERE provider_match_id = ANY($1)", [[shared, own]]);
     await pool.query("DELETE FROM steam_profiles WHERE steam_id = $1", [staying.steamId]);
     await pool.query("DELETE FROM telegram_bot_users WHERE telegram_user_id = $1", [staying.telegramId]);
+    await pool.query("DELETE FROM support_messages WHERE telegram_user_id = $1", [staying.telegramId]);
     await pool.query("DELETE FROM deleted_account_usage");
     await pool.end();
   }

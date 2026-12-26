@@ -1,4 +1,7 @@
+import type { Saves } from "../../backend/src/statistics/savesText";
 import type { AchievementKind } from "../../backend/src/brand/badgeArt";
+export type { Saves };
+
 export type PlayerMatch = {
   provider_match_id: string;
   map: string | null;
@@ -672,6 +675,12 @@ async function readOwn(path: string): Promise<Response> {
 
 export const getAchievements = async () =>
   await (await readOwn("/api/player/achievements")).json() as Achievements;
+
+export const getSaves = async () =>
+  await (await readOwn("/api/player/saves")).json() as Saves;
+
+export const getSavesPicture = async (language: string) =>
+  (await readOwn(`/api/player/saves/picture?language=${language}`)).blob();
 
 export const getInvite = async () =>
   await (await readOwn("/api/player/invite")).json() as Invite;

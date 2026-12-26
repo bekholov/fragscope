@@ -13,6 +13,7 @@ import type {
   ParsedPlayerStats,
 } from "./demoEventModel.js";
 import { countAssists, countKastRounds } from "./playerRating.js";
+import { findSaves, type Hit } from "./saves.js";
 
 export const cs2DemoParserName = "demoparser2";
 export const cs2DemoParserVersion = "0.42.3";
@@ -142,6 +143,23 @@ function damageByPlayer(
     damage.set(attacker, (damage.get(attacker) ?? 0) + taken);
   }
   return known ? damage : null;
+}
+
+function hitsOf(events: Array<{ event: Row; tick: number }>): Hit[] {
+  return events.flatMap(({ event, tick }): Hit[] => {
+    if (event.event_name !== "player_hurt" || event.is_warmup_period === true) return [];
+    const attackerSteamId = steamId(event.attacker_steamid);
+    const victimSteamId = steamId(event.user_steamid);
+    const attackerTeam = team(event.attacker_team_name);
+    const victimTeam = team(event.user_team_name);
+    const health = number(event.health);
+    return attackerSteamId && victimSteamId && attackerTeam && victimTeam && health !== null
+      ? [{
+          tick, attackerSteamId, victimSteamId, attackerTeam, victimTeam, health,
+          thrown: /grenade|molotov|inferno|flashbang|decoy/.test(string(event.weapon) ?? ""),
+        }]
+      : [];
+  });
 }
 
 /** Rounds won by the player's side, or null when a side or a winner is unknown. */
@@ -399,6 +417,7 @@ export function normalizeDemoParserData(
     rounds,
     kills,
     aliveSnapshots,
+    saves: findSaves(hitsOf(matchEvents), kills, tickRate),
   };
 }
 

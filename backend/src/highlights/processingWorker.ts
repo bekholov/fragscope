@@ -308,6 +308,24 @@ async function persistParsedDemo(
       );
     }
 
+    await client.query("DELETE FROM faceit_demo_saves WHERE parse_id = $1", [parseId]);
+    await client.query(
+      "UPDATE faceit_demo_parses SET saves_known = $2 WHERE id = $1",
+      [parseId, Array.isArray(demo.saves)],
+    );
+    for (const save of demo.saves ?? []) {
+      await client.query(
+        `INSERT INTO faceit_demo_saves
+           (parse_id, event_index, saver_steam_id, saved_steam_id, round_number,
+            health_left, reaction_ms)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+          parseId, save.eventIndex, save.saverSteamId, save.savedSteamId,
+          save.roundNumber, save.healthLeft, save.reactionMs,
+        ],
+      );
+    }
+
     for (const round of demo.rounds) {
       await client.query(
         `INSERT INTO faceit_demo_rounds

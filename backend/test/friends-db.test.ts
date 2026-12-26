@@ -4,6 +4,7 @@ import test from "node:test";
 import { pool } from "../src/db/pool.js";
 import { getAchievements } from "../src/statistics/achievements.js";
 import { listFriends } from "../src/statistics/friends.js";
+import { getSaves } from "../src/statistics/saves.js";
 
 test("achievements and friends are counted from the user's own matches", async (context) => {
   if (process.env.RUN_DATABASE_TESTS !== "true") {
@@ -75,6 +76,15 @@ test("achievements and friends are counted from the user's own matches", async (
         [parse, key, type, player],
       );
     }
+    // The first match was analysed before saves were counted.
+    await pool.query("UPDATE faceit_demo_parses SET saves_known = $2 WHERE id = $1", [parse, index > 1]);
+    if (index === 1) return;
+    await pool.query(
+      `INSERT INTO faceit_demo_saves (parse_id, event_index, saver_steam_id, saved_steam_id,
+         round_number, health_left, reaction_ms)
+       VALUES ($1, 0, $2, $3, 1, $4, 400), ($1, 5, $3, $2, 2, 50, 900), ($1, 7, $3, $5, 2, 1, 0)`,
+      [parse, player, mate, 10 * index, enemy],
+    );
   };
 
   try {
@@ -101,6 +111,13 @@ test("achievements and friends are counted from the user's own matches", async (
         ace: 3, clutch: 3, quad: 3, knife: 3, zeus: 3, grenade: 3, fire: 3, noscope: 0, wallbang: 3,
       },
     });
+    // The copy counts once, and what others did for each other does not count.
+    assert.deepEqual(await getSaves(userId), {
+      name: "Me", matches: 2, saved: 2, savedMe: 2, closest: 20,
+      last: { name: "Mate 4", map: "Ancient", round: 1, health: 40, reactionMs: 400 },
+      people: [{ name: "Mate 4", saved: 2, savedMe: 2 }],
+    });
+    assert.equal((await getSaves(randomUUID())).matches, 0);
     const friends = await teammates(userId);
     assert.equal(friends.length, 1, "opponents are not friends");
     assert.deepEqual(

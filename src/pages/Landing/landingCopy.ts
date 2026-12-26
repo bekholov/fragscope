@@ -45,8 +45,14 @@ export type LandingCopy = {
   aiSampleNote: string;
   botTitle: string;
   botText: string;
-  botCaptionTitle: string;
-  botCaption: string;
+  botPoints: string[];
+  chatBot: string;
+  chatFound: string;
+  chatSteps: string[];
+  chatShared: string;
+  chatMine: string;
+  chatFriendName: string;
+  chatFriend: string;
   botButton: string;
   botOpen: string;
   statusTitle: string;
@@ -82,7 +88,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     heroBot: "Telegram botni ochish",
     heroNote: "Bepul: oyiga 5 ta klip. Karta kerak emas.",
     videoLabel: "Nishon yozib olgan haqiqiy CS2 klipi",
-    videoCaption: "Inferno, 14-raund. Shu klipni Nishon o‘zi yozib oldi.",
+    videoCaption: "Shu klipni Nishon o‘zi yozib oldi.",
     sampleTitle: "Bitta match, beshta moment",
     sampleHint: "Namuna match. Rangli raundni bosing.",
     sampleRound: "raund",
@@ -116,14 +122,24 @@ export const landingCopy: Record<Language, LandingCopy> = {
     aiPoints: ["Klip uchun tayyor sarlavha", "Do‘stlarga yuborsa bo‘ladigan sharh", "Keyingi match uchun bitta maslahat"],
     aiFacts: "Demodagi faktlar",
     aiFactsList: ["Inferno, 14-raund", "2 kill, 1 headshot", "HE, keyin Negev"],
-    aiSampleTitle: "Granata eshik ochdi, Negev yopdi",
-    aiSampleText: "14-raund, Inferno. Birinchisini granata oldi, ikkinchisiga Negev to‘g‘ri boshidan javob berdi. Shovqinli, lekin aniq!",
+    aiSampleTitle: "Granata eshik qoqdi, Negev kirdi",
+    aiSampleText: "14-raund, Inferno. Granata eshikni taqillatib, birinchisini olib ketdi. Negev esa taqillatib o‘tirmadi: ikkinchisiga javob to‘g‘ri boshidan keldi!",
     aiSampleNote: "Yozuv namunasi. AI sharhlovchi beta bosqichida.",
     botTitle: "Klip Telegram’ga o‘zi keladi",
     botText:
       "Fayl qidirish, yuklab olish kerak emas. Bot videoni xarita, raund va daraja bilan yuboradi, uni darrov do‘stlarga uzatasiz.",
-    botCaptionTitle: "Double kill, Negev",
-    botCaption: "Inferno, 14-raund. 2 kill, 1 headshot",
+    botPoints: [
+      "Klip qaysi bosqichda ekani va qancha qolgani ko‘rinib turadi",
+      "Har match uchun hisobot rasmi: K/D, ADR, headshot",
+      "TikTok uchun vertikal nusxasi bitta tugmada",
+    ],
+    chatBot: "bot",
+    chatFound: "Match tahlil qilindi, klip tayyorlanyapti",
+    chatSteps: ["Yozib olindi", "Dizayn qo‘yildi", "Yuborildi"],
+    chatShared: "Siz klipni do‘stingizga uzatdingiz",
+    chatMine: "Qaranglar, kecha nima qildim 😎",
+    chatFriendName: "Do‘stingiz",
+    chatFriend: "Zo‘r-ku! Menga ham o‘rgat",
     botButton: "Barcha kliplarim",
     botOpen: "@nishoncs2_bot",
     statusTitle: "Hozir nima ishlaydi",
@@ -161,7 +177,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     heroBot: "Открыть бота в Telegram",
     heroNote: "Бесплатно: 5 клипов в месяц. Карта не нужна.",
     videoLabel: "Настоящий клип CS2, записанный Nishon",
-    videoCaption: "Inferno, раунд 14. Этот клип Nishon записал сам.",
+    videoCaption: "Этот клип Nishon записал сам.",
     sampleTitle: "Один матч, пять моментов",
     sampleHint: "Пример матча. Нажмите на цветной раунд.",
     sampleRound: "раунд",
@@ -195,14 +211,24 @@ export const landingCopy: Record<Language, LandingCopy> = {
     aiPoints: ["Готовый заголовок для клипа", "Комментарий, который не стыдно отправить друзьям", "Один совет на следующий матч"],
     aiFacts: "Факты из демо",
     aiFactsList: ["Inferno, раунд 14", "2 убийства, 1 в голову", "HE, затем Negev"],
-    aiSampleTitle: "Граната начала, Negev закончил",
-    aiSampleText: "Раунд 14, Inferno. Первого забирает граната, второму Negev отвечает точно в голову. Шумно, зато точно!",
+    aiSampleTitle: "Граната постучала, Negev вошёл",
+    aiSampleText: "Раунд 14, Inferno. Граната вежливо постучала и забрала первого. Negev стучать не стал: второй получил ответ точно в голову!",
     aiSampleNote: "Пример текста. ИИ-комментатор в бета-версии.",
     botTitle: "Клип сам приходит в Telegram",
     botText:
       "Не нужно искать и скачивать файл. Бот присылает видео с картой, раундом и редкостью, остаётся переслать его друзьям.",
-    botCaptionTitle: "Дабл-килл, Negev",
-    botCaption: "Inferno, раунд 14. 2 убийства, 1 в голову",
+    botPoints: [
+      "Видно, на каком этапе клип и сколько осталось",
+      "Картинка с итогами каждого матча: K/D, ADR, хедшоты",
+      "Вертикальная версия для TikTok одной кнопкой",
+    ],
+    chatBot: "бот",
+    chatFound: "Матч разобран, клип готовится",
+    chatSteps: ["Записан", "Оформлен", "Отправлен"],
+    chatShared: "Вы переслали клип другу",
+    chatMine: "Смотрите, что я вчера сделал 😎",
+    chatFriendName: "Ваш друг",
+    chatFriend: "Вот это да! Научи меня тоже",
     botButton: "Все мои клипы",
     botOpen: "@nishoncs2_bot",
     statusTitle: "Что работает сейчас",
@@ -240,7 +266,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     heroBot: "Open the Telegram bot",
     heroNote: "Free: 5 clips a month. No card needed.",
     videoLabel: "A real CS2 clip recorded by Nishon",
-    videoCaption: "Inferno, round 14. Nishon recorded this clip by itself.",
+    videoCaption: "Nishon recorded this clip by itself.",
     sampleTitle: "One match, five moments",
     sampleHint: "Sample match. Click a coloured round.",
     sampleRound: "round",
@@ -274,14 +300,24 @@ export const landingCopy: Record<Language, LandingCopy> = {
     aiPoints: ["A title ready for the clip", "A call worth sending to friends", "One tip for the next match"],
     aiFacts: "Facts from the demo",
     aiFactsList: ["Inferno, round 14", "2 kills, 1 headshot", "HE, then Negev"],
-    aiSampleTitle: "The grenade opened, the Negev closed",
-    aiSampleText: "Round 14 on Inferno. The grenade takes the first, and the Negev answers the second straight to the head. Loud, but not careless!",
+    aiSampleTitle: "The grenade knocked, the Negev walked in",
+    aiSampleText: "Round 14 on Inferno. The grenade knocked politely and took the first. The Negev did not bother knocking: the second got his answer straight to the head!",
     aiSampleNote: "Sample text. The AI caster is in beta.",
     botTitle: "The clip comes to Telegram by itself",
     botText:
       "No searching for files, no downloads. The bot sends the video with its map, round and grade, ready to forward to friends.",
-    botCaptionTitle: "Double kill, Negev",
-    botCaption: "Inferno, round 14. 2 kills, 1 headshot",
+    botPoints: [
+      "You see which step the clip is at and how long is left",
+      "A result picture for every match: K/D, ADR, headshots",
+      "A vertical version for TikTok with one button",
+    ],
+    chatBot: "bot",
+    chatFound: "Match analysed, your clip is on its way",
+    chatSteps: ["Recorded", "Designed", "Sent"],
+    chatShared: "You forwarded the clip to a friend",
+    chatMine: "Look what I did yesterday 😎",
+    chatFriendName: "Your friend",
+    chatFriend: "Nice one! Teach me that",
     botButton: "All my clips",
     botOpen: "@nishoncs2_bot",
     statusTitle: "What works right now",

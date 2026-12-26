@@ -91,6 +91,11 @@ function mini(options: {
         ace: 1, clutch: 0, quad: 0, knife: 0, zeus: 1, grenade: 0, fire: 0, noscope: 0, wallbang: 0,
       },
     }),
+    saves: async () => ({
+      name: "Ali", matches: 2, saved: 3, savedMe: 1, closest: 3,
+      last: { name: "Olim", map: "Inferno", round: 13, health: 3, reactionMs: 400 },
+      people: [{ name: "Olim", saved: 3, savedMe: 1 }],
+    }),
     friends: async () => ({ note: null, friends: [
       {
         steamId: "76561198000000003", name: "Olim", avatarUrl: null, source: "matches", matches: 3, wins: 1,
@@ -136,7 +141,7 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
     ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
     ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
     ["POST", `/api/app/clips/${clipId}/delete`], ["POST", `/api/app/clips/${clipId}/share`],
-    ["POST", "/api/app/settings"], ["GET", "/api/app/achievements"], ["GET", "/api/app/friends"],
+    ["POST", "/api/app/settings"], ["GET", "/api/app/achievements"], ["GET", "/api/app/saves"], ["GET", "/api/app/friends"],
     ["GET", "/api/app/invite"], ["POST", "/api/app/achievements/send"],
     ["POST", "/api/app/friends/76561198000000003/send"],
   ] as const;
@@ -319,12 +324,14 @@ test("pictures of achievements and friends go to the person's own chat", async (
   assert.equal((await app.inject({ url: "/api/app/achievements", headers })).json().counts.zeus, 1);
   assert.match((await app.inject({ url: "/api/app/invite", headers })).json().url, /abcdefgh$/);
   assert.equal((await post("/achievements/send")).statusCode, 200);
+  assert.equal((await app.inject({ url: "/api/app/saves", headers })).json().saved, 3);
+  assert.equal((await post("/saves/send")).statusCode, 200);
   assert.equal((await post("/friends/76561198000000003/send")).statusCode, 200);
   assert.equal((await post("/friends/76561198000000002/send")).statusCode, 404);
   assert.equal((await post("/friends/1/send")).statusCode, 404);
   const sent = events.filter(([name]) => name === "telegram");
   assert.deepEqual(sent.map(([, method, chat]) => [method, chat]), [
-    ["sendPhoto", "42"], ["sendPhoto", "42"],
+    ["sendPhoto", "42"], ["sendPhoto", "42"], ["sendPhoto", "42"],
   ]);
   await app.close();
 

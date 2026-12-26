@@ -1,64 +1,205 @@
-.help { max-width: 760px; }
+.help { max-width: 980px; }
 
-.help-group h2,
-#app .help-group h2 {
-  margin: 0 0 6px;
+.help-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
 }
 
-#app .help-group { margin-top: 26px; }
+.help-head h1 { margin: 0; }
 
-.help-group details { border-bottom: 1px solid var(--line); }
+.help-head p {
+  max-width: 44ch;
+  margin: 10px 0 0;
+  color: #aab3c5;
+  font-size: 17px;
+  line-height: 1.5;
+}
 
-.help-group summary {
-  padding: 16px 0;
-  font-size: 16px;
+.help-head img { flex: none; height: auto; }
+
+.help-problems h2,
+.help-general h2,
+#app .help-problems h2,
+#app .help-general h2 { margin: 0 0 14px; }
+
+#app .help-problems,
+#app .help-general,
+#app .help-admin { margin-top: 28px; }
+
+.help-problems summary,
+.help-general summary {
+  display: flex;
+  align-items: center;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.35;
+  list-style: none;
   cursor: pointer;
 }
 
-.help-group details p,
-#app .help-group details p {
+.help-problems summary::-webkit-details-marker,
+.help-general summary::-webkit-details-marker { display: none; }
+
+.help-problems p,
+.help-general p,
+#app .help-problems p,
+#app .help-general p {
   margin: 0;
-  padding: 0 0 18px;
-  color: #aab3c5;
+  color: #b7c0d2;
   font-size: 15px;
   line-height: 1.6;
 }
+
+/* Something is broken: a card per problem, each in a colour of Qoplon's coat. */
+
+.help-problems > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.help-problems details {
+  --tone: #6f8bff;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 22%, var(--panel)), var(--panel) 62%);
+}
+
+.help-problems details:nth-child(2) { --tone: #ffc53d; }
+.help-problems details:nth-child(3) { --tone: #2fcdb2; }
+.help-problems details:nth-child(4) { --tone: #ff7a6b; }
+
+.help-problems summary {
+  gap: 16px;
+  min-height: 92px;
+  padding: 16px 18px;
+  font-size: 17px;
+}
+
+.help-problems i {
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--tone);
+  color: #10131c;
+  transition: transform 220ms cubic-bezier(.2, .9, .3, 1.4);
+}
+
+.help-problems summary:hover i,
+.help-problems details[open] i { transform: rotate(-8deg) scale(1.08); }
+
+.help-problems p { padding: 0 18px 18px; }
+
+.help-problems details > a {
+  display: inline-block;
+  margin: -6px 18px 18px;
+  color: var(--tone);
+  font-size: 15px;
+}
+
+/* Good to know: one quiet sheet, a pepper turns to the open answer. */
+
+.help-general {
+  padding: 22px 22px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.help-general details + details { border-top: 1px solid var(--line); }
+
+.help-general summary {
+  gap: 14px;
+  padding: 16px 0;
+  font-size: 16px;
+}
+
+.help-general svg {
+  flex: none;
+  width: 18px;
+  height: 25px;
+  color: #7d88a0;
+  transition: transform 220ms ease, color 220ms ease;
+}
+
+.help-general summary:hover svg { color: var(--thread); }
+
+.help-general details[open] svg {
+  color: var(--grade-rare);
+  transform: rotate(90deg);
+}
+
+.help-general p { max-width: 70ch; padding: 0 0 20px 32px; }
+
+/* A person: Qoplon looks over the edge of the card. */
 
 .help-admin,
 #app .help-admin {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px 24px;
-  padding: 20px;
-  border-radius: 14px;
-  background: var(--panel);
+  gap: 16px 28px;
+  overflow: hidden;
+  padding: 40px 24px 24px;
+  border-radius: 18px;
+  background:
+    url("/rim.svg") 0 0 / 24px repeat-x,
+    linear-gradient(165deg, #26337a, #151b33);
 }
 
-#app .help-admin { margin-top: 28px; }
+.help-admin img {
+  align-self: flex-end;
+  height: auto;
+  margin-bottom: -24px;
+}
 
-.help-admin div { flex: 1 1 260px; }
+.help-admin > div:not(.help-admin-links) { flex: 1 1 280px; }
+
+.help-admin h2,
+#app .help-admin h2 { margin: 0; }
 
 .help-admin p,
 #app .help-admin p {
   margin: 6px 0 0;
-  color: #aab3c5;
+  color: #c4ccec;
   font-size: 15px;
   line-height: 1.5;
+}
+
+.help-admin-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
 }
 
 .help-admin a {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
   min-height: 44px;
-  padding: 0 18px;
+  color: var(--text);
+}
+
+.help-admin .help-admin-main {
+  gap: 9px;
+  padding: 0 20px;
   border-radius: 8px;
-  background: var(--blue);
-  color: #fff;
+  background: #fff;
+  color: #12183a;
   font-weight: 700;
   text-decoration: none;
+}
+
+@media (max-width: 620px) {
+  .help-head img { width: 104px; }
+
+  .help-general { padding: 18px 16px 4px; }
+
+  .help-admin img {
+    order: 1;
+    margin: 0 auto -24px;
+  }
 }

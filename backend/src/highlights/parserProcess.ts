@@ -55,6 +55,14 @@ const outputSchema: z.ZodType<DemoParserOutput> = z.object({
       isAlive: z.boolean().nullable(),
     })),
   })),
+  saves: z.array(z.object({
+    eventIndex: z.number().int().nonnegative(),
+    roundNumber: z.number().int().positive(),
+    saverSteamId: z.string().regex(/^[0-9]{17}$/),
+    savedSteamId: z.string().regex(/^[0-9]{17}$/),
+    healthLeft: z.number().int().positive(),
+    reactionMs: z.number().int().nonnegative(),
+  })).nullable().optional(),
 });
 
 export class DemoParserProcessError extends Error {

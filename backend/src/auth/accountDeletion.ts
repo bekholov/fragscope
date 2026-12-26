@@ -45,6 +45,7 @@ export async function deleteAccount(
     for (const { provider, provider_user_id: id } of accounts) {
       if (provider === "telegram") {
         await client.query("DELETE FROM telegram_bot_users WHERE telegram_user_id = $1", [id]);
+        await client.query("DELETE FROM support_messages WHERE telegram_user_id = $1", [id]);
         await client.query("DELETE FROM telegram_link_attempts WHERE telegram_user_id = $1", [id]);
         continue;
       }

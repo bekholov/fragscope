@@ -14,6 +14,17 @@ export const privacyPaths: Record<Language, string> = {
   EN: "/en/privacy",
 };
 
+/** The words people search for are part of the address. */
+export const codeGuidePaths: Record<Language, string> = {
+  UZ: "/cs2-match-kodi",
+  RU: "/ru/kod-matcha-cs2",
+  EN: "/en/cs2-match-code",
+};
+
+export function isCodeGuidePath(pathname: string): boolean {
+  return Object.values(codeGuidePaths).includes(pathname.replace(/\/$/, ""));
+}
+
 export function isPrivacyPath(pathname: string): boolean {
   return Object.values(privacyPaths).includes(pathname.replace(/\/$/, ""));
 }
