@@ -156,7 +156,7 @@ function SteamHomePage({
           {rarest.length > 0 ? (
             <button
               type="button"
-              className="text-button section-link"
+              className="text-button section-link is-short"
               onClick={() => onNavigate("clips")}
             >
               {t.viewAll}<ArrowRight size={15} aria-hidden="true" />

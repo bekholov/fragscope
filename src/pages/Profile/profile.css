@@ -1,0 +1,376 @@
+.profile {
+  gap: 26px;
+}
+
+/* Weak on purpose: the sign-in box and the card keep their own spacing. */
+:where(.profile-columns) p {
+  margin: 0;
+}
+
+.profile-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 400px) minmax(0, 560px);
+  gap: 32px;
+  align-items: start;
+}
+
+/* The player's card */
+
+.passport {
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(160deg, #26337a, #151b33 70%);
+}
+
+.passport-rim {
+  height: 22px;
+  background: url("/rim.svg") 0 0 / 22px 22px repeat-x;
+}
+
+.passport-player {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 22px 20px 16px;
+}
+
+.passport-player img,
+.passport-letter {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--grade-rare);
+  object-fit: cover;
+}
+
+.passport-letter {
+  display: grid;
+  background: #1b2140;
+  font: 800 36px/1 var(--display);
+  place-items: center;
+}
+
+.passport-player div {
+  min-width: 0;
+}
+
+.passport-player strong {
+  display: block;
+  font: 800 36px/1 var(--display);
+  overflow-wrap: anywhere;
+}
+
+.passport-player p {
+  margin-top: 6px;
+  color: #c4ccec;
+  font-size: 15px;
+}
+
+.passport-usage {
+  padding: 0 20px 20px;
+}
+
+.passport-usage p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.passport-usage div {
+  height: 8px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ink);
+}
+
+.passport-usage i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--grade-rare);
+}
+
+.passport ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid rgb(255 255 255 / 11%);
+  list-style: none;
+}
+
+.passport li {
+  display: grid;
+  padding: 14px 4px;
+  color: #c4ccec;
+  justify-items: center;
+}
+
+.passport li svg {
+  width: 24px;
+  height: 32px;
+  margin-bottom: 5px;
+  color: #5a668f;
+}
+
+.passport li strong {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.passport li small {
+  font-size: 13px;
+}
+
+.passport .is-linked small {
+  color: var(--ok);
+}
+
+/* Connections */
+
+.profile-settings {
+  display: grid;
+  gap: 24px;
+}
+
+.profile-settings h2 {
+  margin: 0 2px 10px;
+  font-size: 18px;
+}
+
+.connections {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--panel);
+}
+
+.connection + .connection {
+  border-top: 1px solid var(--line);
+}
+
+.connection-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  list-style: none;
+}
+
+summary.connection-head {
+  cursor: pointer;
+}
+
+summary.connection-head::-webkit-details-marker {
+  display: none;
+}
+
+summary.connection-head:hover {
+  background: var(--panel-raised);
+}
+
+summary.connection-head:focus-visible {
+  outline: 2px solid var(--blue-text);
+  outline-offset: -2px;
+}
+
+.connection-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: #1c2233;
+  place-items: center;
+}
+
+.connection-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+.connection-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.connection-text strong {
+  font-size: 16px;
+}
+
+.connection-text small {
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.connection-text .is-problem {
+  color: #ff9a94;
+}
+
+.connection-more {
+  flex: none;
+  color: #8390ab;
+}
+
+.connection-body {
+  display: grid;
+  gap: 14px;
+  padding: 2px 16px 18px 74px;
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.connection-body a:not(.moment-main) {
+  color: var(--blue-text);
+}
+
+.connection-body code {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.connection-body .moment-main {
+  justify-self: start;
+  text-decoration: none;
+}
+
+.connection-body > button:not(.moment-main),
+.steam-match-history-actions button {
+  min-height: 42px;
+  justify-self: start;
+  padding: 0 16px;
+  border: 1px solid #3a435a;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.connection-body button:disabled,
+.switch:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.connection-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+
+.connection-identity img {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+}
+
+.steam-match-history-actions button[type="submit"] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 31px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: #3a435a;
+  transition: background 160ms ease;
+}
+
+.switch::before {
+  position: absolute;
+  inset: -7px 0;
+  content: "";
+}
+
+.switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: transform 160ms ease;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--blue);
+}
+
+.switch[aria-checked="true"]::after {
+  transform: translateX(21px);
+}
+
+.profile-logout {
+  min-height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: #171c28;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.profile-logout:hover {
+  background: #202738;
+}
+
+.profile .admin-door {
+  margin: 20px 0 0;
+}
+
+.profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 992px;
+  font-size: 15px;
+}
+
+.profile-links > a {
+  color: var(--dim);
+}
+
+.profile-links .delete-account,
+.profile-links .delete-account-open {
+  margin-top: 0;
+}
+
+.profile-links .delete-account-open {
+  color: #ff9a94;
+}
+
+@media (max-width: 1080px) {
+  .profile-columns {
+    grid-template-columns: minmax(0, 560px);
+    gap: 26px;
+  }
+
+  .profile-links {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 720px) {
+  .connection-body {
+    padding-left: 16px;
+  }
+}

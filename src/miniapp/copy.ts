@@ -231,15 +231,4 @@ export function guessLanguage(code: string | undefined): AppLanguage {
   return short === "uz" || short === "ru" ? short : "en";
 }
 
-const uzMonths = [
-  "yanvar", "fevral", "mart", "aprel", "may", "iyun",
-  "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr",
-];
-
-// Phones often have no Uzbek dates, so those are written here.
-export function dayText(value: string, language: AppLanguage): string {
-  const date = new Date(value);
-  return language === "uz"
-    ? `${date.getDate()}-${uzMonths[date.getMonth()]}`
-    : date.toLocaleDateString(language, { day: "numeric", month: "long" });
-}
+export { dayText } from "../dayText";

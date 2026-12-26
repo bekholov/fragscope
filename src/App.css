@@ -745,7 +745,6 @@ footer span {
   }
 }
 
-
 /* Nishon Mobile Navigation */
 
 .mobile-nav {
@@ -776,18 +775,6 @@ footer span {
 .clips-page {
   min-height: 75vh;
   padding: 24px 0;
-}
-
-.clips-page h1 {
-  color: #ffffff;
-  font-size: 34px;
-  font-weight: 800;
-  margin: 16px 0 8px;
-}
-
-.clips-page > p {
-  color: #858995;
-  font-size: 15px;
 }
 
 .clips-toolbar {
@@ -1134,28 +1121,6 @@ footer span {
   margin-bottom: 24px;
 }
 
-.library-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 14px 0;
-}
-
-.library-tabs button {
-  border: 1px solid #292c35;
-  border-radius: 999px;
-  background: #14161c;
-  color: #c8cad2;
-  padding: 8px 12px;
-  cursor: pointer;
-}
-
-.library-tabs button.active {
-  border-color: #4b69ff;
-  background: rgba(75, 105, 255, 0.12);
-  color: #fff;
-}
-
 .library-filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
@@ -1181,48 +1146,9 @@ footer span {
   color: #f4f4f5;
 }
 
-.profile-account-section {
-  margin-top: 28px;
-  border: 1px solid #292a32;
-  background: #14151a;
-  border-radius: 12px;
-  padding: 22px;
-  max-width: 760px;
-}
-
-.profile-account-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: start;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.profile-account-heading h2 {
-  margin: 7px 0 0;
-  font-size: 20px;
-}
-
-.account-status {
-  border: 1px solid #393a43;
-  border-radius: 999px;
-  color: #858995;
-  padding: 7px 10px;
-  font-size: 12.5px;
-  font-weight: 800;
-}
-
-.account-status.linked {
-  border-color: #3d6a51;
-  color: #65d69a;
-  background: #17251e;
-}
-
 .profile-account-note,
-.profile-account-warning,
 .profile-account-success,
-.profile-account-error,
-.profile-linked-account p {
+.profile-account-error {
   font-size: 14px;
   line-height: 1.6;
 }
@@ -1231,81 +1157,12 @@ footer span {
   color: #a6a9b2;
 }
 
-.profile-account-warning {
-  color: #94a6ff;
-}
-
 .profile-account-success {
   color: #65d69a;
 }
 
 .profile-account-error {
   color: #ff8a73;
-}
-
-.telegram-notification-settings {
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid #292a32;
-}
-
-.telegram-notification-settings > button {
-  border: 1px solid #324183;
-  border-radius: 7px;
-  background: #0f1326;
-  color: #94a6ff;
-  padding: 9px 13px;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.telegram-notification-settings > button:disabled {
-  cursor: not-allowed;
-  opacity: .55;
-}
-
-.telegram-link-code {
-  margin: 16px 0;
-  padding: 14px;
-  border: 1px solid #282b3a;
-  border-radius: 8px;
-  background: #111116;
-  overflow-wrap: anywhere;
-}
-
-.telegram-link-code code {
-  display: inline-block;
-  margin: 4px 0;
-  color: #94a6ff;
-  font-size: .95rem;
-  user-select: all;
-}
-
-.telegram-link-code a {
-  color: #94a6ff;
-}
-
-.telegram-link-code p:last-child {
-  color: #a7a5ad;
-  font-size: .85rem;
-}
-
-.profile-linked-account {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  border: 1px solid #292a32;
-  background: #101115;
-  border-radius: 9px;
-  padding: 12px 14px;
-}
-
-.profile-linked-account p {
-  margin: 0;
-  color: #a6a9b2;
 }
 
 .steam-statistics-card {
@@ -1356,69 +1213,6 @@ footer span {
   line-height: 1.6;
 }
 
-.provider-link-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  border-top: 1px solid #292a32;
-  padding: 18px 0;
-}
-
-.provider-link-row h3 {
-  margin: 10px 0 5px;
-  font-size: 15px;
-}
-
-.steam-provider-summary {
-  min-width: 0;
-  flex: 1;
-}
-
-.steam-provider-identity {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.steam-provider-identity img {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border: 1px solid #393a43;
-  border-radius: 9px;
-  object-fit: cover;
-  background: #101115;
-}
-
-.steam-provider-identity .profile-account-note {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.steam-provider-identity .profile-account-note strong {
-  color: #f1f2f4;
-  font-weight: 700;
-}
-
-.steam-provider-identity .profile-account-note span {
-  color: #858995;
-  font-size: 13px;
-}
-
-.provider-link-row > .steam-login-panel {
-  max-width: 520px;
-  margin-left: auto;
-}
-
-.provider-link-row > .steam-login-connected {
-  max-width: 520px;
-  margin-left: auto;
-}
-
-.provider-link-row > button,
 .faceit-link-controls button {
   background: #17181e;
   border: 1px solid #30313a;
@@ -1448,31 +1242,11 @@ footer span {
     padding: 16px;
   }
 
-  .provider-link-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .provider-link-row > .steam-login-panel {
-    width: 100%;
-    max-width: none;
-    margin-left: 0;
-  }
-
-  .provider-link-row > .steam-login-connected {
-    width: 100%;
-    max-width: none;
-    margin-left: 0;
-  }
 }
 
 @media (max-width: 650px) {
   .clips-page {
     padding: 15px;
-  }
-
-  .clips-page h1 {
-    font-size: 27px;
   }
 
   .clips-toolbar {
@@ -1806,8 +1580,7 @@ select:focus-visible {
 }
 
 .dashboard-hero h1,
-.page-hero h1,
-.clips-page h1 {
+.page-hero h1 {
   margin: 10px 0 6px;
   color: #f3f5f7;
   font-size: clamp(28px, 3.2vw, 40px);
@@ -1816,8 +1589,7 @@ select:focus-visible {
 }
 
 .dashboard-hero p,
-.page-hero p,
-.clips-page > p {
+.page-hero p {
   margin: 0;
   color: var(--text-secondary);
   font-size: 15px;
@@ -3059,10 +2831,6 @@ select:focus-visible {
   gap: 18px;
 }
 
-.clips-page h1 {
-  margin-top: 10px;
-}
-
 .clips-toolbar {
   margin: 8px 0 0;
 }
@@ -3118,8 +2886,7 @@ select:focus-visible {
 }
 
 .match-detail,
-.steam-statistics-card,
-.profile-account-section {
+.steam-statistics-card {
   border-color: var(--border-subtle);
   border-radius: 15px;
   background: var(--surface-card);
@@ -3131,18 +2898,11 @@ select:focus-visible {
   padding: 19px;
 }
 
-.library-tabs button,
 .library-filters select,
 .library-filters input {
   border-color: var(--border-subtle);
   background: #0f1216;
   color: #cbd1d8;
-}
-
-.library-tabs button.active {
-  border-color: rgba(75, 105, 255, 0.3);
-  background: var(--accent-soft);
-  color: #94a6ff;
 }
 
 .clips-empty {
@@ -3281,8 +3041,7 @@ footer span {
   }
 
   .dashboard-hero h1,
-  .page-hero h1,
-  .clips-page h1 {
+  .page-hero h1 {
     font-size: clamp(26px, 7vw, 34px);
   }
 
@@ -3484,46 +3243,6 @@ footer span {
   }
 }
 
-.steam-match-history {
-  margin-top: 24px;
-  padding: 18px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: var(--surface-inset);
-}
-
-.steam-match-history .profile-account-heading {
-  margin-bottom: 10px;
-}
-
-.steam-match-history .profile-account-heading h2 {
-  font-size: 17px;
-}
-
-.steam-match-history-icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  place-items: center;
-  border: 1px solid rgba(75, 105, 255, 0.22);
-  border-radius: 9px;
-  background: var(--accent-soft);
-  color: #94a6ff;
-}
-
-.steam-match-history-status {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #a9b3bd;
-  font-size: 13px;
-}
-
-.steam-match-history-status svg {
-  color: #94a6ff;
-}
-
 .steam-match-history-form {
   display: grid;
   gap: 13px;
@@ -3585,35 +3304,7 @@ footer span {
   gap: 9px;
 }
 
-.steam-match-history-actions button,
-.steam-match-history > div > button {
-  min-height: 37px;
-  padding: 0 13px;
-  border: 1px solid rgba(75, 105, 255, 0.35);
-  border-radius: 8px;
-  background: var(--accent-soft);
-  color: #94a6ff;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.steam-match-history-actions .button-secondary {
-  border-color: var(--border-strong);
-  background: #171b20;
-  color: #b7c0ca;
-}
-
-.steam-match-history-actions button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
 @media (max-width: 700px) {
-  .steam-match-history {
-    padding: 14px;
-  }
 
   .steam-match-history-actions {
     display: grid;
@@ -3634,17 +3325,9 @@ a.sidebar-bottom {
   font-size: 15px;
 }
 
-.profile-account-note a {
-  color: var(--blue-text);
-}
-
 .mobile-nav-item small {
   font-size: 11px;
   letter-spacing: -0.02em;
-}
-
-.profile-account-section .soon {
-  margin: 20px 0;
 }
 
 .video-delete-ask button {
@@ -3699,7 +3382,8 @@ a.sidebar-bottom {
   margin-bottom: 30px;
   padding: 16px 20px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--grade-rare) 10%, var(--panel));
+  background: var(--panel);
+  border-left: 4px solid var(--grade-rare);
 }
 
 .shared-note h2 {
@@ -3722,15 +3406,9 @@ a.sidebar-bottom {
   gap: 10px 16px;
 }
 
-.shared-note a,
-.profile-privacy {
+.shared-note a {
   color: var(--blue-text);
   font-size: 15px;
-}
-
-.profile-privacy {
-  display: inline-block;
-  margin-top: 16px;
 }
 
 /* The owner also has a link to the admin panel above the last one. */
@@ -3896,4 +3574,24 @@ a.sidebar-bottom {
   border-color: var(--grade-covert);
   background: #b3261e;
   color: #fff;
+}
+
+/* The open section: bright text and a pepper, as in the phone menu. */
+.nav-item.active {
+  color: #fff;
+}
+
+.nav-item .nav-pepper {
+  margin: 0 0 0 auto;
+}
+
+.section-link.is-short {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 880px) {
+  .nav-item .nav-pepper {
+    display: none;
+  }
 }

@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { AuthSessionResponse } from "../../auth/api";
 import { unlinkProvider } from "../../auth/api";
 import type { Translations } from "../../i18n/types";
+import ConnectionRow from "./ConnectionRow";
+import { SteamIcon } from "./providerIcons";
 import SteamLoginPanel from "./SteamLoginPanel";
 import { confirmSteamUnlink } from "./steamProviderActions";
 
@@ -50,65 +52,54 @@ function SteamProviderAccount({
     }
   };
 
-  const statusLabel = authStatus === "connecting"
-    ? t.connecting
-    : authStatus === "error"
-      ? t.authError
-      : authStatus === "authenticated" && !session.authenticated
-        ? t.steamAccountLoadError
-      : account
-        ? t.steamAccountLinked
-        : t.steamAccountNotLinked;
-
-  return (
-    <>
-      <div className="steam-provider-summary">
-        <span className={account ? "account-status linked" : "account-status"}>
-          {statusLabel}
-        </span>
-        <h3>Steam</h3>
-        {account ? (
-          <>
-            <p className="profile-account-success">{t.steamLoginSuccess}</p>
-            <div className="steam-provider-identity">
-              {account.avatar_url ? (
-                <img src={account.avatar_url} alt="" referrerPolicy="no-referrer" />
-              ) : null}
-              <p className="profile-account-note">
-                <strong>{account.display_name ?? account.provider_user_id}</strong>
-                <span>{account.provider_user_id}</span>
-              </p>
-            </div>
-          </>
-        ) : authStatus === "error" ||
-          (authStatus === "authenticated" && !session.authenticated) ? (
-          <p className="profile-account-error">{t.steamAccountLoadError}</p>
-        ) : null}
-        {message === "success" ? (
-          <p className="profile-account-success">{t.steamUnlinkSuccess}</p>
-        ) : null}
+  if (account) {
+    return (
+      <ConnectionRow
+        icon={<SteamIcon />}
+        title="Steam"
+        status={account.display_name ?? account.provider_user_id}
+      >
+        <div className="connection-identity">
+          {account.avatar_url ? (
+            <img src={account.avatar_url} alt="" referrerPolicy="no-referrer" />
+          ) : null}
+          <p>{t.steamAccountLinked}<br />Steam ID: {account.provider_user_id}</p>
+        </div>
         {message === "error" ? (
-          <p className="profile-account-error">{t.steamUnlinkError}</p>
+          <p className="profile-account-error" role="alert">{t.steamUnlinkError}</p>
         ) : null}
-      </div>
-      {account ? (
-        <button
-          type="button"
-          onClick={() => void unlinkSteam()}
-          disabled={busy}
-        >
+        <button type="button" onClick={() => void unlinkSteam()} disabled={busy}>
           {busy ? t.updatingAccount : t.steamUnlinkButton}
         </button>
-      ) : authStatus === "disconnected" ||
-        (authStatus === "authenticated" && session.authenticated) ? (
-        <SteamLoginPanel
-          t={t}
-          authStatus={authStatus}
-          authSession={session}
-          onConnectSteam={onConnectSteam}
-        />
-      ) : null}
-    </>
+      </ConnectionRow>
+    );
+  }
+
+  const failed = authStatus === "error" ||
+    (authStatus === "authenticated" && !session.authenticated);
+  if (failed) return <p className="profile-account-error" role="alert">{t.steamAccountLoadError}</p>;
+  if (authStatus === "connecting") {
+    return <p className="profile-account-note" role="status">{t.connecting}</p>;
+  }
+
+  const login = (
+    <SteamLoginPanel
+      t={t}
+      authStatus={authStatus}
+      authSession={session}
+      onConnectSteam={onConnectSteam}
+    />
+  );
+  if (authStatus === "disconnected") return login;
+  return (
+    <ConnectionRow
+      icon={<SteamIcon />}
+      title="Steam"
+      status={message === "success" ? t.steamUnlinkSuccess : t.steamAccountNotLinked}
+      open
+    >
+      {login}
+    </ConnectionRow>
   );
 }
 

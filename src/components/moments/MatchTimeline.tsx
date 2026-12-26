@@ -26,7 +26,7 @@ function MatchTimeline({
 }: MatchTimelineProps) {
   const last = Math.max(rounds, 1, ...moments.map((moment) => moment.round));
   return (
-    <ol className="timeline" aria-label={label}>
+    <ol className={moments.length ? "timeline" : "timeline is-empty"} aria-label={label}>
       {Array.from({ length: last }, (_, index) => {
         const round = index + 1;
         // One marker per round: the rarest moment stands for it.

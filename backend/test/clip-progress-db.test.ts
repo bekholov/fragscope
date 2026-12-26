@@ -155,7 +155,7 @@ test("a bot message follows its clip from the queue to the end", async (context)
     };
     assert.equal(await attempt(), true);
     assert.equal(sent.length, 1);
-    assert.match(sent[0], /yubormadim/);
+    assert.match(sent[0], /Klipingiz tayyor/);
     assert.equal(await claimNextTelegramDelivery("w", 60), null);
     assert.equal(await telegramBotStore.releaseHeldClips(first.telegramId), 0);
     assert.equal(await telegramBotStore.releaseHeldClips(second.telegramId), 1);

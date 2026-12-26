@@ -65,18 +65,24 @@ function MomentCard({ t, moment, aiCaster = false, children }: MomentCardProps) 
           <dt>{t.detectedMomentKills}</dt>
           <dd>{moment.kill_count}</dd>
         </div>
-        <div>
-          <dt>{t.detectedMomentHeadshots}</dt>
-          <dd>{moment.headshot_count}</dd>
-        </div>
-        <div>
-          <dt>{t.highlightScore}</dt>
-          <dd>{moment.score ?? "—"}</dd>
-        </div>
-        <div>
-          <dt>{t.detectedMomentTimestamp}</dt>
-          <dd>{moment.timestamp_ms === null ? "—" : formatTimestamp(moment.timestamp_ms)}</dd>
-        </div>
+        {moment.headshot_count ? (
+          <div>
+            <dt>{t.detectedMomentHeadshots}</dt>
+            <dd>{moment.headshot_count}</dd>
+          </div>
+        ) : null}
+        {moment.score ? (
+          <div>
+            <dt>{t.highlightScore}</dt>
+            <dd>{moment.score}</dd>
+          </div>
+        ) : null}
+        {moment.timestamp_ms ? (
+          <div>
+            <dt>{t.detectedMomentTimestamp}</dt>
+            <dd>{formatTimestamp(moment.timestamp_ms)}</dd>
+          </div>
+        ) : null}
       </dl>
       {commentary ? (
         <div className="moment-call">

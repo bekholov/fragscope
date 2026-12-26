@@ -38,13 +38,19 @@ function playtimeLabel(t: Translations, minutes: number | null) {
     : `${wholeNumber(t, hours)} ${t.steamStatsHours}`;
 }
 
+// The one weapon players here know by a word of their own.
+const weaponLabel = (t: Translations, weapon: SteamWeapon) =>
+  weapon.id !== "sawedoff" || t.languageCode === "en"
+    ? weapon.name
+    : `${weapon.name} (${t.languageCode === "ru" ? "обрез" : "obrez"})`;
+
 const shownWeapons = 5;
 
 function WeaponRow({ t, weapon, most }: { t: Translations; weapon: SteamWeapon; most: number }) {
   return (
     <li>
       <div>
-        <strong>{weapon.name}</strong>
+        <strong>{weaponLabel(t, weapon)}</strong>
         {weapon.accuracy === null ? null : (
           <small>{t.steamStatsAccuracy} {weapon.accuracy}%</small>
         )}
@@ -98,7 +104,7 @@ function SteamSummaryView({ t, data }: { t: Translations; data: SteamCs2Statisti
           <div className="steam-picks">
             <div>
               <h3>{t.steamStatsDeadliest}</h3>
-              <strong>{weapons[0].name}</strong>
+              <strong>{weaponLabel(t, weapons[0])}</strong>
               <p>
                 {count(weapons[0].kills)} {t.steamStatsKills}
                 {weapons[0].accuracy === null

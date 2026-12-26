@@ -97,7 +97,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-26) | 77/77 o'tdi |
+| Frontend test (2026-12-26) | 79/79 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
@@ -232,6 +232,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Chizma o'zgarsa yoki yangi belgi qo'shilsa: `npm run telegram-emoji` (`backend/` dan), u to'plamni yangilaydi va `telegramEmojiIds.ts` ni qayta yozadi. ID'lar almashadi, shuning uchun darrov commit va push qiling. Faqat foydalanuvchi ruxsati bilan.
 - Ilova tugmasi: "‹ Menyu" bor har xabarda yonida "Ilova" (`withAppButton`), chap pastdagi tugma nomi odamning tilida (`appMenuButton`, /start da va til almashganda yoziladi). Ekran pastiga qotiriladigan klaviatura tugmasi qilmang: undan ochilgan ilovaga Telegram `initData` bermaydi, kirish ishlamaydi.
 - Haqiqiy Telegramga sinov xabari yuborildi: 26 ta belgi va 7 ta tugma belgisi qabul qilindi. Botning ochiq tavsifi va buyruqlar menyusi (B variant) ham yozildi.
+
+## Profil "O'yinchi pasporti" va mayda tuzatishlar (2026-12-26)
+
+- Profil (`src/pages/Profile/`): do'ppi hoshiyali karta (`PlayerPassport.tsx`: rasm, ism, tarif, shu oydagi kliplar, uchta ulanish qalampiri), ostida ulanishlar ro'yxati (`components/auth/ConnectionRow.tsx`). Ulangan qator yopiq turadi, bosilsa ID va uzish tugmasi chiqadi; ulanmagani ochiq turadi. "Sessiyani yangilash" tugmasi olib tashlandi.
+- Kliplar: "Yaratilmagan / Jarayonda" tablari olib tashlandi (ular doim bo'sh edi), qidiruv va filtrlar 3 tadan ko'p klip bo'lganda chiqadi. Moment kartasida bo'sh yoki 0 qiymatlar ko'rsatilmaydi.
+- Sana "26-dekabr", vaqt "5 daqiqa oldin" ko'rinishida: `src/dayText.ts`, mini app ham shundan oladi. "Umumiy kompyuterdamisiz?" oynasi telefonda chiqmaydi.
+- Bosh sahifada tarif va savollarda bot klipni faqat `@nishoncs2` obunachilariga yuborishi yozilgan. Botdagi obuna matnlari yumshatildi.
+- Lokal brauzerda o'ylab topilgan ma'lumot bilan 390, 800 va 1280 pikselda sinaldi. Ko'rilmagan: haqiqiy akkaunt, 3 tadan ko'p klip bilan filtrlar, profildagi admin bloki.
 
 ## Majburiy kanal obunasi (2026-12-26)
 

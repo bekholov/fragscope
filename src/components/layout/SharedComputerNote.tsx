@@ -12,6 +12,11 @@ function isOwnComputer(userId: string): boolean {
   }
 }
 
+// Nobody sits down at a shared phone: only a computer gets the question.
+function isPhone(): boolean {
+  return window.matchMedia?.("(hover: none) and (pointer: coarse)").matches ?? false;
+}
+
 type SharedComputerNoteProps = {
   userId: string;
   t: Translations;
@@ -22,7 +27,7 @@ type SharedComputerNoteProps = {
 // so the next person on the same computer is asked again.
 function SharedComputerNote({ userId, t, onLogout }: SharedComputerNoteProps) {
   const [hidden, setHidden] = useState(() =>
-    Boolean(WebApp.initData) || isOwnComputer(userId)
+    Boolean(WebApp.initData) || isPhone() || isOwnComputer(userId)
   );
   if (hidden) return null;
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import NavPepper from "../navigation/NavPepper";
 import type { NavigationId, NavigationItem } from "../../types/navigation";
 
 type SidebarProps = {
@@ -33,6 +34,7 @@ function Sidebar({ menu, active, sectionLabel, backLabel, adminLink, onNavigate 
           >
             <item.icon className="nav-icon" size={18} strokeWidth={1.8} />
             <span className="nav-label">{item.label}</span>
+            {active === item.id ? <NavPepper /> : null}
           </button>
         ))}
         {adminLink}

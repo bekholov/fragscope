@@ -695,7 +695,7 @@ test("leaving the channel brings a warning and coming back brings the clips", as
   });
   const chat = bot({ held: 2 });
   await chat.update(change("member", "left"));
-  assert.match(chat.last("sendMessage")?.text ?? "", /chiqib ketdingiz/);
+  assert.match(chat.last("sendMessage")?.text ?? "", /chiqibsiz/);
   await chat.update(change("left", "member"));
   assert.match(chat.last("sendMessage")?.text ?? "", /yuboryapman/);
   assert.equal(chat.calls.length, 2);

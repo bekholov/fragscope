@@ -4,6 +4,7 @@ import { formatMapName } from "../../components/maps/mapName";
 import DemoUpload from "../../components/moments/DemoUpload";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import MomentCard from "../../components/moments/MomentCard";
+import { dayText } from "../../dayText";
 import type { Translations } from "../../i18n/types";
 import type {
   FaceitDemoMoment,
@@ -55,7 +56,7 @@ function MatchRow({
         <h2>{formatMapName(match.map_name, t.matchMapUnknown)}</h2>
         {match.is_faceit ? <span className="match-source">FACEIT</span> : null}
         {date ? (
-          <time dateTime={date}>{new Date(date).toLocaleDateString(t.languageCode)}</time>
+          <time dateTime={date}>{dayText(date, t.languageCode)}</time>
         ) : null}
         <span>
           {ready && match.round_count

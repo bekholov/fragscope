@@ -93,7 +93,6 @@ function ClipsPage({
   const [sortFilter, setSortFilter] = useState<"score" | "recent">("score");
   const [retryingRenderId, setRetryingRenderId] = useState<string | null>(null);
   const [renderRetryError, setRenderRetryError] = useState(false);
-  const [libraryTab, setLibraryTab] = useState<"all" | "uncreated" | "progress" | "created">("all");
   const [librarySearch, setLibrarySearch] = useState("");
   const [creatingMomentId, setCreatingMomentId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<{
@@ -214,6 +213,9 @@ function ClipsPage({
   const openMoments = faceitMoments.filter((moment) =>
     moment.render_status !== "completed" || !clippedMoments.has(moment.moment_id)
   );
+
+  // A handful of clips is seen at a glance; filters would only push them down.
+  const filtering = faceitEnabled || videos.length > 3;
 
   const momentsStatus = !authenticated
     ? "unauthenticated"
@@ -368,8 +370,10 @@ function ClipsPage({
 
   return (
     <div className="clips-page">
-      <h1>{t.clips}</h1>
-      <p>{t.clipsSubtitle}</p>
+      <header className="dash-head">
+        <h1>{t.clips}</h1>
+        <p>{t.clipsSubtitle}</p>
+      </header>
 
       {faceitEnabled ? (
         <ClipsToolbar
@@ -683,105 +687,83 @@ function ClipsPage({
           <p className="match-detail-error" role="alert">{t.highlightLibraryError}</p>
         ) : libraryStatus === "ready" ? (
           <>
-            <div className="library-tabs" role="tablist" aria-label={t.highlightLibraryTitle}>
-              {([
-                ["all", t.libraryTabAll, faceitMoments.filter((moment) =>
-                  moment.render_status !== "completed"
-                ).length + videos.length],
-                ["uncreated", t.libraryTabUncreated, faceitMoments.filter((moment) => !moment.render_job_id).length],
-                ["progress", t.libraryTabInProgress, faceitMoments.filter((moment) =>
-                  ["queued", "processing"].includes(moment.render_status ?? "")
-                ).length],
-                ["created", t.libraryTabCreated, videos.length],
-              ] as const).map(([tab, label, count]) => (
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={libraryTab === tab}
-                  className={libraryTab === tab ? "active" : ""}
-                  key={tab}
-                  onClick={() => setLibraryTab(tab)}
-                >
-                  {label} ({count})
-                </button>
-              ))}
-            </div>
-            <div className="library-filters">
-              <label>
-                {t.librarySearch}
-                <input
-                  type="search"
-                  value={librarySearch}
-                  onChange={(event) => setLibrarySearch(event.target.value)}
-                  placeholder={t.librarySearch}
-                />
-              </label>
-              <label>
-                {t.clipsEventFilter}
-                <select value={eventFilter} onChange={(event) => setEventFilter(event.target.value)}>
-                  <option value="all">{t.clipsFilterAny}</option>
-                  {Object.entries(momentTitleKey).map(([eventType, key]) => (
-                    <option key={eventType} value={eventType}>{t[key]}</option>
-                  ))}
-                </select>
-              </label>
-              {faceitEnabled ? (
+            {filtering ? (
+              <div className="library-filters">
                 <label>
-                  {t.clipsSourceFilter}
-                  <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+                  {t.librarySearch}
+                  <input
+                    type="search"
+                    value={librarySearch}
+                    onChange={(event) => setLibrarySearch(event.target.value)}
+                    placeholder={t.librarySearch}
+                  />
+                </label>
+                <label>
+                  {t.clipsEventFilter}
+                  <select value={eventFilter} onChange={(event) => setEventFilter(event.target.value)}>
                     <option value="all">{t.clipsFilterAny}</option>
-                    <option value="steam">{t.clipsSourceSteam}</option>
-                    <option value="faceit">{t.clipsSourceFaceit}</option>
+                    {Object.entries(momentTitleKey).map(([eventType, key]) => (
+                      <option key={eventType} value={eventType}>{t[key]}</option>
+                    ))}
                   </select>
                 </label>
-              ) : null}
-              <label>
-                {t.clipsMatchFilter}
-                <select value={matchFilter} onChange={(event) => setMatchFilter(event.target.value)}>
-                  <option value="all">{t.clipsFilterAny}</option>
-                  {[...new Set(videos.map((video) => video.provider_match_id))].map((id) => (
-                    <option key={id} value={id}>
-                      {(() => {
-                        const video = videos.find((item) => item.provider_match_id === id);
-                        const map = formatMapName(video?.map_name ?? null, t.matchMapUnknown);
-                        return `${map}, ${id.slice(-5)}`;
-                      })()}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                {t.clipsDateFilter}
-                <select
-                  value={dateFilter}
-                  onChange={(event) => {
-                    setDateFilter(event.target.value);
-                    setDateReference(Date.now());
-                  }}
-                >
-                  <option value="all">{t.clipsFilterAny}</option>
-                  <option value="7d">{t.clipsDate7d}</option>
-                  <option value="30d">{t.clipsDate30d}</option>
-                </select>
-              </label>
-              <label>
-                {t.clipsSortFilter}
-                <select
-                  value={activeFilter === "best" ? "score" : sortFilter}
-                  onChange={(event) => setSortFilter(event.target.value as "score" | "recent")}
-                >
-                  <option value="score">{t.clipsSortScore}</option>
-                  <option value="recent">{t.clipsSortRecent}</option>
-                </select>
-              </label>
-            </div>
+                {faceitEnabled ? (
+                  <label>
+                    {t.clipsSourceFilter}
+                    <select value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)}>
+                      <option value="all">{t.clipsFilterAny}</option>
+                      <option value="steam">{t.clipsSourceSteam}</option>
+                      <option value="faceit">{t.clipsSourceFaceit}</option>
+                    </select>
+                  </label>
+                ) : null}
+                <label>
+                  {t.clipsMatchFilter}
+                  <select value={matchFilter} onChange={(event) => setMatchFilter(event.target.value)}>
+                    <option value="all">{t.clipsFilterAny}</option>
+                    {[...new Set(videos.map((video) => video.provider_match_id))].map((id) => (
+                      <option key={id} value={id}>
+                        {(() => {
+                          const video = videos.find((item) => item.provider_match_id === id);
+                          const map = formatMapName(video?.map_name ?? null, t.matchMapUnknown);
+                          return `${map}, ${id.slice(-5)}`;
+                        })()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t.clipsDateFilter}
+                  <select
+                    value={dateFilter}
+                    onChange={(event) => {
+                      setDateFilter(event.target.value);
+                      setDateReference(Date.now());
+                    }}
+                  >
+                    <option value="all">{t.clipsFilterAny}</option>
+                    <option value="7d">{t.clipsDate7d}</option>
+                    <option value="30d">{t.clipsDate30d}</option>
+                  </select>
+                </label>
+                <label>
+                  {t.clipsSortFilter}
+                  <select
+                    value={activeFilter === "best" ? "score" : sortFilter}
+                    onChange={(event) => setSortFilter(event.target.value as "score" | "recent")}
+                  >
+                    <option value="score">{t.clipsSortScore}</option>
+                    <option value="recent">{t.clipsSortRecent}</option>
+                  </select>
+                </label>
+              </div>
+            ) : null}
             {(() => {
               const cutoff = dateFilter === "all"
                 ? null
                 : dateReference - (dateFilter === "7d" ? 7 : 30) * 24 * 60 * 60 * 1000;
               const visible = videos
-                .filter((video) =>
-                  (libraryTab !== "uncreated" && libraryTab !== "progress") &&
+                .filter((video) => !filtering || (
                   (sourceFilter === "all" || video.source_provider === sourceFilter) &&
                   (eventFilter === "all" || video.moment_type === eventFilter) &&
                   (matchFilter === "all" || video.provider_match_id === matchFilter) &&
@@ -793,8 +775,8 @@ function ClipsPage({
                   (activeFilter === "all" ||
                     activeFilter === "best" ||
                     (activeFilter === "clutches" && video.moment_type.startsWith("clutch_")) ||
-                    (activeFilter === "aces" && video.moment_type === "ace")),
-                )
+                    (activeFilter === "aces" && video.moment_type === "ace"))
+                ))
                 .sort((left, right) => {
                   if (activeFilter === "best" || sortFilter === "score") {
                     return (right.score ?? -1) - (left.score ?? -1);
@@ -815,7 +797,12 @@ function ClipsPage({
                   ))}
                 </div>
               ) : (
-                <p className="muted">{t.highlightLibraryEmpty}</p>
+                <div className="dash-empty">
+                  {videos.length === 0 ? (
+                    <img src="/nishoncha.svg" alt="" width={120} height={113} />
+                  ) : null}
+                  {t.highlightLibraryEmpty}
+                </div>
               );
             })()}
           </>
