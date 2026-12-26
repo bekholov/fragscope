@@ -86,7 +86,7 @@ test("parts of an uploaded demo pass through the bucket", async () => {
 
 test("clips are stored in, read from and removed from the bucket", async () => {
   const fake = await fakeBucket();
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-r2-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-r2-"));
   try {
     const storage = new R2VideoStorage(fake.bucket);
     const userId = randomUUID();
@@ -185,7 +185,7 @@ test("R2 and bot settings are checked together", () => {
   const all = {
     ...process.env,
     R2_ENDPOINT: `https://${"a".repeat(32)}.r2.cloudflarestorage.com`,
-    R2_BUCKET: "fragscope", R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "secret",
+    R2_BUCKET: "nishon", R2_ACCESS_KEY_ID: "id", R2_SECRET_ACCESS_KEY: "secret",
     RUN_TELEGRAM_BOT: "true", RUN_DATABASE_BACKUP: "true", TELEGRAM_BOT_TOKEN: "1:a",
   };
   assert.equal(parseBackendConfig(all).RUN_TELEGRAM_BOT, true);
@@ -202,7 +202,7 @@ test("R2 and bot settings are checked together", () => {
 
 test("all clips of one person are deleted and nobody else's", async () => {
   const fake = await fakeBucket();
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-r2-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-r2-"));
   try {
     const path = join(directory, "clip.mp4");
     await writeFile(path, "clip");

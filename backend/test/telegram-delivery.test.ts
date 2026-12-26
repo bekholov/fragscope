@@ -6,7 +6,7 @@ import test from "node:test";
 import { sendTelegramVideo } from "../src/highlights/telegramNotifications.js";
 
 test("sends a validated video as a private Telegram upload, not a URL", async () => {
-  const directory = await mkdtemp(resolve(tmpdir(), "fragscope-telegram-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "nishon-telegram-"));
   const videoPath = resolve(directory, "clip.mp4");
   await writeFile(videoPath, Buffer.from("validated-mp4-content"));
   let requestUrl = "";
@@ -48,7 +48,7 @@ test("sends a validated video as a private Telegram upload, not a URL", async ()
 });
 
 test("rejects oversized videos before making a Telegram request", async () => {
-  const directory = await mkdtemp(resolve(tmpdir(), "fragscope-telegram-limit-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "nishon-telegram-limit-"));
   const videoPath = resolve(directory, "clip.mp4");
   await writeFile(videoPath, Buffer.from("too large"));
   let requested = false;

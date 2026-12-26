@@ -31,7 +31,7 @@ const noFfmpeg = spawnSync(config.FFMPEG_PATH, ["-version"]).status !== 0;
 test("ffmpeg keeps a clip that is hard to compress under the limit", {
   skip: noFfmpeg && "ffmpeg is not installed",
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-encode-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-encode-"));
   try {
     const source = join(directory, "raw.mp4");
     const output = join(directory, "clip.mp4");

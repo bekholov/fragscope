@@ -11,7 +11,7 @@ test("request serialization omits query strings and headers", () => {
     method: "GET",
     url: "/api/auth/steam/callback?openid.sig=secret&state=state-token",
     headers: {
-      host: "app.fragscope.example",
+      host: "app.nishon.example",
       cookie: "session-secret",
       authorization: "Bearer private-token",
     },
@@ -21,7 +21,7 @@ test("request serialization omits query strings and headers", () => {
   assert.deepEqual(serialized, {
     method: "GET",
     url: "/api/auth/steam/callback",
-    hostname: "app.fragscope.example",
+    hostname: "app.nishon.example",
     remoteAddress: "127.0.0.1",
   });
   assert(!JSON.stringify(serialized).includes("secret"));

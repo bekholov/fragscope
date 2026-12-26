@@ -7,7 +7,7 @@ import test from "node:test";
 import { LocalPrivateVideoStorage } from "../src/highlights/videoStorage.js";
 
 test("private video storage scopes files to an owner and verifies content hashes", async () => {
-  const root = await mkdtemp(resolve(tmpdir(), "fragscope-video-storage-"));
+  const root = await mkdtemp(resolve(tmpdir(), "nishon-video-storage-"));
   const inputPath = resolve(root, "rendered.mp4");
   const storageRoot = resolve(root, "private");
   const storage = new LocalPrivateVideoStorage(storageRoot);

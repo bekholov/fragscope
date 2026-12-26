@@ -1,4 +1,4 @@
-# FRAGSCOPE Backend
+# Nishon Backend
 
 ## Requirements
 
@@ -25,7 +25,7 @@ PostgreSQL 14 or newer must be running and the database in `DATABASE_URL` must
 already exist. Example local connection:
 
 ```text
-postgresql://fragscope:fragscope@127.0.0.1:5432/fragscope
+postgresql://nishon:nishon@127.0.0.1:5432/nishon
 ```
 
 For a Render service and PostgreSQL instance in the same region, use Render's
@@ -136,7 +136,7 @@ GET /api/auth/steam/start
 The backend creates a short-lived server-side OpenID state, redirects to Steam,
 verifies the OpenID callback, validates the Steam identity, and creates or
 links the account. The callback URL must match `STEAM_RETURN_URL`. The start route
-sets a short-lived `fragscope_steam_state` cookie and the callback rejects any
+sets a short-lived `nishon_steam_state` cookie and the callback rejects any
 other browser, so both routes must be served from the same host.
 
 The Profile page can also store a user's CS2 Match History Authentication Code
@@ -170,7 +170,7 @@ Valve API. The program reads one JSON object from stdin:
 
 ```json
 {
-  "protocol": "fragscope-cs2-demo-download-v1",
+  "protocol": "nishon-cs2-demo-download-v1",
   "shareCode": "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx",
   "outputPath": "<private temporary match.dem>"
 }
@@ -299,7 +299,7 @@ header, and tick APIs cover the data needed here. Published native packages
 include Windows x64 and Linux x64 builds; deploy the worker on a supported
 platform with the matching package binary available.
 Its Rust/N-API implementation was selected to keep parsing out of the
-JavaScript event loop; throughput has not been benchmarked with FRAGSCOPE demos.
+JavaScript event loop; throughput has not been benchmarked with Nishon demos.
 The worker's bounded concurrency and parser timeout limit resource contention.
 
 The worker processes only stored FACEIT and Steam demos whose size, CS2 demo
@@ -406,7 +406,7 @@ The adapter contract is a single JSON object on stdin:
 
 ```json
 {
-  "protocol": "fragscope-cs2-capture-v1",
+  "protocol": "nishon-cs2-capture-v1",
   "demoPath": "<private verified demo file>",
   "startTick": 1000,
   "endTick": 1800,
@@ -419,7 +419,7 @@ On failure the adapter may print `{"code":"lower_snake_case"}` as its last stder
 line; it is stored as `capture_<code>`.
 
 The adapter must render the requested in-game replay interval and exit with
-code zero only after writing a real MP4 to `outputPath`. FRAGSCOPE invokes it
+code zero only after writing a real MP4 to `outputPath`. Nishon invokes it
 without a shell, with a bounded timeout, then re-encodes using FFmpeg and
 validates MP4 format, H.264 video stream, dimensions, duration, and size with
 FFprobe before publishing private metadata. The adapter is trusted executable
@@ -473,7 +473,7 @@ database error names and codes.
 
 To keep the existing host-only CSRF cookie readable by the frontend, route
 `/api/*` through the same public origin as the static app. In a production Vite
-build, leave `VITE_FRAGSCOPE_API_URL` unset to use relative same-origin API
+build, leave `VITE_NISHON_API_URL` unset to use relative same-origin API
 paths. The development fallback remains `http://localhost:4000`. A separate
 frontend/API subdomain requires a deliberate cookie and CSRF redesign; the
 current frontend cannot read an API host-only CSRF cookie.

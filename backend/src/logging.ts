@@ -61,7 +61,7 @@ export const sensitiveLogPaths = [
   "req.headers.authorization",
   "req.headers.cookie",
   "req.headers['set-cookie']",
-  "req.headers['x-fragscope-csrf']",
+  "req.headers['x-nishon-csrf']",
   "res.headers['set-cookie']",
   "authorization",
   "cookie",

@@ -9,7 +9,7 @@ import { registerHighlightVideoRoutes } from "../src/highlights/videoRoutes.js";
 
 test("private highlight video routes enforce authentication and owner-scoped access", async () => {
   const app = Fastify();
-  const directory = await mkdtemp(resolve(tmpdir(), "fragscope-video-route-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "nishon-video-route-"));
   const filePath = resolve(directory, "video.mp4");
   const content = Buffer.from("mp4-content");
   await writeFile(filePath, content);

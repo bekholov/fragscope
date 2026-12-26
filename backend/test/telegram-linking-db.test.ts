@@ -133,7 +133,7 @@ test("PostgreSQL Telegram linking expires, consumes, and uniquely owns link code
   }
 });
 
-test("PostgreSQL Telegram unlink preserves FRAGSCOPE and FACEIT accounts and disables delivery", async (context) => {
+test("PostgreSQL Telegram unlink preserves Nishon and FACEIT accounts and disables delivery", async (context) => {
   if (
     process.env.RUN_DATABASE_TESTS !== "true" ||
     !config.TELEGRAM_BOT_TOKEN

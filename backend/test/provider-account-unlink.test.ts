@@ -118,7 +118,7 @@ test("unlink scopes deletion to the current user and rejects another user's Stea
   ]);
 });
 
-test("unlink keeps the FRAGSCOPE user and FACEIT identity while clearing only Steam caches", async () => {
+test("unlink keeps the Nishon user and FACEIT identity while clearing only Steam caches", async () => {
   const userId = randomUUID();
   const steamId = "76561198000000000";
   const fixture = makeMockDatabase({
@@ -178,7 +178,7 @@ test("unlink refuses to remove the final sign-in identity", async () => {
   assert.equal(fixture.statements.at(-1)?.sql, "ROLLBACK");
 });
 
-test("Telegram unlink preserves FACEIT and the FRAGSCOPE user and disables queued delivery", async () => {
+test("Telegram unlink preserves FACEIT and the Nishon user and disables queued delivery", async () => {
   const userId = randomUUID();
   const telegramPreferences = new Map([[userId, true]]);
   const queuedTelegramDeliveryUserIds = new Set([userId]);

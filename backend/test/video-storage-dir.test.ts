@@ -7,11 +7,11 @@ import test from "node:test";
 import Fastify from "fastify";
 
 test("video API reads from the configured VIDEO_STORAGE_DIR", async () => {
-  const directory = await mkdtemp(resolve(tmpdir(), "fragscope-video-dir-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "nishon-video-dir-"));
   const root = resolve(directory, "videos");
   Object.assign(process.env, {
     NODE_ENV: "test",
-    DATABASE_URL: "postgresql://test:test@127.0.0.1:1/fragscope",
+    DATABASE_URL: "postgresql://test:test@127.0.0.1:1/nishon",
     FRONTEND_ORIGIN: "http://localhost:5173",
     SESSION_SECRET: "video-storage-dir-test-secret-long-enough",
     STEAM_REALM: "http://localhost:4000",

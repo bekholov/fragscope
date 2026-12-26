@@ -37,7 +37,7 @@ export function createAdapterFetcher(adapter: string): SteamDemoFetcher {
       timeoutMs: downloadTimeoutMs,
       signal,
       stdin: JSON.stringify({
-        protocol: "fragscope-cs2-demo-download-v1",
+        protocol: "nishon-cs2-demo-download-v1",
         shareCode,
         outputPath,
       }),
@@ -67,7 +67,7 @@ export async function processSteamDemoAcquisition(
 ): Promise<void> {
   await acquireDemo(job, options, async (onValidating) => {
     if (!(await isStillLinked(job))) return null;
-    const directory = await mkdtemp(join(tmpdir(), "fragscope-demo-"));
+    const directory = await mkdtemp(join(tmpdir(), "nishon-demo-"));
     try {
       const demoPath = join(directory, "match.dem");
       try {

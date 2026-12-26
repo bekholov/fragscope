@@ -89,7 +89,7 @@ const noFfmpeg = spawnSync(config.FFMPEG_PATH, ["-version"]).status !== 0;
 test("ffmpeg cuts the recording without changing the game's colours", {
   skip: noFfmpeg && "ffmpeg is not installed",
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-design-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-design-"));
   try {
     for (const sound of [true, false]) {
       const seconds = sound ? 8.5 : 3;

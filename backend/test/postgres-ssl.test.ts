@@ -5,10 +5,10 @@ import { parseBackendConfig } from "../src/config.js";
 const productionConfig = {
   NODE_ENV: "production",
   DATABASE_URL: "postgresql://test:test@db.example.com:5432/test",
-  FRONTEND_ORIGIN: "https://app.fragscope.com",
+  FRONTEND_ORIGIN: "https://app.nishon.com",
   SESSION_SECRET: "G7!pM2#vR8@qL4$wZ9^xC6&nA3*eT5!k",
-  STEAM_REALM: "https://app.fragscope.com",
-  STEAM_RETURN_URL: "https://app.fragscope.com/api/auth/steam/callback",
+  STEAM_REALM: "https://app.nishon.com",
+  STEAM_RETURN_URL: "https://app.nishon.com/api/auth/steam/callback",
 };
 
 test("database SSL defaults to verified TLS in production", () => {
@@ -66,6 +66,6 @@ test("database URL SSL parameters cannot override the configured mode", () => {
   }
   assert.doesNotThrow(() => parseBackendConfig({
     ...productionConfig,
-    DATABASE_URL: `${productionConfig.DATABASE_URL}?application_name=fragscope`,
+    DATABASE_URL: `${productionConfig.DATABASE_URL}?application_name=nishon`,
   }));
 });

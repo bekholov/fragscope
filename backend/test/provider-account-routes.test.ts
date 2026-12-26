@@ -13,9 +13,9 @@ function createApp() {
       method: request.method,
       url: request.url,
       origin: request.headers.origin,
-      csrfHeader: request.headers["x-fragscope-csrf"],
-      csrfCookie: request.cookies?.fragscope_csrf,
-    }, "https://fragscope.example");
+      csrfHeader: request.headers["x-nishon-csrf"],
+      csrfCookie: request.cookies?.nishon_csrf,
+    }, "https://nishon.example");
     if (error) return reply.code(403).send({ error });
   });
   const unlinked: Array<{ userId: string; provider: string }> = [];
@@ -39,9 +39,9 @@ test("Steam unlink requires an authenticated session", async () => {
       method: "DELETE",
       url: "/api/accounts/steam",
       headers: {
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(response.statusCode, 401);
@@ -75,9 +75,9 @@ test("Steam unlink delegates only the current session owner and Steam provider",
       url: "/api/accounts/steam",
       headers: {
         authorization: "Bearer session",
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(response.statusCode, 200);
@@ -95,9 +95,9 @@ test("Telegram unlink requires the authenticated session and CSRF token", async 
       method: "DELETE",
       url: "/api/accounts/telegram",
       headers: {
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(unauthenticated.statusCode, 401);
@@ -122,9 +122,9 @@ test("Telegram unlink delegates only the current session owner and Telegram prov
       url: "/api/accounts/telegram",
       headers: {
         authorization: "Bearer session",
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(response.statusCode, 200);
@@ -142,7 +142,7 @@ test("CSRF validation rejects foreign origins", () => {
     origin: "https://attacker.example",
     csrfHeader: "csrf",
     csrfCookie: "csrf",
-  }, "https://fragscope.example"), "Invalid request origin");
+  }, "https://nishon.example"), "Invalid request origin");
 });
 
 test("only the signed-in person can delete the account, and it ends the session", async () => {
@@ -172,6 +172,6 @@ test("only the signed-in person can delete the account, and it ends the session"
     await app.close();
   }
   assert.equal(getMutationSecurityError(
-    { method: "DELETE", url: "/api/account" }, "https://fragscope.example",
+    { method: "DELETE", url: "/api/account" }, "https://nishon.example",
   ), "Invalid CSRF token");
 });

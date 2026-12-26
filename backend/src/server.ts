@@ -83,7 +83,7 @@ export const app = Fastify({
     },
   },
 });
-const steamStateCookieName = "fragscope_steam_state";
+const steamStateCookieName = "nishon_steam_state";
 const steamStateCookieOptions = {
   httpOnly: true,
   secure: config.COOKIE_SECURE === "true" || config.NODE_ENV === "production",
@@ -135,8 +135,8 @@ app.addHook("preHandler", async (request, reply) => {
     method: request.method,
     url: request.url,
     origin: request.headers.origin,
-    csrfHeader: request.headers["x-fragscope-csrf"],
-    csrfCookie: request.cookies.fragscope_csrf,
+    csrfHeader: request.headers["x-nishon-csrf"],
+    csrfCookie: request.cookies.nishon_csrf,
   }, config.FRONTEND_ORIGIN);
   if (securityError) return reply.code(403).send({ error: securityError });
 });

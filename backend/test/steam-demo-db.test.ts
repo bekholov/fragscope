@@ -22,7 +22,7 @@ test("PostgreSQL Steam demos are imported once and only for their own player", a
     return;
   }
 
-  const root = await mkdtemp(join(tmpdir(), "fragscope-steam-demo-"));
+  const root = await mkdtemp(join(tmpdir(), "nishon-steam-demo-"));
   const storage = new LocalPrivateDemoStorage(join(root, "demos"));
   const demoPath = join(root, "match.dem");
   await writeFile(demoPath, `PBDEMS2\0${randomUUID()}`);

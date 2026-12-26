@@ -90,7 +90,7 @@ const configSchema = z.object({
     .max(30_000)
     .default(10_000),
   FRONTEND_ORIGIN: z.string().url().refine(isOrigin),
-  SESSION_COOKIE_NAME: z.string().default("fragscope_session"),
+  SESSION_COOKIE_NAME: z.string().default("nishon_session"),
   SESSION_SECRET: z.string().min(32),
   SESSION_TTL_SECONDS: z.coerce.number().int().positive().default(604800),
   COOKIE_SECURE: z.enum(["true", "false"]).default("false"),

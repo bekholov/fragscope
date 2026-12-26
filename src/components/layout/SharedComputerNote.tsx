@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Translations } from "../../i18n/types";
 import { WebApp } from "../../telegramWebApp";
 
-const storageKey = "fragscope_own_computer";
+const storageKey = "nishon_own_computer";
 
 function isOwnComputer(userId: string): boolean {
   try {

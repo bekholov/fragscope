@@ -15,7 +15,7 @@ test("the mini app shows and changes only the signed person's own data", async (
     context.skip("Set a fake TELEGRAM_BOT_TOKEN");
     return;
   }
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-mini-app-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-mini-app-"));
   process.env.VIDEO_STORAGE_DIR = directory;
   const { app } = await import("../src/server.js");
   const { pool } = await import("../src/db/pool.js");
@@ -141,7 +141,7 @@ test("the mini app shows and changes only the signed person's own data", async (
     assert.equal((await post(`/api/app/clips/${first.videoId}/send`)).statusCode, 202);
 
     // A clip address opens the clip but must never delete it.
-    const csrf = { cookie: "fragscope_csrf=x", "x-fragscope-csrf": "x" };
+    const csrf = { cookie: "nishon_csrf=x", "x-nishon-csrf": "x" };
     assert.equal((await app.inject({
       method: "DELETE", url: clips[0].video, headers: csrf,
     })).statusCode, 401);

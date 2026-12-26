@@ -43,7 +43,7 @@ test("a closed Steam is opened once and reported only when it is ready", async (
 });
 
 test("a part ends when the program that started it is gone", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-part-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-part-"));
   try {
     const part = join(directory, "part.mts");
     await writeFile(part, `

@@ -14,11 +14,11 @@ const checkIntervalMs = 60 * 60_000;
 type Bucket = Pick<R2Bucket, "list" | "upload" | "delete">;
 
 function backupName(time: Date): string {
-  return `${backupPrefix}fragscope-${time.toISOString().slice(0, 19).replaceAll(":", "-")}Z.dump`;
+  return `${backupPrefix}nishon-${time.toISOString().slice(0, 19).replaceAll(":", "-")}Z.dump`;
 }
 
 export function backupTime(name: string): number {
-  const parts = /^backups\/fragscope-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)Z\.dump$/.exec(name);
+  const parts = /^backups\/(?:nishon|fragscope)-(\d{4}-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)Z\.dump$/.exec(name);
   return parts ? Date.parse(`${parts[1]}T${parts[2]}:${parts[3]}:${parts[4]}Z`) : Number.NaN;
 }
 
@@ -73,7 +73,7 @@ export async function backUpDatabase(
   now = new Date(),
   dump: (destination: string) => Promise<void> = dumpDatabase,
 ): Promise<string> {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-backup-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-backup-"));
   try {
     const path = join(directory, "database.dump");
     await dump(path);

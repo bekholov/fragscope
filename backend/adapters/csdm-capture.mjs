@@ -1,6 +1,6 @@
-// FRAGSCOPE capture adapter for CS Demo Manager (https://cs-demo-manager.com).
+// Nishon capture adapter for CS Demo Manager (https://cs-demo-manager.com).
 //
-// Reads one `fragscope-cs2-capture-v1` JSON object from stdin, records the tick
+// Reads one `nishon-cs2-capture-v1` JSON object from stdin, records the tick
 // range from the player's point of view with CS2 and writes an MP4 to
 // `outputPath`. Exits with a non-zero code and a JSON error code on stderr when
 // no video was produced. Requires Windows, CS2, Steam running and logged in,
@@ -40,7 +40,7 @@ async function readRequest() {
     isAbsolute(value) &&
     value.toLowerCase().endsWith(extension);
   if (
-    request?.protocol !== "fragscope-cs2-capture-v1" ||
+    request?.protocol !== "nishon-cs2-capture-v1" ||
     !validPath(request.demoPath, ".dem") ||
     !validPath(request.outputPath, ".mp4") ||
     !Number.isSafeInteger(request.startTick) ||

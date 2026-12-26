@@ -168,7 +168,7 @@ test("a disconnected dead player does not make an alive snapshot incomplete", ()
 });
 
 test("reads playback length from the demo file info command", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-file-info-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-file-info-"));
   const path = join(directory, "info.dem");
   const message = Buffer.from([0x0d, 0, 0, 0, 0, 0x10, 0x80, 0xc8, 0x01]);
   message.writeFloatLE(400, 1);
@@ -203,7 +203,7 @@ test("reads playback length from the demo file info command", async () => {
 });
 
 test("native parser rejects a corrupt file in its isolated child process", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-parser-invalid-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-parser-invalid-"));
   const path = join(directory, "corrupt.dem");
   try {
     await writeFile(path, Buffer.from("PBDEMS2\0corrupt"));

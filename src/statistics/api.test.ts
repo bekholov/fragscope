@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("FRAGSCOPE statistics API", () => {
+describe("Nishon statistics API", () => {
   it("loads dashboard statistics with the selected period", async () => {
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
       expect(String(input)).toContain("/api/player/dashboard?period=30d");

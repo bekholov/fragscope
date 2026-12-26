@@ -36,7 +36,7 @@ test("PostgreSQL Steam matches are discovered, downloaded and retried", async (c
   }
 
   config.STEAM_MATCH_HISTORY_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-  const root = await mkdtemp(join(tmpdir(), "fragscope-steam-sync-"));
+  const root = await mkdtemp(join(tmpdir(), "nishon-steam-sync-"));
   const storage = new LocalPrivateDemoStorage(join(root, "demos"));
   const steamId = `7656119${Math.floor(1e9 + Math.random() * 8e9)}`;
   const userId = randomUUID();

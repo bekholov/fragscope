@@ -1,6 +1,6 @@
-// FRAGSCOPE demo downloader for CS Demo Manager (https://cs-demo-manager.com).
+// Nishon demo downloader for CS Demo Manager (https://cs-demo-manager.com).
 //
-// Reads one `fragscope-cs2-demo-download-v1` JSON object from stdin, downloads
+// Reads one `nishon-cs2-demo-download-v1` JSON object from stdin, downloads
 // the match of the share code and writes the unpacked demo to `outputPath`.
 // Exits with a non-zero code and a JSON error code on stderr on failure.
 // Requires Windows, Steam running and logged in, and CS Demo Manager.
@@ -35,7 +35,7 @@ async function readRequest() {
     throw new DownloadError("request_invalid");
   }
   if (
-    request?.protocol !== "fragscope-cs2-demo-download-v1" ||
+    request?.protocol !== "nishon-cs2-demo-download-v1" ||
     typeof request.shareCode !== "string" ||
     !/^CSGO(-[A-Za-z0-9]{5}){5}$/.test(request.shareCode) ||
     typeof request.outputPath !== "string" ||

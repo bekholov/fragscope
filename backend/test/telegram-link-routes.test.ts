@@ -13,9 +13,9 @@ function createApp() {
       method: request.method,
       url: request.url,
       origin: request.headers.origin,
-      csrfHeader: request.headers["x-fragscope-csrf"],
-      csrfCookie: request.cookies?.fragscope_csrf,
-    }, "https://fragscope.example");
+      csrfHeader: request.headers["x-nishon-csrf"],
+      csrfCookie: request.cookies?.nishon_csrf,
+    }, "https://nishon.example");
     if (error) return reply.code(403).send({ error });
   });
   registerTelegramLinkRoutes(app, {
@@ -40,9 +40,9 @@ test("Telegram linking code requires an authenticated session", async () => {
       method: "POST",
       url: "/api/player/telegram/link-code",
       headers: {
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(response.statusCode, 401);
@@ -66,9 +66,9 @@ test("Telegram linking code enforces CSRF and returns only safe one-time link de
       url: "/api/player/telegram/link-code",
       headers: {
         authorization: "Bearer session",
-        origin: "https://fragscope.example",
-        cookie: "fragscope_csrf=csrf",
-        "x-fragscope-csrf": "csrf",
+        origin: "https://nishon.example",
+        cookie: "nishon_csrf=csrf",
+        "x-nishon-csrf": "csrf",
       },
     });
     assert.equal(response.statusCode, 200);

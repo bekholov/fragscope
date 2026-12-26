@@ -72,8 +72,8 @@ export function registerAdminRoutes(
         method: request.method,
         url: "",
         origin: request.headers.origin,
-        csrfHeader: request.headers["x-fragscope-csrf"],
-        csrfCookie: request.cookies?.fragscope_csrf,
+        csrfHeader: request.headers["x-nishon-csrf"],
+        csrfCookie: request.cookies?.nishon_csrf,
       }, options.site.origin);
       if (forged) return refuse(403, "csrf");
       request.adminId = owner;

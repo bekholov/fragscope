@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 
 $clipboardUrl = $null
-$oldUrl = [Environment]::GetEnvironmentVariable('FRAGSCOPE_AUDIT_DATABASE_URL', 'Process')
+$oldUrl = [Environment]::GetEnvironmentVariable('NISHON_AUDIT_DATABASE_URL', 'Process')
 $locationChanged = $false
 
 try {
@@ -13,7 +13,7 @@ try {
         Write-Error 'AUDIT_URL_MISSING' -ErrorAction Continue
         return
     }
-    $env:FRAGSCOPE_AUDIT_DATABASE_URL = $clipboardUrl.Trim()
+    $env:NISHON_AUDIT_DATABASE_URL = $clipboardUrl.Trim()
     Write-Output 'Clipboard URL qabul qilindi'
 
     @'
@@ -67,7 +67,7 @@ function logDiagnostic(event, error) {
       throw Object.assign(new Error(), { code: "TLS_VERIFICATION_DISABLED" });
     }
 
-    const raw = process.env.FRAGSCOPE_AUDIT_DATABASE_URL;
+    const raw = process.env.NISHON_AUDIT_DATABASE_URL;
     if (!raw || !raw.trim()) {
       throw Object.assign(new Error(), { code: "AUDIT_URL_MISSING" });
     }
@@ -332,7 +332,7 @@ finally {
     try {
         $clipboardUrl = $null
         [Environment]::SetEnvironmentVariable(
-            'FRAGSCOPE_AUDIT_DATABASE_URL',
+            'NISHON_AUDIT_DATABASE_URL',
             $oldUrl,
             'Process'
         )

@@ -2,7 +2,7 @@ import { resolveApiBaseUrl } from "./apiBaseUrl";
 import { WebApp } from "./telegramWebApp";
 
 export const apiBaseUrl = resolveApiBaseUrl(
-  import.meta.env.VITE_FRAGSCOPE_API_URL,
+  import.meta.env.VITE_NISHON_API_URL,
   import.meta.env.DEV,
 );
 

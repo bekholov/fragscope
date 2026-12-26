@@ -32,7 +32,7 @@ export type SteamMatchHistoryCredentialStatus = {
 };
 
 const apiBaseUrl = resolveApiBaseUrl(
-  import.meta.env.VITE_FRAGSCOPE_API_URL,
+  import.meta.env.VITE_NISHON_API_URL,
   import.meta.env.DEV,
 );
 
@@ -40,9 +40,9 @@ export function csrfHeaders(): Record<string, string> {
   if (typeof document === "undefined") return {};
   const csrfCookie = document.cookie
     .split("; ")
-    .find((cookie) => cookie.startsWith("fragscope_csrf="));
-  const csrfToken = csrfCookie?.slice("fragscope_csrf=".length);
-  return csrfToken ? { "x-fragscope-csrf": csrfToken } : {};
+    .find((cookie) => cookie.startsWith("nishon_csrf="));
+  const csrfToken = csrfCookie?.slice("nishon_csrf=".length);
+  return csrfToken ? { "x-nishon-csrf": csrfToken } : {};
 }
 
 export async function getAuthSession(): Promise<AuthSessionResponse> {

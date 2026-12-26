@@ -61,7 +61,7 @@ test("the demo downloader rejects invalid requests before using any tool", {
   skip: process.platform !== "win32",
 }, () => {
   const request = {
-    protocol: "fragscope-cs2-demo-download-v1",
+    protocol: "nishon-cs2-demo-download-v1",
     shareCode: known,
     outputPath: resolve("missing.dem"),
   };

@@ -23,7 +23,7 @@ function memoryBucket(names: string[] = []) {
   };
 }
 const day = (number: number) =>
-  `backups/fragscope-2026-11-${String(number).padStart(2, "0")}T03-00-00Z.dump`;
+  `backups/nishon-2026-11-${String(number).padStart(2, "0")}T03-00-00Z.dump`;
 const dump = (path: string) => writeFile(path, "PGDMP");
 
 test("a stopped background job starts again until it is told to end", async () => {
@@ -45,8 +45,10 @@ test("the newest copies are kept and other files are left alone", async () => {
     "backups/notes.txt", "videos/a.mp4",
   ]);
   const name = await backUpDatabase(bucket, new Date("2026-12-24T10:11:12.345Z"), dump);
-  assert.equal(name, "backups/fragscope-2026-12-24T10-11-12Z.dump");
+  assert.equal(name, "backups/nishon-2026-12-24T10-11-12Z.dump");
   assert.equal(backupTime(name), Date.parse("2026-12-24T10:11:12Z"));
+  // Copies made under the old name still count.
+  assert.equal(backupTime(name.replace("nishon", "fragscope")), backupTime(name));
   assert.equal(bucket.files.has(day(1)), false);
   assert.equal(bucket.files.has(day(2)), true);
   assert.equal(bucket.files.size, keptBackups + 2);
@@ -72,7 +74,7 @@ test("a copy is made only when the last one is a day old", async () => {
     assert.deepEqual(errors, []);
     return done.length;
   };
-  const at = (hoursAgo: number) => `backups/fragscope-${new Date(Date.now() - hoursAgo * 3_600_000)
+  const at = (hoursAgo: number) => `backups/nishon-${new Date(Date.now() - hoursAgo * 3_600_000)
     .toISOString().slice(0, 19).replaceAll(":", "-")}Z.dump`;
   assert.equal(await run([]), 1);
   assert.equal(await run([at(2), at(50)]), 0);
@@ -82,7 +84,7 @@ test("a copy is made only when the last one is a day old", async () => {
 test("a real dump can be restored", {
   skip: !process.env.TEST_PG_DUMP_RESTORE && "Set TEST_PG_DUMP_RESTORE and PG_DUMP_PATH",
 }, async () => {
-  const directory = await mkdtemp(join(tmpdir(), "fragscope-dump-"));
+  const directory = await mkdtemp(join(tmpdir(), "nishon-dump-"));
   try {
     const path = join(directory, "database.dump");
     await dumpDatabase(path);

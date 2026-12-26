@@ -14,10 +14,10 @@ test("pool applies the selected SSL mode to PostgreSQL clients", () => {
       DATABASE_URL: sslMode === "disable"
         ? "postgresql://test:test@dpg-abcdef012345-a:5432/test"
         : "postgresql://test:test@127.0.0.1:5432/test",
-      FRONTEND_ORIGIN: "https://app.fragscope.com",
+      FRONTEND_ORIGIN: "https://app.nishon.com",
       SESSION_SECRET: "G7!pM2#vR8@qL4$wZ9^xC6&nA3*eT5!k",
-      STEAM_REALM: "https://app.fragscope.com",
-      STEAM_RETURN_URL: "https://app.fragscope.com/api/auth/steam/callback",
+      STEAM_REALM: "https://app.nishon.com",
+      STEAM_RETURN_URL: "https://app.nishon.com/api/auth/steam/callback",
       TRUST_PROXY: "false",
       EXPECTED_SSL_MODE: expected,
     };

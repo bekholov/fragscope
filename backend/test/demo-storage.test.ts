@@ -24,7 +24,7 @@ const demoBytes = Buffer.concat([
 async function withStorage(
   callback: (root: string, storage: LocalPrivateDemoStorage) => Promise<void>,
 ) {
-  const root = await mkdtemp(join(tmpdir(), "fragscope-demo-storage-"));
+  const root = await mkdtemp(join(tmpdir(), "nishon-demo-storage-"));
   try {
     await callback(root, new LocalPrivateDemoStorage(root));
   } finally {

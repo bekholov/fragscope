@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseBackendConfig } from "../src/config.js";
 
 const developmentConfig = {
-  DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/fragscope",
+  DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/nishon",
   FRONTEND_ORIGIN: "http://localhost:5173",
   SESSION_SECRET: "development-secret-for-local-test-only",
   STEAM_REALM: "http://localhost:4000",
@@ -13,11 +13,11 @@ const developmentConfig = {
 const productionConfig = {
   ...developmentConfig,
   NODE_ENV: "production",
-  DATABASE_URL: "postgresql://user:pass@db.fragscope.example:5432/fragscope",
-  FRONTEND_ORIGIN: "https://app.fragscope.com",
+  DATABASE_URL: "postgresql://user:pass@db.nishon.example:5432/nishon",
+  FRONTEND_ORIGIN: "https://app.nishon.com",
   SESSION_SECRET: "G7!pM2#vR8@qL4$wZ9^xC6&nA3*eT5!k",
-  STEAM_REALM: "https://app.fragscope.com",
-  STEAM_RETURN_URL: "https://app.fragscope.com/api/auth/steam/callback",
+  STEAM_REALM: "https://app.nishon.com",
+  STEAM_RETURN_URL: "https://app.nishon.com/api/auth/steam/callback",
 };
 
 test("accepts development localhost origins and default proxy trust", () => {
@@ -37,7 +37,7 @@ test("selects explicit database SSL modes with a verified production default", (
   assert.equal(parseBackendConfig(productionConfig).DATABASE_SSL_MODE, "verify");
   assert.equal(parseBackendConfig({
     ...productionConfig,
-    DATABASE_URL: "postgresql://user:pass@dpg-abcdef012345-a:5432/fragscope",
+    DATABASE_URL: "postgresql://user:pass@dpg-abcdef012345-a:5432/nishon",
     DATABASE_SSL_MODE: "disable",
   }).DATABASE_SSL_MODE, "disable");
   assert.equal(parseBackendConfig({
@@ -53,11 +53,11 @@ test("selects explicit database SSL modes with a verified production default", (
 test("allows production plaintext only for Render internal PostgreSQL hostnames", () => {
   for (const databaseUrl of [
     productionConfig.DATABASE_URL,
-    "postgresql://user:pass@dpg-abcdef012345-a.oregon-postgres.render.com:5432/fragscope",
-    "postgresql://user:pass@dpg-abcdef012345-a.example.com:5432/fragscope",
-    "postgresql://user:pass@dpg--a:5432/fragscope",
-    "postgresql://user:pass@dpg-abcdef012345-a:5432/fragscope?host=external.example.com",
-    "postgresql://user:pass@dpg-abcdef012345-a:5432/fragscope?%68ost=external.example.com",
+    "postgresql://user:pass@dpg-abcdef012345-a.oregon-postgres.render.com:5432/nishon",
+    "postgresql://user:pass@dpg-abcdef012345-a.example.com:5432/nishon",
+    "postgresql://user:pass@dpg--a:5432/nishon",
+    "postgresql://user:pass@dpg-abcdef012345-a:5432/nishon?host=external.example.com",
+    "postgresql://user:pass@dpg-abcdef012345-a:5432/nishon?%68ost=external.example.com",
     "not-a-url",
   ]) {
     assert.throws(() => parseBackendConfig({
@@ -87,23 +87,23 @@ test("rejects database URL SSL parameters that could override the selected mode"
   }
   assert.throws(() => parseBackendConfig({
     ...productionConfig,
-    DATABASE_URL: "postgresql://user:pass@/fragscope?sslmode=disable",
+    DATABASE_URL: "postgresql://user:pass@/nishon?sslmode=disable",
   }), /DATABASE_URL/);
   assert.throws(() => parseBackendConfig({
     ...productionConfig,
-    DATABASE_URL: "postgresql://user:pass@dpg-abcdef012345-a:5432/fragscope?sslmode=require",
+    DATABASE_URL: "postgresql://user:pass@dpg-abcdef012345-a:5432/nishon?sslmode=require",
     DATABASE_SSL_MODE: "disable",
   }), /DATABASE_URL/);
   assert.doesNotThrow(() => parseBackendConfig({
     ...productionConfig,
-    DATABASE_URL: `${productionConfig.DATABASE_URL}?application_name=fragscope`,
+    DATABASE_URL: `${productionConfig.DATABASE_URL}?application_name=nishon`,
   }));
 });
 
 test("requires public HTTPS URLs and a non-placeholder production secret", () => {
   assert.throws(() => parseBackendConfig({
     ...productionConfig,
-    FRONTEND_ORIGIN: "http://app.fragscope.com",
+    FRONTEND_ORIGIN: "http://app.nishon.com",
   }));
   assert.throws(() => parseBackendConfig({
     ...productionConfig,
@@ -111,7 +111,7 @@ test("requires public HTTPS URLs and a non-placeholder production secret", () =>
   }));
   assert.throws(() => parseBackendConfig({
     ...productionConfig,
-    STEAM_RETURN_URL: "https://other.fragscope.com/api/auth/steam/callback",
+    STEAM_RETURN_URL: "https://other.nishon.com/api/auth/steam/callback",
   }));
 });
 

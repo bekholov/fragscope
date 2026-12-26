@@ -1,6 +1,6 @@
-# FRAGSCOPE
+# Nishon
 
-FRAGSCOPE is a CS2 player-statistics and highlight platform. Steam and FACEIT
+Nishon is a CS2 player-statistics and highlight platform. Steam and FACEIT
 data remain separate: Steam exposes public profile/game statistics, while the
 current match/demo pipeline is FACEIT-only.
 
@@ -99,7 +99,7 @@ opted-in validated videos. PostgreSQL coordinates jobs; Redis is not required.
   Serverless functions alone are not suitable for these workers or local private
   media storage.
 - For production, route `/api/*` through the frontend's public origin and leave
-  `VITE_FRAGSCOPE_API_URL` unset so the current host-only CSRF cookie works.
+  `VITE_NISHON_API_URL` unset so the current host-only CSRF cookie works.
   The backend validates production HTTPS origins and explicit proxy trust,
   exposes PostgreSQL readiness at `/ready`, redacts request query strings, and
   drains active requests/jobs on shutdown. See
@@ -109,7 +109,7 @@ opted-in validated videos. PostgreSQL coordinates jobs; Redis is not required.
 ## Vercel and Render Steam login
 
 The root `vercel.json` rewrites `/api/*` to the Render API without changing the
-browser origin. On Vercel, leave `VITE_FRAGSCOPE_API_URL` unset (or empty) at
+browser origin. On Vercel, leave `VITE_NISHON_API_URL` unset (or empty) at
 build time. Redeploy the frontend after changing build-time variables.
 
 On Render, configure `NODE_ENV`, `HOST`, `FRONTEND_ORIGIN`, `STEAM_REALM`, and

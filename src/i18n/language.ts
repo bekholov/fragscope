@@ -1,6 +1,6 @@
 import type { Language } from "../types/language";
 
-const storageKey = "fragscope_language";
+const storageKey = "nishon_language";
 
 export const languagePaths: Record<Language, string> = {
   UZ: "/",

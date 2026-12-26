@@ -16,8 +16,8 @@ describe("resolveApiBaseUrl", () => {
   });
 
   it("preserves an explicitly configured remote API origin", () => {
-    expect(resolveApiBaseUrl("https://api.fragscope.com/", false)).toBe(
-      "https://api.fragscope.com",
+    expect(resolveApiBaseUrl("https://api.nishon.com/", false)).toBe(
+      "https://api.nishon.com",
     );
     expect(resolveApiBaseUrl("http://localhost:4000", true)).toBe(
       "http://localhost:4000",

@@ -49,7 +49,7 @@ export async function createSession(
     path: "/",
     expires: expiresAt,
   });
-  reply.setCookie("fragscope_csrf", csrfToken, {
+  reply.setCookie("nishon_csrf", csrfToken, {
     httpOnly: false,
     secure:
       config.COOKIE_SECURE === "true" ||
@@ -115,7 +115,7 @@ export function clearSessionCookies(reply: FastifyReply): void {
   reply.clearCookie(config.SESSION_COOKIE_NAME, {
     path: "/",
   });
-  reply.clearCookie("fragscope_csrf", {
+  reply.clearCookie("nishon_csrf", {
     path: "/",
   });
 }

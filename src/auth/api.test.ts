@@ -13,7 +13,7 @@ describe("production same-origin authentication", () => {
     "starts Steam authentication without a localhost URL when configured with %s",
     async (configuredUrl) => {
       vi.stubEnv("DEV", false);
-      vi.stubEnv("VITE_FRAGSCOPE_API_URL", configuredUrl);
+      vi.stubEnv("VITE_NISHON_API_URL", configuredUrl);
       const assign = vi.fn();
       vi.stubGlobal("window", { location: { assign } });
       const { startSteamAuthentication } = await import("./api");
@@ -34,7 +34,7 @@ describe("production same-origin authentication", () => {
         mode: "production",
         logLevel: "silent",
         define: {
-          "import.meta.env.VITE_FRAGSCOPE_API_URL":
+          "import.meta.env.VITE_NISHON_API_URL":
             configuredUrl === undefined ? "undefined" : JSON.stringify(configuredUrl),
         },
         build: {
@@ -60,8 +60,8 @@ describe("production same-origin authentication", () => {
 
   it("uses the proxied health endpoint and sends session credentials and CSRF", async () => {
     vi.stubEnv("DEV", false);
-    vi.stubEnv("VITE_FRAGSCOPE_API_URL", undefined);
-    vi.stubGlobal("document", { cookie: "fragscope_csrf=test-csrf" });
+    vi.stubEnv("VITE_NISHON_API_URL", undefined);
+    vi.stubGlobal("document", { cookie: "nishon_csrf=test-csrf" });
     const fetch = vi.fn()
       .mockResolvedValueOnce(new Response(JSON.stringify({ status: "ok" })))
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -75,7 +75,7 @@ describe("production same-origin authentication", () => {
     expect(fetch).toHaveBeenNthCalledWith(2, "/api/auth/logout", {
       method: "POST",
       credentials: "include",
-      headers: { "x-fragscope-csrf": "test-csrf" },
+      headers: { "x-nishon-csrf": "test-csrf" },
     });
   });
 });

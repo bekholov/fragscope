@@ -4,7 +4,7 @@ import test from "node:test";
 Object.assign(process.env, {
   NODE_ENV: "test",
   LOG_LEVEL: "silent",
-  DATABASE_URL: "postgresql://test:test@127.0.0.1:1/fragscope",
+  DATABASE_URL: "postgresql://test:test@127.0.0.1:1/nishon",
   FRONTEND_ORIGIN: "http://localhost:5173",
   SESSION_SECRET: "steam-login-state-test-secret-long-enough",
   STEAM_REALM: "http://localhost:4000",
@@ -40,7 +40,7 @@ test("Steam login only completes in the browser that started it", async (context
   try {
     const start = await app.inject({ method: "GET", url: "/api/auth/steam/start" });
     assert.equal(start.statusCode, 302);
-    const cookie = start.cookies.find((entry) => entry.name === "fragscope_steam_state");
+    const cookie = start.cookies.find((entry) => entry.name === "nishon_steam_state");
     assert.ok(cookie);
     assert.equal(cookie.httpOnly, true);
     assert.equal(cookie.sameSite, "Lax");
@@ -66,7 +66,7 @@ test("Steam login only completes in the browser that started it", async (context
     // A valid assertion opened by a victim who received the link.
     const otherBrowsers: Array<Record<string, string>> = [
       {},
-      { fragscope_steam_state: "f".repeat(64) },
+      { nishon_steam_state: "f".repeat(64) },
     ];
     for (const cookies of otherBrowsers) {
       queries.length = 0;
@@ -79,13 +79,13 @@ test("Steam login only completes in the browser that started it", async (context
     const accepted = await app.inject({
       method: "GET",
       url,
-      cookies: { fragscope_steam_state: cookie.value },
+      cookies: { nishon_steam_state: cookie.value },
     });
     assert.equal(accepted.statusCode, 302);
     assert.equal(accepted.headers.location, "http://localhost:5173/#dashboard");
-    assert.ok(accepted.cookies.some((entry) => entry.name === "fragscope_session"));
+    assert.ok(accepted.cookies.some((entry) => entry.name === "nishon_session"));
     assert.equal(
-      accepted.cookies.find((entry) => entry.name === "fragscope_steam_state")?.value,
+      accepted.cookies.find((entry) => entry.name === "nishon_steam_state")?.value,
       "",
     );
     assert.ok(queries.some((sql) => /INSERT INTO provider_accounts/.test(sql)));

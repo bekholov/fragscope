@@ -43,7 +43,7 @@ export type TelegramLinkResult =
   | "invalid_code"
   | "rate_limited"
   | "telegram_account_already_linked"
-  | "fragscope_telegram_already_linked";
+  | "nishon_telegram_already_linked";
 
 function hashCode(code: string): string {
   return createHash("sha256").update(code, "utf8").digest("hex");
@@ -227,7 +227,7 @@ export async function consumeTelegramLinkCode(
     if (userIdentity) {
       const result = String(userIdentity.provider_user_id) === telegramUserId
         ? "already_linked"
-        : "fragscope_telegram_already_linked";
+        : "nishon_telegram_already_linked";
       await client.query("COMMIT");
       return result;
     }
@@ -255,7 +255,7 @@ export async function consumeTelegramLinkCode(
       const result = conflictingIdentity &&
           String(conflictingIdentity.user_id) !== userId
         ? "telegram_account_already_linked"
-        : "fragscope_telegram_already_linked";
+        : "nishon_telegram_already_linked";
       await client.query("COMMIT");
       return result;
     }

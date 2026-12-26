@@ -1039,7 +1039,7 @@ export async function processRenderJob(
         timeoutMs: config.VIDEO_RENDER_TIMEOUT_MS,
         signal: options.signal,
         stdin: JSON.stringify({
-          protocol: "fragscope-cs2-capture-v1",
+          protocol: "nishon-cs2-capture-v1",
           demoPath,
           startTick,
           endTick,

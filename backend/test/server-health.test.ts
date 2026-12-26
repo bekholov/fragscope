@@ -4,7 +4,7 @@ import test from "node:test";
 test("production server registers liveness and PostgreSQL readiness routes", async () => {
   const testEnvironment = {
     NODE_ENV: "test",
-    DATABASE_URL: "postgresql://test:test@127.0.0.1:1/fragscope",
+    DATABASE_URL: "postgresql://test:test@127.0.0.1:1/nishon",
     DATABASE_CONNECTION_TIMEOUT_MS: "1000",
     FRONTEND_ORIGIN: "http://localhost:5173",
     SESSION_SECRET: "server-health-test-secret-long-enough",

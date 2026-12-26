@@ -751,7 +751,7 @@ footer span {
 }
 
 
-/* FRAGSCOPE Mobile Navigation */
+/* Nishon Mobile Navigation */
 
 .mobile-nav {
   display: none;
@@ -808,7 +808,7 @@ footer span {
 }
 
 /* =========================
-   FRAGSCOPE CLIPS PAGE
+   Nishon CLIPS PAGE
 ========================= */
 
 .clips-page {
@@ -2030,10 +2030,10 @@ select:focus-visible {
 }
 
 .spin {
-  animation: fragscope-spin 1.1s linear infinite;
+  animation: nishon-spin 1.1s linear infinite;
 }
 
-@keyframes fragscope-spin {
+@keyframes nishon-spin {
   to { transform: rotate(360deg); }
 }
 

@@ -9,7 +9,7 @@ import {
 
 const adapter = resolve("adapters/csdm-capture.mjs");
 const request = {
-  protocol: "fragscope-cs2-capture-v1",
+  protocol: "nishon-cs2-capture-v1",
   demoPath: resolve("missing.dem"),
   startTick: 100,
   endTick: 200,

@@ -287,8 +287,8 @@ import { resolveApiBaseUrl } from "../apiBaseUrl";
 
 const apiBaseUrl =
   resolveApiBaseUrl(
-    (import.meta.env as { VITE_FRAGSCOPE_API_URL?: string } | undefined)
-      ?.VITE_FRAGSCOPE_API_URL,
+    (import.meta.env as { VITE_NISHON_API_URL?: string } | undefined)
+      ?.VITE_NISHON_API_URL,
     import.meta.env.DEV,
   );
 
@@ -296,9 +296,9 @@ function csrfHeaders(): Record<string, string> {
   if (typeof document === "undefined") return {};
   const csrfCookie = document.cookie
     .split("; ")
-    .find((cookie) => cookie.startsWith("fragscope_csrf="));
-  const csrfToken = csrfCookie?.slice("fragscope_csrf=".length);
-  return csrfToken ? { "x-fragscope-csrf": csrfToken } : {};
+    .find((cookie) => cookie.startsWith("nishon_csrf="));
+  const csrfToken = csrfCookie?.slice("nishon_csrf=".length);
+  return csrfToken ? { "x-nishon-csrf": csrfToken } : {};
 }
 
 export async function getDashboardStatistics(

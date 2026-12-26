@@ -66,7 +66,7 @@ export class R2VideoStorage {
     expectedSha256: string,
     task: (path: string) => Promise<T>,
   ): Promise<T> {
-    const directory = await mkdtemp(join(tmpdir(), "fragscope-clip-"));
+    const directory = await mkdtemp(join(tmpdir(), "nishon-clip-"));
     try {
       const path = join(directory, "clip.mp4");
       await this.bucket.download(key(userId, storageId, "mp4"), path, expectedSize);

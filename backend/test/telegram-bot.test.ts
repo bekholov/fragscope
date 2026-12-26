@@ -224,21 +224,21 @@ test("buttons open the site only through a public address", async () => {
   const local = bot({ account: null });
   await local.say("/start");
   assert.doesNotMatch(JSON.stringify(local.calls), /"url"|web_app/);
-  const live = bot({ account: null, siteUrl: "https://fragscope.vercel.app" });
+  const live = bot({ account: null, siteUrl: "https://nishoncs.uz" });
   await live.say("/start");
   assert.equal(
     live.calls[0].payload.reply_markup.inline_keyboard[0][0].url,
-    "https://fragscope.vercel.app/#dashboard",
+    "https://nishoncs.uz/#dashboard",
   );
   assert.equal(
     live.calls[0].payload.reply_markup.inline_keyboard[1][0].web_app?.url,
-    "https://fragscope.vercel.app/app.html",
+    "https://nishoncs.uz/app.html",
   );
   const site = { FRONTEND_ORIGIN: "http://localhost:5173" };
   assert.equal(telegramSiteUrl(site), null);
   assert.equal(
-    telegramSiteUrl({ ...site, TELEGRAM_SITE_URL: "https://fragscope.vercel.app" }),
-    "https://fragscope.vercel.app",
+    telegramSiteUrl({ ...site, TELEGRAM_SITE_URL: "https://nishoncs.uz" }),
+    "https://nishoncs.uz",
   );
 });
 
@@ -389,11 +389,11 @@ test("the admin panel answers its owner only", async () => {
   assert.match(owner.calls[0].payload.text, /Saytda: 12 \(bugun \+1/);
   assert.match(owner.calls[0].payload.text, /45 daqiqadan beri/);
   assert.doesNotMatch(JSON.stringify(owner.calls), /web_app/);
-  const live = bot({ admin: true, siteUrl: "https://fragscope.vercel.app" });
+  const live = bot({ admin: true, siteUrl: "https://nishoncs.uz" });
   await live.say("/admin");
   assert.equal(
     live.calls[0].payload.reply_markup.inline_keyboard[0][0].web_app?.url,
-    "https://fragscope.vercel.app/admin.html",
+    "https://nishoncs.uz/admin.html",
   );
   await owner.press("adm:errors");
   assert.match(owner.last("editMessageText")?.text ?? "", /capture_failed/);

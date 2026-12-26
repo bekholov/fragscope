@@ -180,11 +180,11 @@ test("on the site the owner's session opens the panel, and changes need the CSRF
     method: "POST", url: "/api/admin/settings/switches/clips", headers,
     payload: { enabled: false },
   })).statusCode;
-  const token = { cookie: "fragscope_csrf=abc", "x-fragscope-csrf": "abc" };
+  const token = { cookie: "nishon_csrf=abc", "x-nishon-csrf": "abc" };
   try {
     assert.equal(await change({}), 403);
-    assert.equal(await change({ cookie: "fragscope_csrf=abc" }), 403);
-    assert.equal(await change({ ...token, "x-fragscope-csrf": "other" }), 403);
+    assert.equal(await change({ cookie: "nishon_csrf=abc" }), 403);
+    assert.equal(await change({ ...token, "x-nishon-csrf": "other" }), 403);
     assert.equal(await change({ ...token, origin: "https://evil.test" }), 403);
     // A bad Telegram signature does not fall back to the session.
     assert.equal(await change({ ...token, authorization: "tma hash=bad" }), 401);
