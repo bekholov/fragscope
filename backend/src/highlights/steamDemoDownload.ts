@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { mkdtemp, rm, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pool } from "../db/pool.js";
@@ -9,6 +9,7 @@ import {
   type ClaimedDemoAcquisition,
 } from "./acquisitionWorker.js";
 import { DemoAcquisitionError, DemoDeferredError } from "./errors.js";
+import { playedAt } from "./steamMatchInfo.js";
 import { RenderError, resolveAdapterCommand, runProcess } from "./renderWorker.js";
 
 const downloadTimeoutMs = 15 * 60_000;
@@ -61,6 +62,16 @@ async function isStillLinked(job: ClaimedDemoAcquisition): Promise<boolean> {
   return result.rowCount !== 0;
 }
 
+// Only the page shows this time, so a match without it is still worth keeping.
+async function savePlayedAt(matchId: string, infoPath: string): Promise<void> {
+  const time = await readFile(infoPath).then(playedAt, () => null);
+  if (!time) return;
+  await pool.query(
+    "UPDATE matches SET finished_at = $2, updated_at = NOW() WHERE id = $1 AND provider = 'steam'",
+    [matchId, time],
+  );
+}
+
 export async function processSteamDemoAcquisition(
   job: ClaimedDemoAcquisition,
   options: AcquisitionOptions & { fetchDemo: SteamDemoFetcher },
@@ -84,6 +95,7 @@ export async function processSteamDemoAcquisition(
         }
         throw new DemoAcquisitionError(code, true);
       }
+      await savePlayedAt(job.match_id, `${demoPath}.info`);
       return await options.storage.put(
         job.user_id,
         job.storage_id,

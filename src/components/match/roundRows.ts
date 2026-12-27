@@ -1,5 +1,5 @@
 import type { ClipProgress, FaceitDemoMomentType, RoundStep } from "../../statistics/api";
-import { momentGrade, type MomentGrade } from "../../statistics/momentGrade";
+import { gradeRank, momentGrade, type MomentGrade } from "../../statistics/momentGrade";
 import { formatWeaponName } from "../../statistics/weaponName";
 
 /** A moment as both the site and the mini app know it. */
@@ -9,6 +9,7 @@ export type RoundMoment = {
   title: string;
   round: number;
   kills: number;
+  score: number | null;
   clip: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
   progress: ClipProgress | null;
   problem: string | null;
@@ -52,6 +53,20 @@ export function roundRows(path: RoundStep[], moments: RoundMoment[]): RoundRow[]
       })),
     };
   });
+}
+
+/** The rounds most worth a clip: the rarest first, then the most kills. */
+export function bestRounds(rows: RoundRow[], count = 3): RoundRow[] {
+  const headshots = (row: RoundRow) => row.shots.filter((shot) => shot.headshot).length;
+  return rows
+    .filter((row) => row.step.kills > 0)
+    .sort((left, right) =>
+      gradeRank(right.grade) - gradeRank(left.grade) ||
+      right.step.kills - left.step.kills ||
+      (right.whole?.score ?? 0) - (left.whole?.score ?? 0) ||
+      headshots(right) - headshots(left) ||
+      left.round - right.round)
+    .slice(0, count);
 }
 
 export function quietKey({ won, died }: RoundStep):

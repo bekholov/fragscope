@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RoundStep } from "../../statistics/api";
-import { quietKey, roundRows, type RoundMoment } from "./roundRows";
+import { bestRounds, quietKey, roundRows, type RoundMoment } from "./roundRows";
 
 const step = (kills: number, change: Partial<RoundStep> = {}): RoundStep => ({
   kills, died: false, won: true, side: "ct",
@@ -8,7 +8,7 @@ const step = (kills: number, change: Partial<RoundStep> = {}): RoundStep => ({
   ...change,
 });
 const moment = (change: Partial<RoundMoment>): RoundMoment => ({
-  id: "a", type: "double_kill", title: "Double kill", round: 1, kills: 2, clip: null,
+  id: "a", type: "double_kill", title: "Double kill", round: 1, kills: 2, score: null, clip: null,
   progress: null, problem: null, canCreate: true, ...change,
 });
 
@@ -42,6 +42,15 @@ describe("rounds of a match", () => {
   it("prefers the moment whose clip is already on its way", () => {
     const [row] = roundRows([step(2)], [moment({ id: "a" }), moment({ id: "b", clip: "queued" })]);
     expect(row.whole?.id).toBe("b");
+  });
+
+  it("puts the rounds most worth a clip first", () => {
+    const rows = roundRows([step(2), step(0), step(1), step(2), step(3), step(2)], [
+      moment({ id: "clutch", type: "clutch_1v3", round: 3, kills: 1 }),
+      moment({ id: "scored", round: 6, score: 70 }),
+    ]);
+    expect(bestRounds(rows).map((row) => row.round)).toEqual([3, 5, 6]);
+    expect(bestRounds(roundRows([step(0), step(1)], [])).map((row) => row.round)).toEqual([2]);
   });
 
   it("explains a round without kills by how it ended", () => {

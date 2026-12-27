@@ -11,9 +11,10 @@ import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import { useClipSettings } from "../components/clipSettings/useClipSettings";
-import MatchBoard from "../components/match/MatchBoard";
-import RoundList from "../components/match/RoundList";
-import { useRoundList } from "../components/match/useRoundList";
+import MatchCard from "../components/match/MatchCard";
+import MatchDay from "../components/match/MatchDay";
+import { matchDays } from "../components/match/matchDays";
+import MatchRounds, { MatchFacts } from "../components/match/MatchRounds";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import NoMatchCode from "../components/auth/NoMatchCode";
@@ -22,6 +23,8 @@ import HelpList from "../pages/Help/HelpList";
 import type { Language } from "../types/language";
 import SavesCard from "../components/saves/SavesCard";
 import FriendsPage, { type FriendsApi } from "../pages/Friends/FriendsPage";
+import { clockText } from "../dayText";
+import { matchResult } from "../statistics/matchResult";
 import { momentGrade } from "../statistics/momentGrade";
 import { formatWeaponName } from "../statistics/weaponName";
 import { TelegramRequestError } from "../telegramRequest";
@@ -191,17 +194,20 @@ function MomentRow({ moment, clip, t, language, onChange, onWatch, ask }: {
   );
 }
 
-function MatchBlock({ match, clips, startsOpen, t, language, onChange, onWatch }: {
+const resultOf = (match: Match) => matchResult({ player: match.player, round_count: match.rounds });
+
+function MatchBlock({ match, clips, open, onToggle, t, language, onChange, onWatch }: {
   match: Match;
-  startsOpen: boolean;
+  open: boolean;
+  onToggle: () => void;
   clips: Clip[];
   t: Copy;
   language: AppLanguage;
   onChange: () => void;
   onWatch: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const { list, show } = useRoundList(match.id, startsOpen);
+  const [all, setAll] = useState(false);
+  const result = resultOf(match);
   const path = match.player?.rounds ?? [];
   const hidden = match.moments.length - shownMoments;
   const { ask, settings } = useClipSettings(language);
@@ -212,31 +218,24 @@ function MatchBlock({ match, clips, startsOpen, t, language, onChange, onWatch }
     label: `${t.round(moment.round)}: ${moment.title}`,
   }));
   return (
-    <section className="game">
+    <MatchCard
+      map={match.map ?? (match.state === "waiting" ? t.newMatch : t.unknownMap)}
+      result={result}
+      ready={match.state === "ready"}
+      note={match.state === "waiting"
+        ? t.waiting
+        : match.state === "failed"
+          ? t.parseFailed
+          : match.playedAt ? clockText(match.playedAt) : match.rounds && !match.hasVoices ? t.rounds(match.rounds) : ""}
+      faceit={match.hasVoices}
+      language={language}
+      open={open}
+      onToggle={onToggle}
+    >
       {settings}
-      <header>
-        <h2>{match.map ?? (match.state === "waiting" ? t.newMatch : t.unknownMap)}</h2>
-        <p>
-          {match.playedAt && <time dateTime={match.playedAt}>{dayText(match.playedAt, language)}</time>}
-          {match.playedAt && match.rounds ? ", " : ""}
-          {match.rounds ? t.rounds(match.rounds) : ""}
-        </p>
-      </header>
-      {match.state === "ready" && match.player && match.rounds ? (
-        <MatchBoard
-          player={match.player}
-          rounds={match.rounds}
-          language={language}
-          moments={timeline}
-          timelineLabel={t.timeline}
-          onRound={show}
-        />
-      ) : null}
-      {match.state !== "ready" ? (
-        <p className="state">{match.state === "waiting" ? t.waiting : t.parseFailed}</p>
-      ) : path.length > 0 ? (
-        <RoundList
-          {...list}
+      {result ? <MatchFacts result={result} language={language} /> : null}
+      {path.length > 0 ? (
+        <MatchRounds
           path={path}
           language={language}
           demoAvailable={match.canClip}
@@ -267,11 +266,11 @@ function MatchBlock({ match, clips, startsOpen, t, language, onChange, onWatch }
         <p className="state">{t.noMoments}</p>
       ) : (
         <>
-          {match.rounds && !match.player && (
+          {match.rounds && (
             <MatchTimeline rounds={match.rounds} label={t.timeline} moments={timeline} />
           )}
           <ul className="moments">
-            {match.moments.slice(0, open ? undefined : shownMoments).map((moment) => (
+            {match.moments.slice(0, all ? undefined : shownMoments).map((moment) => (
               <MomentRow
                 key={moment.id}
                 moment={moment}
@@ -287,13 +286,13 @@ function MatchBlock({ match, clips, startsOpen, t, language, onChange, onWatch }
             ))}
           </ul>
           {hidden > 0 && (
-            <button type="button" className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
-              {open ? t.showLess : t.showAll(hidden)}
+            <button type="button" className="more" aria-expanded={all} onClick={() => setAll(!all)}>
+              {all ? t.showLess : t.showAll(hidden)}
             </button>
           )}
         </>
       )}
-    </section>
+    </MatchCard>
   );
 }
 
@@ -712,6 +711,8 @@ function Home({ me, account, t, reloadMe }: {
 }) {
   const [tab, setTab] = useState<Tab>("matches");
   const [clipId, setClipId] = useState<string | null>(null);
+  // Undefined until a row is tapped: the newest ready match is open then.
+  const [chosen, setChosen] = useState<string | null>();
   const load = useCallback(
     async (signal: AbortSignal) => {
       const [{ matches }, { clips }] = await Promise.all([
@@ -724,6 +725,10 @@ function Home({ me, account, t, reloadMe }: {
   );
   const { data, error, loading, reload } = useLoad(load);
   const refresh = useCallback(() => { reload(); reloadMe(); }, [reload, reloadMe]);
+  const days = matchDays(data?.matches ?? [], (match) => match.playedAt ?? match.foundAt, me.language);
+  const openId = chosen === undefined
+    ? days.flatMap((day) => day.matches).find((match) => match.state === "ready")?.id
+    : chosen;
   const ready = account.steamLinked && account.matchCodesSaved;
   const working = data?.matches.some((match) =>
     match.moments.some((moment) => moment.clip === "queued" || moment.clip === "processing"),
@@ -846,17 +851,28 @@ function Home({ me, account, t, reloadMe }: {
                 <p>{t.helpRating}</p>
                 <p>{t.helpKast}</p>
               </details>
-            )}{data.matches.map((match, index) => (
-              <MatchBlock
-                key={match.id}
-                match={match}
-                startsOpen={index === 0}
-                clips={data.clips}
-                t={t}
+            )}{days.map((day) => (
+              <MatchDay
+                key={day.name}
+                name={day.name}
+                games={day.matches.length}
+                wins={day.matches.filter((match) => resultOf(match)?.outcome === "win").length}
                 language={me.language}
-                onChange={refresh}
-                onWatch={watch}
-              />
+              >
+                {day.matches.map((match) => (
+                  <MatchBlock
+                    key={match.id}
+                    match={match}
+                    open={match.id === openId}
+                    onToggle={() => setChosen(match.id === openId ? null : match.id)}
+                    clips={data.clips}
+                    t={t}
+                    language={me.language}
+                    onChange={refresh}
+                    onWatch={watch}
+                  />
+                ))}
+              </MatchDay>
             ))}</>)}
         </main>
       )}

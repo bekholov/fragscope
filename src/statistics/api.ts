@@ -122,6 +122,10 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  // Null when nothing tells when the match was played.
+  played_at?: string | null;
+  // When the match was added here.
+  found_at?: string | null;
   // Without the demo on disk a new clip cannot be recorded.
   demo_available?: boolean;
   // The user's own totals; null without Steam or for matches parsed long ago.

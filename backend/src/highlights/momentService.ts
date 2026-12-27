@@ -53,6 +53,10 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  /** When the match was played, null when nothing tells it. */
+  played_at: string | null;
+  /** When the match was added here. */
+  found_at: string | null;
   demo_available: boolean;
   // The user's own totals; null without Steam or for matches parsed long ago.
   player: {
@@ -104,6 +108,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
   const [result, rounds] = await Promise.all([planned.query(
     `SELECT moment.id AS moment_id, m.finished_at AS match_date,
             h.source_provider, h.provider_match_id, h.status, h.stage, h.progress, h.error_code,
+            h.created_at AS found_at,
             parsed.id AS parse_id, parsed.map_name, parsed.round_count, parsed.parsed_at,
             own.kills AS own_kills, own.deaths AS own_deaths,
             own.damage AS own_damage, own.rounds_won AS own_rounds_won,
@@ -202,6 +207,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
           : typeof row.parsed_at === "string"
             ? row.parsed_at
             : null,
+        played_at: row.match_date instanceof Date ? row.match_date.toISOString() : null,
+        found_at: row.found_at instanceof Date ? row.found_at.toISOString() : null,
         demo_available: row.demo_available === true,
         player: ownTotals(row, rounds.get(String(row.parse_id)) ?? []),
       });

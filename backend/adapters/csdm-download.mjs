@@ -6,7 +6,7 @@
 // Requires Windows, Steam running and logged in, and CS Demo Manager.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, rename, rm } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { steamProblem } from "./steam.mjs";
 
@@ -112,6 +112,9 @@ async function download(request) {
           : "download_failed",
       );
     }
+    // Steam's own note about the match, it holds the time it was played.
+    await copyFile(resolve(directory, `${demos[0]}.info`), `${request.outputPath}.info`)
+      .catch(() => {});
     await rename(resolve(directory, demos[0]), request.outputPath);
   } finally {
     await rm(directory, { recursive: true, force: true });

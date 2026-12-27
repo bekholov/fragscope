@@ -97,12 +97,12 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-27) | 87/87 o'tdi |
+| Frontend test (2026-12-28) | 92/92 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 275 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 25/25 o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 277 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 25/25 o'tdi |
 | Migration 001-036, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
@@ -301,12 +301,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - "Qarz daftari" (choy, somsa, osh) foydalanuvchi qarori bilan 2026-12-27 da olib tashlandi: qarzi yo'q odamni qarzdor deb yozmaymiz. "Rahmat daftari" ham rad etildi, ikkalasini qayta taklif qilmang.
 - Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Internetdagi 4 ta eski match bir martalik skript bilan sanaldi (kodda yo'q).
 
-## Match kartasi (2026-12-27, production'da)
+## Match qatori, eng zo'r 3 raund va kataklar (2026-12-28, production'da)
 
-- Matchlar sahifasi va mini app bitta kartani ishlatadi (`src/components/match/MatchBoard.tsx`, matni `matchBoardText.ts`): katta hisob, oddiy gap bilan to'rtta raqam (kill, ADR, KAST, reyting) va "Raundlar yo'li": har raunddagi kill (qalampir), o'lim, yutilgan yoki yutqazilgani. O'yinchi natijasi noma'lum bo'lsa, eski `MatchTimeline` chiqadi.
-- Raundlar API'da `player.rounds` (`backend/src/highlights/roundPath.ts`), migration kerak emas, eski matchlarda ham bor. O'yinchining tomoni (CT/T) bazada yo'q: killlardan olinadi, jangsiz raund qo'shnisidan to'ldiriladi va `rounds_won` bilan solishtiriladi. Mos kelmasa rang kulrang qoladi.
-- Haqiqiy 6 ta matchda kill va yutilgan raundlar soni bazadagi hisob bilan mos chiqdi. Raunddan tashqaridagi o'lim (masalan, raund tugagandan keyin) raundlar yo'lida ko'rinmasligi mumkin.
-- Haqiqiy raqamlar bilan lokal brauzerda 500 va 1000-1100 pikselda ko'rildi, haqiqiy Telegram ichida hali yo'q.
+- Matchlar sahifasi va mini app'da matchlar kun bo'yicha guruhlanadi (`matchDays.ts`), har match bitta qator (`MatchCard.tsx`): karta, vaqti, hisob, kill. Bosilsa ochiladi, oldingisi yopiladi, eng yangisi ochiq turadi. Hammasi `src/components/match/` da, matni `matchText.ts`.
+- Ichida (`MatchRounds.tsx`): to'rtta raqam, "Eng zo'r 3 raundingiz" (`bestRounds`: avval noyoblik, keyin kill soni) va har raundga bitta katak. Katak bosilsa, o'sha raund ostida ochiladi. Raundlar ma'lumoti yo'q eski matchda `MatchTimeline` chiqadi.
+- Qator foni: xaritaning o'yindan o'zimiz olgan surati (`public/maps/*.webp`, 10 ta xarita), chap cheti do'ppi hoshiyasi bilan kesilgan, yutuqda kunduzgi, mag'lubiyatda tungi rang. Noma'lum xaritada oddiy fon. Yangi xarita qo'shilsa, `mapPicture.ts` ga ham yozing. Klipning o'z kadri sinaldi va olib tashlandi: qorong'i, o'yin yozuvlari ko'rinadi.
+- Match o'ynalgan vaqt: csdm demo yonida qoldiradigan `.info` faylidan (`steamMatchInfo.ts`), `matches.finished_at` ga yoziladi. Faqat yangi yuklangan Steam matchlarida bor; eskisi va FACEIT fayllarida kun tahlil vaqtidan olinadi, soat ko'rsatilmaydi. Yuklash paytida yozilishi haqiqiy matchda hali kuzatilmagan (fayl o'qish haqiqiy faylda sinaldi).
+- Raundlar API'da `player.rounds` (`backend/src/highlights/roundPath.ts`), eski matchlarda ham bor. O'yinchining tomoni (CT/T) bazada yo'q: killlardan olinadi va `rounds_won` bilan solishtiriladi, mos kelmasa rang kulrang qoladi. Raunddan tashqaridagi o'lim ko'rinmasligi mumkin.
+- O'ylab topilgan matchlar bilan sayt (390, 900, 1280 piksel) va mini app (390) brauzerda ko'rildi. Haqiqiy Telegram ichida hali yo'q.
 
 ## Haftalik gazeta (2026-12-27, migration 033, production'da)
 
@@ -321,7 +323,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 ## Raundlar ro'yxati, takror momentlar va mikrofon belgilari (2026-12-27, migration 034-036, production'da 2026-12-28)
 
-- Matchlar sahifasi va mini app'da "Raundlar va kliplar" (`src/components/match/RoundList.tsx`, matni `roundListText.ts`, hisobi `roundRows.ts`): har raunddagi kill, qurol, headshot va natija, killi bor har raundda "Klip yaratish". Kill yo'q raundda raund natijasiga qarab tushuntirish. Eng yuqoridagi matchda ochiq turadi, qolganida tugma bilan ochiladi, raundlar yo'lidagi ustun bosilsa o'sha raundga olib boradi. Eski matchlarda ham ishlaydi.
+- Istagan raunddan klip: har raunddagi kill, qurol, headshot va natija (`roundRows.ts`), kill yo'q raundda raund natijasiga qarab tushuntirish. Ko'rinishi yuqoridagi "Match qatori" bo'limida.
 - Server: `roundClip.ts` (`createUserRoundClip`). Raundning hamma killini ko'rsatadigan moment bo'lsa, o'sha ishlatiladi, bo'lmasa `round:<raund>:<steamId>` kalitli yangi moment ochiladi (`single_kill` turi migration 034 da). Oylik limitga oddiy klipdek kiradi. Demosi eskirgan matchda yangi klip bo'lmaydi.
 - Bir xil killar ikki nom bilan chiqmaydi (`momentRepeats.ts`): aniqlashda ham, ro'yxat o'qilganda ham. Clutch va klipi bor moment qoladi.
 - FACEIT demosida hamma o'yinchining ovozi yozilgan. Klipda ovoz o'chirilgan bo'lsa ham, CS2 gapirayotganning ismi va mikrofonini chizadi, 10 ta o'yin buyrug'idan birortasi uni yashirmadi. Shuning uchun `backend/adapters/demoVoice.mjs` yoziladigan qismning ovozsiz nusxasini qiladi (310 MB demo 1 soniyada) va csdm o'shani o'ynaydi. Demo o'qilmasa, asl nusxa ishlatiladi. Haqiqiy FACEIT demosida qayta yozildi: belgilar yo'q, 114 soniya.

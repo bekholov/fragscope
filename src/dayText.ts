@@ -13,6 +13,11 @@ export function dayText(value: string, language: SiteLanguage): string {
     : date.toLocaleDateString(language, { day: "numeric", month: "long" });
 }
 
+export function clockText(value: string): string {
+  const date = new Date(value);
+  return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
+}
+
 const agoWords = {
   uz: { now: "hozirgina", minutes: "{n} daqiqa oldin", hours: "{n} soat oldin" },
   ru: { now: "только что", minutes: "{n} мин. назад", hours: "{n} ч. назад" },

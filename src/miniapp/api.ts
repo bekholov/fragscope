@@ -36,6 +36,7 @@ export type Moment = {
   kills: number;
   headshots: number;
   weapon: string | null;
+  score: number | null;
   clip: "queued" | "processing" | "completed" | "failed" | "blocked" | "cancelled" | null;
   progress: ClipProgress | null;
   problem: string | null;
@@ -50,7 +51,10 @@ export type Match = {
   canClip: boolean;
   /** The recording holds what the teammates said. */
   hasVoices: boolean;
+  /** Null when nothing tells when it was played. */
   playedAt: string | null;
+  /** When it was added here, null while it is getting ready. */
+  foundAt: string | null;
   moments: Moment[];
 };
 export type Clip = {

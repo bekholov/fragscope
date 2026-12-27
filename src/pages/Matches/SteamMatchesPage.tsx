@@ -2,13 +2,15 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatMapName } from "../../components/maps/mapName";
 import { useClipSettings } from "../../components/clipSettings/useClipSettings";
-import MatchBoard from "../../components/match/MatchBoard";
-import RoundList from "../../components/match/RoundList";
-import { useRoundList } from "../../components/match/useRoundList";
+import MatchCard from "../../components/match/MatchCard";
+import MatchDay from "../../components/match/MatchDay";
+import { matchDays } from "../../components/match/matchDays";
+import MatchRounds, { MatchFacts } from "../../components/match/MatchRounds";
+import { matchText } from "../../components/match/matchText";
 import DemoUpload from "../../components/moments/DemoUpload";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import MomentCard from "../../components/moments/MomentCard";
-import { dayText } from "../../dayText";
+import { clockText } from "../../dayText";
 import type { Translations } from "../../i18n/types";
 import {
   createHighlightClip,
@@ -17,6 +19,7 @@ import {
   type FaceitDemoMoment,
   type FaceitDemoProcessing,
 } from "../../statistics/api";
+import { matchResult } from "../../statistics/matchResult";
 import { momentGrade } from "../../statistics/momentGrade";
 import { clipErrorText } from "../../statistics/clipErrors";
 import { momentTitleKey } from "../../statistics/momentLabels";
@@ -34,7 +37,8 @@ function MatchRow({
   match,
   moments,
   aiCaster,
-  startsOpen,
+  open,
+  onToggle,
   onChange,
   onWatch,
 }: {
@@ -42,12 +46,12 @@ function MatchRow({
   match: FaceitDemoProcessing;
   moments: FaceitDemoMoment[];
   aiCaster: boolean;
-  startsOpen: boolean;
+  open: boolean;
+  onToggle: () => void;
   onChange: () => void;
   onWatch: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const { list, show } = useRoundList(match.provider_match_id, startsOpen);
   const path = match.player?.rounds ?? [];
   const { ask, settings } = useClipSettings(t.languageCode);
   const selected = moments.find((moment) => moment.moment_id === selectedId);
@@ -71,42 +75,29 @@ function MatchRow({
       label: `${t.detectedMomentRound} ${moment.round_number}: ${t[momentTitleKey[moment.moment_type]]}`,
     })),
   };
-  const date = moments.find((moment) => moment.match_date)?.match_date ??
-    match.parsed_at;
+  const result = matchResult(match);
 
   return (
-    <article className="match">
-      <header>
-        <h2>{formatMapName(match.map_name, t.matchMapUnknown)}</h2>
-        {match.is_faceit ? <span className="match-source">FACEIT</span> : null}
-        {date ? (
-          <time dateTime={date}>{dayText(date, t.languageCode)}</time>
-        ) : null}
-        <span>
-          {ready && match.round_count
-            ? `${match.round_count} ${t.matchRounds}, ${moments.length} ${t.matchMomentsCount}`
-            : statusLabel[match.status]}
-        </span>
-      </header>
-      {ready && match.player && match.round_count ? (
-        <MatchBoard
-          player={match.player}
-          rounds={match.round_count}
-          language={t.languageCode}
-          timelineLabel={t.detectedMomentsTitle}
-          onRound={show}
-          {...timeline}
-        />
-      ) : ready && match.round_count ? (
-        <MatchTimeline
-          rounds={match.round_count}
-          label={t.detectedMomentsTitle}
-          {...timeline}
-        />
+    <MatchCard
+      map={formatMapName(match.map_name, t.matchMapUnknown)}
+      result={result}
+      ready={ready}
+      note={!ready
+        ? statusLabel[match.status]
+        : match.played_at
+          ? clockText(match.played_at)
+          : match.round_count && !match.is_faceit ? matchText[t.languageCode].rounds(match.round_count) : ""}
+      faceit={match.is_faceit}
+      language={t.languageCode}
+      open={open}
+      onToggle={onToggle}
+    >
+      {result ? <MatchFacts result={result} language={t.languageCode} /> : null}
+      {match.round_count && path.length === 0 ? (
+        <MatchTimeline rounds={match.round_count} label={t.detectedMomentsTitle} {...timeline} />
       ) : null}
-      {ready && path.length > 0 ? (
-        <RoundList
-          {...list}
+      {path.length > 0 ? (
+        <MatchRounds
           path={path}
           language={t.languageCode}
           demoAvailable={match.demo_available !== false}
@@ -116,6 +107,7 @@ function MatchRow({
             title: t[momentTitleKey[moment.moment_type]],
             round: moment.round_number,
             kills: moment.kill_count,
+            score: moment.score,
             clip: moment.render_status,
             progress: moment.clip_progress ?? null,
             problem: null,
@@ -142,19 +134,30 @@ function MatchRow({
           errorText={(error) => clipErrorText(error, t)}
         />
       ) : null}
-      {ready && path.length === 0 && moments.length === 0 ? (
+      {path.length === 0 && moments.length === 0 ? (
         <p className="dash-empty">{t.matchNoMoments}</p>
       ) : null}
       {selected && path.length === 0 ? (
         <MomentCard key={selected.moment_id} t={t} moment={selected} aiCaster={aiCaster} />
       ) : null}
       {settings}
-    </article>
+    </MatchCard>
   );
 }
 
 function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProps) {
   const { status, moments, processing, aiCaster, reload } = useMoments(authenticated);
+  // Undefined until a row is tapped: the newest ready match is open then.
+  const [chosen, setChosen] = useState<string | null>();
+  const days = matchDays(
+    processing,
+    (match) => match.played_at ?? match.parsed_at ??
+      (match.status === "failed" ? match.found_at ?? null : null),
+    t.languageCode,
+  );
+  const openId = chosen === undefined
+    ? days.flatMap((day) => day.matches).find((match) => match.parsed_at)?.provider_match_id
+    : chosen;
 
   return (
     <div className="dash">
@@ -189,19 +192,30 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
               <p>{t.matchHelpKast}</p>
             </details>
           ) : null}
-          {processing.map((match, index) => (
-            <MatchRow
-              key={match.provider_match_id}
-              t={t}
-              match={match}
-              aiCaster={aiCaster}
-              startsOpen={index === 0}
-              onChange={reload}
-              onWatch={() => onNavigate("clips")}
-              moments={moments.filter((moment) =>
-                moment.provider_match_id === match.provider_match_id
-              )}
-            />
+          {days.map((day) => (
+            <MatchDay
+              key={day.name}
+              name={day.name}
+              games={day.matches.length}
+              wins={day.matches.filter((match) => matchResult(match)?.outcome === "win").length}
+              language={t.languageCode}
+            >
+              {day.matches.map((match) => (
+                <MatchRow
+                  key={match.provider_match_id}
+                  t={t}
+                  match={match}
+                  aiCaster={aiCaster}
+                  open={match.provider_match_id === openId}
+                  onToggle={() => setChosen(match.provider_match_id === openId ? null : match.provider_match_id)}
+                  onChange={reload}
+                  onWatch={() => onNavigate("clips")}
+                  moments={moments.filter((moment) =>
+                    moment.provider_match_id === match.provider_match_id
+                  )}
+                />
+              ))}
+            </MatchDay>
           ))}
           <button
             type="button"

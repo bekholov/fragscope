@@ -139,7 +139,8 @@ export function registerMiniAppRoutes(
             player: match.player,
             canClip: match.demo_available,
             hasVoices: match.is_faceit,
-            playedAt: own[0]?.match_date ?? match.parsed_at,
+            playedAt: match.played_at,
+            foundAt: match.parsed_at ?? (match.status === "failed" ? match.found_at : null),
             moments: own
               .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))
               .map((moment) => {
@@ -154,6 +155,7 @@ export function registerMiniAppRoutes(
                   kills: moment.kill_count,
                   headshots: moment.headshot_count,
                   weapon: moment.weapon,
+                  score: moment.score,
                   clip: moment.render_status,
                   progress: moment.clip_progress,
                   problem: failed ? failureReason(moment.render_error_code, language) : null,

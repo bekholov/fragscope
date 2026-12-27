@@ -1,0 +1,390 @@
+.game-day { display: grid; gap: 10px; margin-top: 26px; }
+.game-day:first-of-type { margin-top: 8px; }
+
+/* The mini app resets some elements by its id, so a few rules name it too. */
+:is(.game-day, #app .game-day) > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0 4px;
+}
+
+:is(.game-day, #app .game-day) h2 { margin: 0; font: 800 32px/1 var(--display); }
+:is(.game-day, #app .game-day) > header p { margin: 0; color: var(--dim); font-size: 15px; }
+
+.game-card {
+  --result: #56617c;
+  --cut: 118px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--panel);
+  container-type: inline-size;
+}
+
+.game-card.is-win { --result: #58d38c; }
+.game-card.is-loss { --result: #eb5b55; }
+:is(.game-card, #app .game-card) h3 { margin: 0; font: inherit; }
+
+:is(.game-card, #app .game-card) .game-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(50px, auto) 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 84px;
+  margin: 0;
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-left: 5px solid var(--result);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  font: 400 14px/1.3 var(--body);
+  text-align: left;
+}
+
+:is(.game-card, #app .game-card) button.game-line { cursor: pointer; }
+:is(.game-card, #app .game-card) .game-line.is-waiting { grid-template-columns: 1fr; height: 72px; }
+.game-card button.game-line:focus-visible { outline-offset: -3px; border-radius: 14px; }
+
+.game-line > * { position: relative; min-width: 0; }
+
+.game-line .game-picture {
+  position: absolute;
+  inset: 0 0 0 var(--cut);
+  overflow: hidden;
+  background: linear-gradient(110deg, #26304a, #171d2b);
+}
+
+.game-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(1.15) contrast(1.05);
+  transition: scale .3s;
+}
+
+.game-line:hover .game-picture img { scale: 1.04; }
+
+/* Day light for a win, night for a loss; the darker right keeps numbers clear. */
+.game-picture::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 15%, rgb(11 14 22 / 62%) 58%, rgb(11 14 22 / 70%));
+  content: "";
+}
+
+.is-win .game-picture::after {
+  background:
+    linear-gradient(90deg, transparent 15%, rgb(11 14 22 / 62%) 58%, rgb(11 14 22 / 70%)),
+    linear-gradient(rgb(255 180 84 / 13%), rgb(255 138 60 / 20%));
+}
+
+.is-loss .game-picture img { filter: saturate(.4) brightness(.85) contrast(1.25); }
+
+.is-loss .game-picture::after {
+  background:
+    linear-gradient(90deg, transparent 15%, rgb(11 14 22 / 62%) 58%, rgb(11 14 22 / 70%)),
+    linear-gradient(rgb(20 32 96 / 40%), rgb(26 42 112 / 40%));
+}
+
+.game-line .game-edge {
+  position: absolute;
+  top: 0;
+  left: calc(var(--cut) - 14px);
+  width: 32px;
+  height: 84px;
+}
+
+.game-edge .edge-fill { fill: var(--panel); }
+.game-edge .edge-line { fill: none; stroke: var(--thread); }
+.game-edge .edge-seed { fill: var(--result); stroke: none; }
+
+.game-name b {
+  display: block;
+  overflow: hidden;
+  max-width: calc(var(--cut) - 32px);
+  font: 800 28px/1.05 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-waiting .game-name b { max-width: none; }
+.game-name small { display: flex; align-items: center; gap: 6px; color: #cfd6e6; font-size: 14px; }
+
+.game-name i {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #ff5500;
+  color: #1a0900;
+  font: 700 10.5px/1.3 var(--body);
+}
+
+.game-score {
+  color: var(--text);
+  font: 800 34px/1 var(--display);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%), 0 0 12px rgb(0 0 0 / 70%);
+}
+
+.is-win .game-score { color: #7ff0b2; }
+.is-loss .game-score { color: #ff9a94; }
+
+.game-kills {
+  color: #e3e8f3;
+  text-align: right;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%), 0 0 12px rgb(0 0 0 / 70%);
+}
+
+.game-kills b { display: block; color: #fff; font: 800 28px/1 var(--display); }
+
+.game-arrow {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: #e3e8f3;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate .2s;
+}
+
+.is-open .game-arrow { rotate: 180deg; }
+.game-hidden { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+
+.game-inside {
+  display: grid;
+  gap: 18px;
+  padding: 14px 14px 18px;
+  border-left: 5px solid var(--result);
+}
+
+:is(.game-card, #app .game-card) :is(.game-facts dd, .rounds :is(p, ol, ul, h4, h5):where(:not(.clip-steps *))) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:is(.game-card, #app .game-card) .game-facts {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+:is(.game-card, #app .game-card) .game-facts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  text-align: center;
+}
+:is(.game-card, #app .game-card) .game-facts dd { font: 800 25px/1.1 var(--display); text-align: center; }
+.game-facts dt { color: var(--dim); font-size: 14px; line-height: 1.25; }
+
+.rounds { display: grid; gap: 20px; }
+:is(.game-card, #app .game-card) .rounds h4 { margin-bottom: 6px; font: 800 25px/1.1 var(--display); }
+.rounds-note { color: var(--dim); font-size: 14.5px; line-height: 1.4; }
+
+/* The best rounds */
+:is(.game-card, #app .game-card) .best-rounds > li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 60px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.best-rounds strong { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; }
+.best-rounds > li > p > span { color: var(--dim); font-size: 14px; line-height: 1.3; }
+.best-rounds > li > :is(.clip-steps, .round-problem) { grid-column: 1 / -1; }
+
+.medal {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffc53d;
+  color: #241900;
+  font: 800 21px/1 var(--display);
+}
+
+.medal.is-2 { background: #cfd6e6; }
+.medal.is-3 { background: #d99055; }
+
+:is(.game-card, #app .game-card) :is(.round-create, .round-watch) {
+  min-height: 44px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--blue);
+  border-radius: 9px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 15px/1.2 var(--body);
+  cursor: pointer;
+}
+
+:is(.game-card, #app .game-card) .round-watch { border-color: #46516e; background: none; color: var(--text); }
+:is(.game-card, #app .game-card) .round-create:disabled { cursor: default; opacity: .6; }
+.game-card :is(.round-create, .round-watch):hover:enabled { border-color: var(--text); }
+.best-rounds :is(.round-create, .round-watch) { min-width: 112px; }
+.rounds .round-problem { color: #ff9a94; font-size: 15px; line-height: 1.4; }
+
+/* A square for each round */
+.round-half + .round-half { margin-top: 10px; }
+
+:is(.game-card, #app .game-card) .round-half > p {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.round-half ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+:is(.game-card, #app .game-card) .round-half li { display: grid; padding: 0; border: 0; }
+
+:is(.game-card, #app .game-card) .round-square {
+  position: relative;
+  display: grid;
+  grid-template-rows: 18px 1fr;
+  place-items: center;
+  height: 56px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0 4px;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background: #252c3d;
+  color: #cbd2e4;
+  font: 600 13px/1 var(--body);
+  cursor: pointer;
+}
+
+:is(.game-card, #app .game-card) .round-square.is-won { background: #15382a; color: #8ff0bb; }
+:is(.game-card, #app .game-card) .round-square.is-lost { background: #3a1e25; color: #ffb3ae; }
+:is(.game-card, #app .game-card) .round-square.is-quiet { background-color: color-mix(in srgb, currentColor 9%, #121620); }
+:is(.game-card, #app .game-card) .round-square:hover { border-color: #7c88a5; }
+:is(.game-card, #app .game-card) .round-square[aria-pressed="true"] { border-color: #fff; }
+
+.round-square > span { display: flex; align-items: center; gap: 1px; }
+.round-square > span b { color: #fff; font: 800 20px/1 var(--display); }
+.pepper { flex: none; width: 14px; height: 19px; color: color-mix(in srgb, var(--grade, var(--blue)) 72%, #fff); }
+
+.round-square .medal {
+  position: absolute;
+  top: -8px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 0 0 2px var(--panel);
+  font-size: 14px;
+  font-style: normal;
+}
+
+:is(.game-card, #app .game-card) .rounds .round-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+:is(.game-card, #app .game-card) .round-key li { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; }
+.round-key i { width: 13px; height: 13px; border-radius: 4px; background: #2b8a5c; }
+.round-key i.is-lost { background: #a4434a; }
+.round-key .pepper { width: 11px; height: 15px; --grade: var(--grade-milspec); }
+
+.round-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid #37415c;
+  border-radius: 14px;
+  background: var(--panel-raised);
+  scroll-margin: 12px 0 110px;
+}
+
+:is(.game-card, #app .game-card) .round-panel h5 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 800 29px/1.05 var(--display);
+}
+
+.round-panel h5 .grade-mark { flex: none; width: 40px; height: 40px; color: color-mix(in srgb, var(--grade) 80%, #fff); }
+.round-panel p { font-size: 15.5px; line-height: 1.45; }
+.round-panel .round-special { font-weight: 600; }
+.round-shots { display: flex; flex-wrap: wrap; gap: 8px; }
+
+:is(.game-card, #app .game-card) .round-shots li {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  min-width: 72px;
+  padding: 9px 10px;
+  border: 1px solid #323b52;
+  border-radius: 10px;
+  background: #0f131d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+:is(.game-card, #app .game-card) .round-shots li.is-headshot { border-color: #8f3b3b; }
+.round-shots .pepper { width: 17px; height: 24px; }
+.round-shots small { display: flex; align-items: center; gap: 4px; color: #ff9a94; font-size: 13px; }
+
+.round-shots small svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.round-end { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.round-end span {
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: #242b3d;
+  color: #cbd2e4;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.round-end .is-good { background: #143726; color: #6fe3a3; }
+.round-end .is-bad { background: #3b1b1f; color: #ff9a94; }
+.round-part { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.round-panel .clip-steps { margin: 0; }
+
+@container (min-width: 600px) {
+  .game-line { --cut: 190px; }
+  .game-name b { font-size: 32px; }
+  :is(.game-card, #app .game-card) .game-line { gap: 26px; padding-right: 20px; }
+  .game-inside { padding: 18px 20px 22px; }
+  .round-half ol { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .round-panel :is(.round-create, .round-watch) { justify-self: start; padding: 0 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-picture img, .game-arrow { transition: none; }
+}
