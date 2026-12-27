@@ -3,6 +3,7 @@ import { renderAsync } from "@resvg/resvg-js";
 import { doppiRim, nishonMark, qalampir } from "../brand/brandArt.js";
 import type { AppLanguage } from "../highlights/momentText.js";
 import { badgeArt } from "../brand/badgeArt.js";
+import { foodArt } from "../brand/foodArt.js";
 import { achievementCards } from "./achievementCards.js";
 import type { Achievements } from "./achievements.js";
 import type { Friend, Player } from "./friends.js";
@@ -119,11 +120,13 @@ export function savesImageSvg(saves: Saves, language: AppLanguage): string {
   const lines = saves.people.map((person, index) => {
     const y = 440 + index * 152;
     const debt = debtOf(person, language, true);
+    const name = printableName(person.name, t.mate);
     return `<rect y="${y}" width="${width}" height="2" fill="#c9d3d6"/>` +
-      body(150, y + 68, 40, paperInk, printableName(person.name, t.mate), 'font-weight="700"') +
-      body(150, y + 116, 31, debtColors[debt.kind], debt.text, 'font-weight="700"') +
-      display(735, y + 108, 88, paperInk, String(person.saved), middle) +
-      display(940, y + 108, 88, paperDim, String(person.savedMe), middle);
+      (debt.food ? `<g transform="translate(122 ${y + 34}) scale(.62)">${foodArt[debt.food]}</g>` : "") +
+      body(262, y + 68, name.length > 11 ? 28 : 40, paperInk, name, 'font-weight="700"') +
+      body(262, y + 116, 30, debtColors[debt.kind], debt.text, 'font-weight="700"') +
+      display(775, y + 108, 88, paperInk, String(person.saved), middle) +
+      display(960, y + 108, 88, paperDim, String(person.savedMe), middle);
   }).join("\n");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
 <rect width="${width}" height="${height}" fill="${paper}"/>
@@ -132,8 +135,8 @@ ${doppiRim(width, 1.5)}
 ${display(150, 205, 118, paperInk, t.bookTitle)}
 ${body(150, 262, 30, paperDim, t.bookText)}
 ${saves.name ? body(150, 400, 26, paperDim, t.owner.replace("{name}", printableName(saves.name, "Nishon"))) : ""}
-${body(735, 400, 26, paperDim, t.mySaved, middle)}
-${body(940, 400, 26, paperDim, t.mySavedMe, middle)}
+${body(775, 400, 23, paperDim, t.mySaved, middle)}
+${body(960, 400, 23, paperDim, t.mySavedMe, middle)}
 ${lines}
 <rect x="108" y="58" width="3" height="${height}" fill="#d9756b"/>
 <rect y="1230" width="${width}" height="120" fill="${ink}"/>

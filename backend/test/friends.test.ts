@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { countSaves, type SaveRow } from "../src/statistics/saves.js";
-import { debtOf, lastSaveText, timesText } from "../src/statistics/savesText.js";
+import { debtOf, foodRange, lastSaveText, timesText } from "../src/statistics/savesText.js";
 import Fastify from "fastify";
 import test from "node:test";
 import { readSteamCircle, type SteamPerson, type SteamTotals } from "../src/providers/steamFriends.js";
@@ -155,6 +155,20 @@ test("saves become totals, debts and words", () => {
   assert.deepEqual(countSaves(1, []), {
     name: null, matches: 1, saved: 0, savedMe: 0, last: null, closest: null, people: [],
   });
+});
+
+test("a bigger debt is paid with a bigger meal", () => {
+  const debt = (saved: number, savedMe = 0) => debtOf({ name: null, saved, savedMe }, "uz");
+  assert.deepEqual([1, 2, 3, 4, 5, 9, 10, 40].map((saved) => debt(saved).food),
+    ["tea", "tea", "somsa", "somsa", "osh", "osh", "feast", "feast"]);
+  assert.equal(debt(6, 1).text, "Sizdan bir lagan osh qarz");
+  assert.equal(debtOf({ name: null, saved: 6, savedMe: 1 }, "uz", true).text, "Mendan bir lagan osh qarz");
+  assert.deepEqual(debt(4).next, { text: "Yana 1 marta qutqarsangiz: osh", part: 0.8 });
+  assert.equal(debt(12).next, null);
+  // Nobody is told to get deeper into debt.
+  assert.deepEqual([debt(0, 5).text, debt(0, 4).next], ["Siz bir lagan osh qarzsiz", null]);
+  assert.deepEqual([debt(2, 2).food, debt(2, 2).text], [null, "Hisob teng"]);
+  assert.deepEqual([0, 1, 2, 3].map(foodRange), ["1–2", "3–4", "5–9", "10+"]);
 });
 
 test("the comparison belongs to the signed-in user", async () => {

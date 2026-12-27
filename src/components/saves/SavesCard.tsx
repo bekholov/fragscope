@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { foodArt, type Food } from "../../../backend/src/brand/foodArt";
 import { friendsText } from "../../../backend/src/statistics/friendsText";
 import {
-  debtOf, lastSaveText, savesText, timesText,
+  debtOf, foodRange, foodSteps, lastSaveText, savesText, timesText,
 } from "../../../backend/src/statistics/savesText";
 import type { AppLanguage } from "../../miniapp/api";
 import type { Saves } from "../../statistics/api";
@@ -15,6 +16,15 @@ type Props = {
   onPicture: () => Promise<boolean>;
   picturesGoToChat?: boolean;
 };
+
+function FoodPicture({ food }: { food: Food }) {
+  return (
+    <svg
+      className="food" viewBox="0 0 200 145" aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: foodArt[food] }}
+    />
+  );
+}
 
 /** How often the player kept a teammate alive, and who owes whom. */
 function SavesCard({ data, language, onPicture, picturesGoToChat = false }: Props) {
@@ -88,7 +98,18 @@ function SavesCard({ data, language, onPicture, picturesGoToChat = false }: Prop
                     <th scope="row">{person.name ?? t.mate}</th>
                     <td>{person.saved}</td>
                     <td>{person.savedMe}</td>
-                    <td className={`debt-${debt.kind}`}>{debt.text}</td>
+                    <td className={`debt-${debt.kind}`}>
+                      {debt.food ? <FoodPicture food={debt.food} /> : null}
+                      <div>
+                        {debt.text}
+                        {debt.next ? (
+                          <small>
+                            <i aria-hidden="true"><b style={{ width: `${debt.next.part * 100}%` }} /></i>
+                            {debt.next.text}
+                          </small>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -106,6 +127,20 @@ function SavesCard({ data, language, onPicture, picturesGoToChat = false }: Prop
           ) : null}
         </section>
       ) : null}
+      <section className="debts saves-foods">
+        <div className="saves-rim" aria-hidden="true" />
+        <h2>{t.foodsTitle}</h2>
+        <p>{t.foodsText}</p>
+        <ol>
+          {foodSteps.map(({ food }, index) => (
+            <li key={food}>
+              <FoodPicture food={food} />
+              <strong>{t.foods[food]}</strong>
+              <span>{foodRange(index)}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
       <section className="debts saves-rule">
         <div className="saves-rim" aria-hidden="true" />
         <h2>{t.ruleTitle}</h2>

@@ -101,7 +101,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 261 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 262 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 23/23 o'tdi |
 | Migration 001-032, bo'sh bazada | o'tdi |
 
@@ -291,13 +291,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Bosh sahifa harakatlari: `motion.css` va `useMotion.ts`. `data-move` bo'sh bo'lsa, qism shunchaki ko'rinadi: JavaScript'siz, qidiruv robotiga va harakatni o'chirgan odamga hech narsa yashirilmaydi. Yangi qism qo'shsangiz `data-move=""` yozing. Telegram qismi to'liq suhbat ko'rinishida (`ChatScene.tsx`), undagi klip faqat ekranda turganda o'ynaydi.
 - Qo'l silkitayotgan Qoplon: `public/qoplon-wave.svg` (`npm run draw-brand` chizadi).
 - Qidiruvdan topiladigan yangi sahifa: match kodini qayerdan olish (`src/pages/CodeGuide/`): `/cs2-match-kodi`, `/ru/kod-matcha-cs2`, `/en/cs2-match-code`. Steam sahifasi yoki profildagi nomlar o'zgarsa, matnini ham yangilang.
-- `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`. Yandex Webmaster'ga hali qo'shilmagan.
+- `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`.
 - Lokal brauzerda 390 va 1280 pikselda sinaldi. Haqiqiy telefonda tezligi o'lchanmagan.
 
 ## Qutqarishlar va qarz daftari (2026-12-27, migration 032, production'da)
 
 - Qutqarish: raqib sherigingizga o'q tekkizgan, siz uni 3 soniya ichida o'ldirgansiz va sherigingiz yana kamida 3 soniya yashagan (`backend/src/highlights/saves.ts`). Granata va olov hisobga kirmaydi. Jadval `faceit_demo_saves`; avval tahlil qilingan matchda `saves_known = false`, u sanalmaydi.
 - Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va "Qarz daftari" (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang). Daftarda eng ko'p qutqarish bo'lgan 5 kishi, notanish jamoadoshlar ham bo'lishi mumkin.
+- Qarz farqqa qarab o'sadi (2026-12-27, `foodSteps`): 1-2 choy, 3-4 somsa, 5-9 osh, 10 va undan ko'p to'y oshi. Rasmlari `backend/src/brand/foodArt.ts` da (sayt ham import qiladi, Node kodi qo'shmang). Migration kerak emas. Botning "Osh tayyor!" xabari hali yo'q.
 - Rasmi (`savesImageSvg`) do'stlarga yuborilgani uchun egasining tilidan yozilgan ("Mendan 4 ta choy qarz").
 - Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Internetdagi 4 ta eski match bir martalik skript bilan sanaldi (kodda yo'q).
 
@@ -353,7 +354,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Klip yozilayotganda match ishi (`highlight_jobs`) qayta navbatga tushadi, shuning uchun match tayyorligini `status` emas, `parsed_at` bo'yicha aniqlang.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - Google Search Console (2026-12-26): `https://nishoncs.uz/` foydalanuvchining Google akkauntida tasdiqlangan, `sitemap.xml` yuborilgan. `public/google503699f48f0a8425.html` ni o'chirmang, tasdiq shunga bog'liq.
-- Yandex Webmaster (2026-12-27): `https://nishoncs.uz` foydalanuvchining Yandex akkauntiga qo'shildi, tasdig'i `public/yandex_2214b6bcee6eea64.html` ga bog'liq, uni o'chirmang.
+- Yandex Webmaster (2026-12-27): `https://nishoncs.uz` foydalanuvchining Yandex akkauntida tasdiqlangan, tasdiq `public/yandex_2214b6bcee6eea64.html` ga bog'liq, uni o'chirmang.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
 - `public/media/klip-namuna-{uz,ru,en}.mp4`: bosh sahifa, bot (`sample`) va mini app birinchi sahifasidagi namuna (`SampleVideo.tsx`). Foydalanuvchining haqiqiy momenti (Inferno, 14-raund), begona niklar ko'rinmasin deb o'yin panelisiz qayta yozilgan, dizayni `composeClip` niki, ism o'rnida "Sizning nikingiz". Klip dizayni o'zgarsa, namunani ham yangilang. Repo ochiq.

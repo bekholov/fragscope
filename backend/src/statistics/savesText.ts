@@ -1,5 +1,6 @@
 // Words of the saves, for the site, the mini app and the picture. The site
 // imports this file, so nothing here may need Node.
+import type { Food } from "../brand/foodArt.js";
 import type { AppLanguage } from "../highlights/momentText.js";
 
 export type SavedMate = {
@@ -35,19 +36,26 @@ const uz = {
   count: "{n} marta",
   savedMe: "sizni ham qutqarishgan",
   bookTitle: "Qarz daftari",
-  bookText: "Bitta qutqarish, bitta choy. Hisobli do‘st ayrilmas.",
+  bookText: "Bitta qutqarish, bitta choy. Qarz ko‘paysa, oshgacha boradi.",
   mate: "Sherigingiz",
   bookSaved: "Siz qutqardingiz",
   bookSavedMe: "Sizni qutqardi",
   bookDebt: "Hisob",
-  owesYou: "Sizdan {n} ta choy qarz",
-  youOwe: "Siz {n} ta choy qarzsiz",
+  owesYou: "Sizdan {debt} qarz",
+  youOwe: "Siz {debt} qarzsiz",
   even: "Hisob teng",
+  debts: {
+    tea: "{n} ta choy", somsa: "somsa", osh: "bir lagan osh", feast: "to‘y oshi",
+  } as Record<Food, string>,
+  foods: { tea: "Choy", somsa: "Somsa", osh: "Osh", feast: "To‘y oshi" } as Record<Food, string>,
+  nextFood: "Yana {n} marta qutqarsangiz: {food}",
+  foodsTitle: "Qarz qanday o‘sadi",
+  foodsText: "Hisob har bir sherik bilan alohida. U ham sizni qutqarsa, qarz kamayadi.",
   // On the picture, which goes to friends, the player speaks.
   mySaved: "Men qutqardim",
   mySavedMe: "Meni qutqardi",
-  owesMe: "Mendan {n} ta choy qarz",
-  iOwe: "Men {n} ta choy qarzman",
+  owesMe: "Mendan {debt} qarz",
+  iOwe: "Men {debt} qarzman",
   owner: "Daftar egasi: {name}",
   ruleTitle: "Daftar qoidasi",
   ruleSteps: [
@@ -71,18 +79,23 @@ const ru: SavesText = {
   count: "{n}",
   savedMe: "раз спасали и вас",
   bookTitle: "Долговая книжка",
-  bookText: "Одно спасение, один чай. Счёт дружбе не помеха.",
+  bookText: "Одно спасение, один чай. Большой долг доходит до плова.",
   mate: "Тиммейт",
   bookSaved: "Спасли вы",
   bookSavedMe: "Спасли вас",
   bookDebt: "Итог",
-  owesYou: "Долг вам: чай ×{n}",
-  youOwe: "Ваш долг: чай ×{n}",
+  owesYou: "Долг вам: {debt}",
+  youOwe: "Ваш долг: {debt}",
   even: "В расчёте",
+  debts: { tea: "чай ×{n}", somsa: "самса", osh: "ляган плова", feast: "свадебный плов" },
+  foods: { tea: "Чай", somsa: "Самса", osh: "Плов", feast: "Свадебный плов" },
+  nextFood: "Дальше: {food}. Осталось спасений: {n}",
+  foodsTitle: "Как растёт долг",
+  foodsText: "Счёт с каждым тиммейтом отдельный. Если он спасёт вас, долг уменьшится.",
   mySaved: "Мои спасения",
   mySavedMe: "Меня спасли",
-  owesMe: "Долг мне: чай ×{n}",
-  iOwe: "Мой долг: чай ×{n}",
+  owesMe: "Долг мне: {debt}",
+  iOwe: "Мой долг: {debt}",
   owner: "Книжка игрока {name}",
   ruleTitle: "Правило книжки",
   ruleSteps: [
@@ -104,18 +117,23 @@ const en: SavesText = {
   count: "{n}",
   savedMe: "times you were saved too",
   bookTitle: "The debt book",
-  bookText: "One save, one tea. Good accounts make good friends.",
+  bookText: "One save, one tea. A big debt grows into plov.",
   mate: "Teammate",
   bookSaved: "You saved",
   bookSavedMe: "Saved you",
   bookDebt: "Balance",
-  owesYou: "Owes you tea ×{n}",
-  youOwe: "You owe tea ×{n}",
+  owesYou: "Owes you {debt}",
+  youOwe: "You owe {debt}",
   even: "Even",
+  debts: { tea: "tea ×{n}", somsa: "a samsa", osh: "a plate of plov", feast: "a wedding plov" },
+  foods: { tea: "Tea", somsa: "Samsa", osh: "Plov", feast: "Wedding plov" },
+  nextFood: "Next: {food}. Saves to go: {n}",
+  foodsTitle: "How the debt grows",
+  foodsText: "Each teammate has their own balance. When they save you, the debt shrinks.",
   mySaved: "I saved",
   mySavedMe: "Saved me",
-  owesMe: "Owes me tea ×{n}",
-  iOwe: "I owe tea ×{n}",
+  owesMe: "Owes me {debt}",
+  iOwe: "I owe {debt}",
   owner: "Kept by {name}",
   ruleTitle: "The book’s rule",
   ruleSteps: [
@@ -152,11 +170,35 @@ export function lastSaveText(last: NonNullable<Saves["last"]>, language: AppLang
   return t.last.replace(/\{(\w+)\}/g, (_, key: string) => values[key]);
 }
 
-/** Tea is owed for each save that was not returned. */
+/** The bigger the debt, the bigger the table. */
+export const foodSteps: ReadonlyArray<{ food: Food; from: number }> = [
+  { food: "tea", from: 1 }, { food: "somsa", from: 3 }, { food: "osh", from: 5 }, { food: "feast", from: 10 },
+];
+
+/** "1–2", "10+": the saves that make each food. */
+export const foodRange = (index: number): string => {
+  const next = foodSteps[index + 1];
+  return next ? `${foodSteps[index].from}–${next.from - 1}` : `${foodSteps[index].from}+`;
+};
+
+/** Food is owed for the saves that were not returned. */
 export function debtOf({ saved, savedMe }: SavedMate, language: AppLanguage, asPlayer = false) {
   const t = savesText[language];
-  const debt = saved - savedMe;
-  const kind = debt > 0 ? "owesYou" as const : debt < 0 ? "youOwe" as const : "even" as const;
-  const words = asPlayer ? { owesYou: t.owesMe, youOwe: t.iOwe, even: t.even } : t;
-  return { kind, text: words[kind].replace("{n}", String(Math.abs(debt))) };
+  const debt = Math.abs(saved - savedMe);
+  if (debt === 0) return { kind: "even" as const, text: t.even, food: null, next: null };
+  const kind = saved > savedMe ? "owesYou" as const : "youOwe" as const;
+  const step = foodSteps.filter(({ from }) => debt >= from).length - 1;
+  const { food } = foodSteps[step];
+  const words = asPlayer ? { owesYou: t.owesMe, youOwe: t.iOwe } : t;
+  const upcoming = kind === "owesYou" ? foodSteps[step + 1] : undefined;
+  return {
+    kind,
+    text: words[kind].replace("{debt}", t.debts[food].replace("{n}", String(debt))),
+    food,
+    next: upcoming ? {
+      text: t.nextFood.replace("{n}", String(upcoming.from - debt))
+        .replace("{food}", t.foods[upcoming.food].toLowerCase()),
+      part: debt / upcoming.from,
+    } : null,
+  };
 }
