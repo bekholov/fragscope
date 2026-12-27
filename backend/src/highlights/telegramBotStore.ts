@@ -20,6 +20,8 @@ export type BotUser = {
   language: AppLanguage;
   languageChosen: boolean;
   newsEnabled: boolean;
+  /** The weekly paper. */
+  paperEnabled: boolean;
   /** What they write now goes to the admin. */
   asking: boolean;
 };
@@ -63,6 +65,7 @@ export type TelegramBotStore = {
   link(telegramUserId: string, code: string, displayName: string | null): Promise<TelegramLinkResult>;
   account(telegramUserId: string): Promise<BotAccount | null>;
   setNews(telegramUserId: string, enabled: boolean): Promise<void>;
+  setPaper(telegramUserId: string, enabled: boolean): Promise<void>;
   setBlocked(telegramUserId: string, blocked: boolean): Promise<void>;
   unlink(userId: string): Promise<boolean>;
   moments(userId: string, limit: number, offset: number): Promise<BotMoment[]>;
@@ -143,7 +146,7 @@ export const telegramBotStore: TelegramBotStore = {
        ON CONFLICT (telegram_user_id) DO UPDATE
        SET updated_at = NOW(), blocked_at = NULL
        RETURNING language, language_chosen AS "languageChosen",
-         news_enabled AS "newsEnabled",
+         news_enabled AS "newsEnabled", paper_enabled AS "paperEnabled",
          COALESCE(asking_until > NOW(), FALSE) AS asking`,
       [telegramUserId, detected],
     );
@@ -213,6 +216,14 @@ export const telegramBotStore: TelegramBotStore = {
       matches: row.matches,
       moments: row.moments,
     };
+  },
+
+  async setPaper(telegramUserId, enabled) {
+    await pool.query(
+      `UPDATE telegram_bot_users SET paper_enabled = $2, updated_at = NOW()
+       WHERE telegram_user_id = $1`,
+      [telegramUserId, enabled],
+    );
   },
 
   async setNews(telegramUserId, enabled) {

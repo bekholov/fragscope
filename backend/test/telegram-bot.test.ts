@@ -123,10 +123,11 @@ function bot(options: {
   const moments = options.moments ?? [moment];
   const store: TelegramBotStore = {
     user: async (_id, detected) => ({
-      language: language ??= detected, languageChosen: chosen, newsEnabled: true, asking: false,
+      language: language ??= detected, languageChosen: chosen, newsEnabled: true, paperEnabled: true, asking: false,
     }),
     setLanguage: async (_id, next) => { language = next; chosen = true; },
     setNews: async (...args) => { events.push(["news", ...args]); },
+    setPaper: async (...args) => { events.push(["paper", ...args]); },
     setBlocked: async (...args) => { events.push(["blocked", ...args]); },
     link: async (...args) => { events.push(["link", ...args]); return "linked"; },
     unlink: async (userId) => { events.push(["unlink", userId]); current = null; return true; },
@@ -387,6 +388,16 @@ test("settings change in place; disconnecting asks first", async () => {
   assert.equal(chat.events.length, 2);
   await chat.press("unlink:yes");
   assert.deepEqual(chat.events.at(-1), ["unlink", "user-1"]);
+
+  const paper = bot();
+  await paper.press("paper:off");
+  assert.deepEqual(paper.events, [["paper", "42", false]]);
+  assert.match(JSON.stringify(paper.calls[0].payload), /paper:on/);
+  // Telegram refuses a longer answer to a button.
+  await paper.press("passon");
+  const answer = paper.calls.at(-1);
+  assert.equal(answer?.method, "answerCallbackQuery");
+  assert.ok(Object.values(botCopy).every((words) => words.paper.shareHow.length <= 200));
 
   // Under a delivered clip the menu comes as a new message.
   const underVideo = bot();

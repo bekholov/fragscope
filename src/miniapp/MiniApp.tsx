@@ -525,6 +525,12 @@ function SettingsPage({ me, account, t, onSave }: {
         onChange={(delivery) => void save({ delivery })}
       />
       <Switch
+        label={t.paper}
+        on={me.paperEnabled}
+        disabled={saving}
+        onChange={(paper) => void save({ paper })}
+      />
+      <Switch
         label={t.news}
         on={me.newsEnabled}
         disabled={saving}
@@ -618,18 +624,7 @@ function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
           {picture === "error" && (
             <p className="problem" role="alert">{words.friendsPictureError}</p>
           )}
-          {saves && saves.matches > 0 && (
-            <SavesCard
-              data={saves}
-              language={language}
-              picturesGoToChat
-              onPicture={async () => {
-                await miniApi.sendSaves();
-                feel("success");
-                return true;
-              }}
-            />
-          )}
+          {saves && saves.matches > 0 && <SavesCard data={saves} language={language} />}
         </>
       ))}
     </main>

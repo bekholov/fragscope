@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-032 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-033 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-032. Hammasi production'da qo'llangan (031 va 032: 2026-12-27). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-033. Hammasi production'da qo'llangan (031-033: 2026-12-27). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -101,9 +101,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 262 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 23/23 o'tdi |
-| Migration 001-032, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 267 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 24/24 o'tdi |
+| Migration 001-033, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -294,20 +294,30 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`.
 - Lokal brauzerda 390 va 1280 pikselda sinaldi. Haqiqiy telefonda tezligi o'lchanmagan.
 
-## Qutqarishlar va qarz daftari (2026-12-27, migration 032, production'da)
+## Qutqarishlar (2026-12-27, migration 032, production'da)
 
 - Qutqarish: raqib sherigingizga o'q tekkizgan, siz uni 3 soniya ichida o'ldirgansiz va sherigingiz yana kamida 3 soniya yashagan (`backend/src/highlights/saves.ts`). Granata va olov hisobga kirmaydi. Jadval `faceit_demo_saves`; avval tahlil qilingan matchda `saves_known = false`, u sanalmaydi.
-- Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va "Qarz daftari" (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang). Daftarda eng ko'p qutqarish bo'lgan 5 kishi, notanish jamoadoshlar ham bo'lishi mumkin.
-- Qarz farqqa qarab o'sadi (2026-12-27, `foodSteps`): 1-2 choy, 3-4 somsa, 5-9 osh, 10 va undan ko'p to'y oshi. Rasmlari `backend/src/brand/foodArt.ts` da (sayt ham import qiladi, Node kodi qo'shmang). Migration kerak emas. Botning "Osh tayyor!" xabari hali yo'q.
-- Rasmi (`savesImageSvg`) do'stlarga yuborilgani uchun egasining tilidan yozilgan ("Mendan 4 ta choy qarz").
+- Asosiy sahifaning tepasida (sanalgan match bo'lsa) va mini app'ning "Yutuqlar" bo'limida: katta raqam va qanday sanalishi (`src/components/saves/`, hisobi `statistics/saves.ts`, matni `savesText.ts`: sayt ham import qiladi, Node kodi qo'shmang).
+- "Qarz daftari" (choy, somsa, osh) foydalanuvchi qarori bilan 2026-12-27 da olib tashlandi: qarzi yo'q odamni qarzdor deb yozmaymiz. "Rahmat daftari" ham rad etildi, ikkalasini qayta taklif qilmang.
 - Ikkita haqiqiy demo vaqtinchalik bazada to'liq o'tdi: Inferno'da 2, Ancient'da 0. Ko'rinishi o'ylab topilgan ma'lumot bilan lokal brauzerda sinaldi. Internetdagi 4 ta eski match bir martalik skript bilan sanaldi (kodda yo'q).
 
-## Match kartasi va daftar qoidasi (2026-12-27, production'da)
+## Match kartasi (2026-12-27, production'da)
 
 - Matchlar sahifasi va mini app bitta kartani ishlatadi (`src/components/match/MatchBoard.tsx`, matni `matchBoardText.ts`): katta hisob, oddiy gap bilan to'rtta raqam (kill, ADR, KAST, reyting) va "Raundlar yo'li": har raunddagi kill (qalampir), o'lim, yutilgan yoki yutqazilgani. O'yinchi natijasi noma'lum bo'lsa, eski `MatchTimeline` chiqadi.
 - Raundlar API'da `player.rounds` (`backend/src/highlights/roundPath.ts`), migration kerak emas, eski matchlarda ham bor. O'yinchining tomoni (CT/T) bazada yo'q: killlardan olinadi, jangsiz raund qo'shnisidan to'ldiriladi va `rounds_won` bilan solishtiriladi. Mos kelmasa rang kulrang qoladi.
 - Haqiqiy 6 ta matchda kill va yutilgan raundlar soni bazadagi hisob bilan mos chiqdi. Raunddan tashqaridagi o'lim (masalan, raund tugagandan keyin) raundlar yo'lida ko'rinmasligi mumkin.
-- Qutqarishlar ostidagi qoida daftar varag'i ko'rinishida (`saves-rule`). Haqiqiy raqamlar bilan lokal brauzerda 500 va 1000-1100 pikselda ko'rildi, haqiqiy Telegram ichida hali yo'q.
+- Haqiqiy raqamlar bilan lokal brauzerda 500 va 1000-1100 pikselda ko'rildi, haqiqiy Telegram ichida hali yo'q.
+
+## Haftalik gazeta (2026-12-27, migration 033, production'da)
+
+- "Nishon gazetasi" (A ko'rinish, "Eski gazeta"): yakshanba 19:00 dan (Toshkent) dushanba 12:00 gacha serverdagi bot har kimga o'z haftasini bitta rasm qilib yuboradi. Hafta: yakshanba 19:00 dan yakshanba 19:00 gacha tahlil qilingan matchlar (`parsed_at`). Match bo'lmagan odamga bormaydi.
+- Fayllar: `backend/src/statistics/weeklyPaper.ts` (ma'lumot va yuborish), `weeklyPaperText.ts` (gaplar, uch tilda), `weeklyPaperImage.ts` (rasm). Har gap haqiqiy raqamdan. Sarlavha tartibi: ACE, clutch, 4 kill, qutqarishlar, 3 kill, natijalar. Ob-havo: xaritada ko'p yutilsa quyosh, yutqazilsa yomg'ir.
+- Eng yaxshi momentning klipi bor bo'lsa, uning kadri chiqadi, bo'lmasa Qoplon. Klip o'zi yozilmaydi.
+- Telegram botga rasmni do'stga yuborish tugmasini bermaydi: "Do'stlarga yuborish" qanday uzatishni aytadi, taklif havolasi rasm ostida, uzatilganda birga ketadi.
+- "Hafta jumbog'i": haftada eng ko'p kill qilingan qurol, uch variant, javobi teskari yozilgan. Killi teng qurol variantga kirmaydi.
+- Gazetada qarz haqida hech narsa yo'q (foydalanuvchi qarori, 2026-12-27: qarzi yo'q odamni qarzdor deyish shariat jihatidan savol tug'dirdi). Shu sabab "Osh tayyor!" xabari ham chiqarilmadi. Munajjimlik (goroskop) ham qo'shmang.
+- Gazeta bot va mini app sozlamalarida o'chiriladi (`paper_enabled`).
+- Rasm foydalanuvchining haqiqiy haftasidan chizib ko'rildi, yuborish vaqtinchalik bazada sinaldi. Haqiqiy Telegramga hali yuborilmagan.
 
 ## Majburiy kanal obunasi (2026-12-26)
 

@@ -58,7 +58,7 @@ function mini(options: {
   const store = {
     user: async (id: string, detected: string) => {
       events.push(["user", id, detected]);
-      return { language: "uz", languageChosen: true, newsEnabled: true };
+      return { language: "uz", languageChosen: true, newsEnabled: true, paperEnabled: true };
     },
     account: async () => account,
     createClip: async (...args: unknown[]) => {
@@ -109,6 +109,7 @@ function mini(options: {
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 0, rewarded: 0 }),
     setLanguage: log("language"),
     setNews: log("news"),
+    setPaper: log("paper"),
     setNotifications: log("delivery"),
   } as unknown as TelegramBotStore;
   const app = Fastify();
@@ -167,7 +168,7 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
 test("a person without an account gets their language and no data", async () => {
   const { app, events } = mini({ account: null });
   const me = await app.inject({ url: "/api/app/me", headers });
-  assert.deepEqual(me.json(), { language: "uz", newsEnabled: true, account: null });
+  assert.deepEqual(me.json(), { language: "uz", newsEnabled: true, paperEnabled: true, account: null });
   assert.equal(me.headers["cache-control"], "no-store");
   assert.deepEqual(events[0], ["user", "42", "ru"]);
   for (const url of ["/api/app/matches", "/api/app/clips"]) {
@@ -280,10 +281,10 @@ test("settings change only what was sent", async () => {
   const { app, events } = mini();
   const save = (payload: object) =>
     app.inject({ method: "POST", url: "/api/app/settings", headers, payload });
-  assert.equal((await save({ language: "en", news: false })).statusCode, 200);
+  assert.equal((await save({ language: "en", news: false, paper: false })).statusCode, 200);
   assert.equal((await save({ delivery: false })).statusCode, 200);
   assert.deepEqual(events.filter(([name]) => name !== "user"), [
-    ["language", "42", "en"], ["news", "42", false], ["delivery", "user-1", false],
+    ["language", "42", "en"], ["news", "42", false], ["paper", "42", false], ["delivery", "user-1", false],
   ]);
   assert.equal((await save({ language: "de" })).statusCode, 400);
   assert.equal((await save({ userId: "user-2" })).statusCode, 400);
@@ -325,13 +326,12 @@ test("pictures of achievements and friends go to the person's own chat", async (
   assert.match((await app.inject({ url: "/api/app/invite", headers })).json().url, /abcdefgh$/);
   assert.equal((await post("/achievements/send")).statusCode, 200);
   assert.equal((await app.inject({ url: "/api/app/saves", headers })).json().saved, 3);
-  assert.equal((await post("/saves/send")).statusCode, 200);
   assert.equal((await post("/friends/76561198000000003/send")).statusCode, 200);
   assert.equal((await post("/friends/76561198000000002/send")).statusCode, 404);
   assert.equal((await post("/friends/1/send")).statusCode, 404);
   const sent = events.filter(([name]) => name === "telegram");
   assert.deepEqual(sent.map(([, method, chat]) => [method, chat]), [
-    ["sendPhoto", "42"], ["sendPhoto", "42"], ["sendPhoto", "42"],
+    ["sendPhoto", "42"], ["sendPhoto", "42"],
   ]);
   await app.close();
 

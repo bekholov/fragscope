@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { countSaves, type SaveRow } from "../src/statistics/saves.js";
-import { debtOf, foodRange, lastSaveText, timesText } from "../src/statistics/savesText.js";
+import { lastSaveText, timesText } from "../src/statistics/savesText.js";
 import Fastify from "fastify";
 import test from "node:test";
 import { readSteamCircle, type SteamPerson, type SteamTotals } from "../src/providers/steamFriends.js";
@@ -139,36 +139,19 @@ const saveRows: SaveRow[] = [
   { own_name: "Ali", mine: true, mate: "a", name: "Old name", map_name: null, round_number: 1, health_left: 3, reaction_ms: 0 },
 ];
 
-test("saves become totals, debts and words", () => {
+test("saves become totals and words", () => {
   const saves = countSaves(4, saveRows);
   assert.deepEqual(saves, {
     name: "Ali", matches: 4, saved: 2, savedMe: 1, closest: 3,
     last: { name: "Olim", map: "Inferno", round: 13, health: 57, reactionMs: 700 },
     people: [{ name: "Olim", saved: 2, savedMe: 0 }, { name: null, saved: 0, savedMe: 1 }],
   });
-  assert.deepEqual(saves.people.map((person) => debtOf(person, "uz").text), [
-    "Sizdan 2 ta choy qarz", "Siz 1 ta choy qarzsiz",
-  ]);
   assert.match(lastSaveText(saves.last!, "uz"), /^Oxirgisi: Inferno, 13-raund\. Olim: 57 jon .* 0,7 soniyada/);
   assert.deepEqual([1, 2, 5, 11, 22].map((count) => timesText(count, "ru").split(" ")[0]),
     ["раз", "раза", "раз", "раз", "раза"]);
   assert.deepEqual(countSaves(1, []), {
     name: null, matches: 1, saved: 0, savedMe: 0, last: null, closest: null, people: [],
   });
-});
-
-test("a bigger debt is paid with a bigger meal", () => {
-  const debt = (saved: number, savedMe = 0) => debtOf({ name: null, saved, savedMe }, "uz");
-  assert.deepEqual([1, 2, 3, 4, 5, 9, 10, 40].map((saved) => debt(saved).food),
-    ["tea", "tea", "somsa", "somsa", "osh", "osh", "feast", "feast"]);
-  assert.equal(debt(6, 1).text, "Sizdan bir lagan osh qarz");
-  assert.equal(debtOf({ name: null, saved: 6, savedMe: 1 }, "uz", true).text, "Mendan bir lagan osh qarz");
-  assert.deepEqual(debt(4).next, { text: "Yana 1 marta qutqarsangiz: osh", part: 0.8 });
-  assert.equal(debt(12).next, null);
-  // Nobody is told to get deeper into debt.
-  assert.deepEqual([debt(0, 5).text, debt(0, 4).next], ["Siz bir lagan osh qarzsiz", null]);
-  assert.deepEqual([debt(2, 2).food, debt(2, 2).text], [null, "Hisob teng"]);
-  assert.deepEqual([0, 1, 2, 3].map(foodRange), ["1–2", "3–4", "5–9", "10+"]);
 });
 
 test("the comparison belongs to the signed-in user", async () => {
@@ -188,12 +171,11 @@ test("the comparison belongs to the signed-in user", async () => {
   const get = (url: string, signedIn = true) =>
     app.inject({ url, headers: signedIn ? { authorization: "yes" } : {} });
   try {
-    for (const url of ["achievements", "saves", "saves/picture", "invite", "friends", `friends/${mate}/picture`]) {
+    for (const url of ["achievements", "saves", "invite", "friends", `friends/${mate}/picture`]) {
       assert.equal((await get(`/api/player/${url}`, false)).statusCode, 401);
     }
     assert.equal((await get("/api/player/friends")).json().friends.length, 2);
     assert.equal((await get("/api/player/saves")).json().saved, 2);
-    assert.equal((await get("/api/player/saves/picture?language=en")).headers["content-type"], "image/png");
     const picture = await get(`/api/player/friends/${mate}/picture?language=ru`);
     assert.equal(picture.headers["content-type"], "image/png");
     assert.equal(picture.rawPayload.subarray(1, 4).toString(), "PNG");

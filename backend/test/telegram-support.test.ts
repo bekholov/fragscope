@@ -48,7 +48,7 @@ function bot(options: { group?: string | null; member?: string; fail?: string } 
   const deps = {
     support,
     store: {
-      user: async () => ({ language: "uz", languageChosen: true, newsEnabled: true, asking }),
+      user: async () => ({ language: "uz", languageChosen: true, newsEnabled: true, paperEnabled: true, asking }),
       account: async () => account,
       stopProgress: async () => {},
     } as unknown as TelegramBotStore,

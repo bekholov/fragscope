@@ -19,11 +19,12 @@ export type Account = {
   clipsUsed: number;
   clipLimit: number | null;
 };
-export type Me = { language: AppLanguage; newsEnabled: boolean; account: Account | null };
+export type Me = { language: AppLanguage; newsEnabled: boolean; paperEnabled: boolean; account: Account | null };
 export type Settings = {
   language: AppLanguage;
   delivery: boolean;
   news: boolean;
+  paper: boolean;
 };
 
 export type Moment = {
@@ -89,7 +90,6 @@ export const miniApi = {
     }),
   achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
   saves: (signal: AbortSignal) => request<Saves>("/saves", { signal }),
-  sendSaves: () => request<{ status: string }>("/saves/send", { method: "POST" }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
   friends: () => request<FriendList>("/friends"),
   invite: () => request<Invite>("/invite"),

@@ -57,6 +57,7 @@ const migrationNames = [
   "030_invites.sql",
   "031_support.sql",
   "032_saves.sql",
+  "033_weekly_paper.sql",
 ];
 
 // These keys must remain stable across migration runner versions.

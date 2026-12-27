@@ -20,6 +20,7 @@ import {
   type TelegramUpdate,
 } from "./telegramBot.js";
 import { rewardInvites, tellInviters } from "../statistics/invites.js";
+import { sendWeeklyPapers } from "../statistics/weeklyPaper.js";
 import { updateProgressMessages } from "./telegramProgress.js";
 import { forgetOldSupport, supportStore } from "./supportStore.js";
 import { telegramBotStore } from "./telegramBotStore.js";
@@ -153,6 +154,11 @@ export async function runTelegramLinkWorker(settings: {
             await tellInviters(call, onSendError);
           } catch (error) {
             logWorkerError("telegram_link_worker_invites", error, options.token);
+          }
+          try {
+            await sendWeeklyPapers(call, onSendError);
+          } catch (error) {
+            logWorkerError("telegram_link_worker_papers", error, options.token);
           }
         }
         await delay(progressPollMs, signal);

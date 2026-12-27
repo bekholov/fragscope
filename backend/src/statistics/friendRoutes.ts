@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getAchievements } from "./achievements.js";
 import { listFriends } from "./friends.js";
 import { getInvite } from "./invites.js";
-import { renderFriendsImage, renderSavesImage } from "./friendsImage.js";
+import { renderFriendsImage } from "./friendsImage.js";
 import { getSaves } from "./saves.js";
 
 const pictureOf = z.object({ steamId: z.string().regex(/^\d{17}$/) });
@@ -35,17 +35,6 @@ export function registerFriendRoutes(
     const userId = await options.getUserId(request);
     if (!userId) return signIn(reply);
     return reply.header("cache-control", "no-store").send(await saves(userId));
-  });
-
-  app.get("/api/player/saves/picture", async (request, reply) => {
-    const userId = await options.getUserId(request);
-    if (!userId) return signIn(reply);
-    const query = pictureIn.safeParse(request.query);
-    if (!query.success) return reply.code(400).send({ error: "Invalid request" });
-    const own = await saves(userId);
-    if (own.people.length === 0) return reply.code(404).send({ error: "Nobody was saved yet" });
-    return reply.header("cache-control", "no-store").type("image/png")
-      .send(await renderSavesImage(own, query.data.language));
   });
 
   app.get("/api/player/invite", async (request, reply) => {

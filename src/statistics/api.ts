@@ -691,9 +691,6 @@ export const getAchievements = async () =>
 export const getSaves = async () =>
   await (await readOwn("/api/player/saves")).json() as Saves;
 
-export const getSavesPicture = async (language: string) =>
-  (await readOwn(`/api/player/saves/picture?language=${language}`)).blob();
-
 export const getInvite = async () =>
   await (await readOwn("/api/player/invite")).json() as Invite;
 

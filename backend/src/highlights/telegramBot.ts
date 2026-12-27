@@ -11,6 +11,7 @@ import {
 } from "./telegramBotCopy.js";
 import type {
   BotAccount,
+  BotUser,
   BotClip,
   ClipFacts,
   BotMoment,
@@ -122,7 +123,7 @@ export const finalFailures = new Set([
 ]);
 // Open to people outside the channel: the language, the settings and deleting.
 const openActions = new Set([
-  "lang", "language", "help", "how", "fix", "ask", "guide", "settings", "status", "notifications", "notify", "news",
+  "lang", "language", "help", "how", "fix", "ask", "guide", "settings", "status", "notifications", "notify", "news", "paper", "passon",
   "unlink", "sample", "drop", "dropyes", "home", "joined",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
@@ -409,7 +410,10 @@ export async function handleTelegramUpdate(
     };
   };
 
-  const settingsScreen = (account: BotAccount | null, news: boolean): Screen => ({
+  const settingsScreen = (
+    account: BotAccount | null,
+    { newsEnabled: news, paperEnabled: paper }: Pick<BotUser, "newsEnabled" | "paperEnabled"> = botUser,
+  ): Screen => ({
     text: [
       `<b>${t.settingsTitle}</b>`,
       ...(account
@@ -428,6 +432,7 @@ export async function handleTelegramUpdate(
             ...(account.notificationsEnabled ? {} : { style: "success" as const }),
           }]
         : siteButton(t.buttonConnect, "success"),
+      account ? [{ text: t.paper.toggle(paper), callback_data: paper ? "paper:off" : "paper:on" }] : [],
       [{ text: t.news(news), callback_data: news ? "news:off" : "news:on" }],
       [{ text: t.buttonLanguage, callback_data: "language" }],
       account ? [{ text: t.buttonUnlink, callback_data: "unlink", style: "danger" }] : [],
@@ -586,7 +591,7 @@ export async function handleTelegramUpdate(
       case "settings":
       case "status":
       case "notifications":
-        await show(settingsScreen(await store.account(telegramUserId), botUser.newsEnabled));
+        await show(settingsScreen(await store.account(telegramUserId)));
         return true;
       case "moments":
         await needsAccount(async (account) => {
@@ -759,13 +764,23 @@ export async function handleTelegramUpdate(
         notice = value === "on" ? t.deliveryOn : t.deliveryOff;
         await show(settingsScreen(
           { ...account, notificationsEnabled: value === "on" },
-          botUser.newsEnabled,
         ));
       });
     } else if (action === "news" && (value === "on" || value === "off")) {
       await store.setNews(telegramUserId, value === "on");
       notice = value === "on" ? t.newsOn : t.newsOff;
-      await show(settingsScreen(await store.account(telegramUserId), value === "on"));
+      await show(settingsScreen(
+        await store.account(telegramUserId), { ...botUser, newsEnabled: value === "on" },
+      ));
+    } else if (action === "paper" && (value === "on" || value === "off")) {
+      await store.setPaper(telegramUserId, value === "on");
+      notice = value === "on" ? t.paper.on : t.paper.off;
+      await show(settingsScreen(
+        await store.account(telegramUserId), { ...botUser, paperEnabled: value === "on" },
+      ));
+    } else if (action === "passon") {
+      notice = t.paper.shareHow;
+      alert = true;
     } else if (action === "unlink") {
       await needsAccount(async (account) => {
         if (value !== "yes") {

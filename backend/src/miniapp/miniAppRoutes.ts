@@ -25,13 +25,13 @@ import {
   type TelegramBotStore,
 } from "../highlights/telegramBotStore.js";
 import { listUserHighlightVideos } from "../highlights/videoService.js";
-import { renderAchievementsImage, renderSavesImage, renderFriendsImage } from "../statistics/friendsImage.js";
+import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import { friendsText } from "../statistics/friendsText.js";
 import { createClipKey } from "./clipKey.js";
 
 const matchLimit = 30;
 
-type Person = { telegramUserId: string; language: AppLanguage; newsEnabled: boolean };
+type Person = { telegramUserId: string; language: AppLanguage; newsEnabled: boolean; paperEnabled: boolean };
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -43,6 +43,7 @@ const settingsSchema = z.strictObject({
   language: z.enum(appLanguages as [AppLanguage, ...AppLanguage[]]),
   delivery: z.boolean(),
   news: z.boolean(),
+  paper: z.boolean(),
 }).partial();
 
 function createError(code: string, language: AppLanguage): string {
@@ -90,6 +91,7 @@ export function registerMiniAppRoutes(
       const known = await store.user(telegramUserId, detectLanguage(user.language_code));
       request.miniAppPerson = {
         telegramUserId, language: known.language, newsEnabled: known.newsEnabled,
+        paperEnabled: known.paperEnabled,
       };
     });
 
@@ -100,11 +102,12 @@ export function registerMiniAppRoutes(
     const idSchema = z.object({ id: z.uuid() });
 
     mini.get("/me", async (request) => {
-      const { language, newsEnabled } = person(request);
+      const { language, newsEnabled, paperEnabled } = person(request);
       const linked = await account(request);
       return {
         language,
         newsEnabled,
+        paperEnabled,
         account: linked && {
           steamName: linked.steamName,
           steamLinked: linked.steamLinked,
@@ -355,16 +358,6 @@ export function registerMiniAppRoutes(
       return reply.code(status).send(body);
     });
 
-    mini.post("/saves/send", async (request, reply) => {
-      const linked = await account(request);
-      if (!linked) return reply.code(409).send(notLinked);
-      const saves = await store.saves(linked.userId);
-      const { status, body } = await sendPicture(request, saves.people.length === 0
-        ? null
-        : await renderSavesImage(saves, person(request).language));
-      return reply.code(status).send(body);
-    });
-
     mini.post("/friends/:steamId/send", async (request, reply) => {
       const linked = await account(request);
       if (!linked) return reply.code(409).send(notLinked);
@@ -380,9 +373,10 @@ export function registerMiniAppRoutes(
       const body = settingsSchema.safeParse(request.body);
       if (!body.success) return reply.code(400).send({ error: "Invalid settings", code: "invalid" });
       const { telegramUserId } = person(request);
-      const { language, news, delivery } = body.data;
+      const { language, news, paper, delivery } = body.data;
       if (language !== undefined) await store.setLanguage(telegramUserId, language);
       if (news !== undefined) await store.setNews(telegramUserId, news);
+      if (paper !== undefined) await store.setPaper(telegramUserId, paper);
       if (delivery !== undefined) {
         const linked = await account(request);
         if (!linked) return reply.code(409).send(notLinked);

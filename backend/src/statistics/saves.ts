@@ -2,7 +2,7 @@ import { planned } from "../db/pool.js";
 import { mapTitle } from "../highlights/momentText.js";
 import type { SavedMate, Saves } from "./savesText.js";
 
-/** Lines in the debt book. */
+/** Teammates in the answer. */
 const mostPeople = 5;
 
 export type SaveRow = {
@@ -44,7 +44,7 @@ export function countSaves(matches: number, rows: SaveRow[]): Saves {
 }
 
 /** Who saved whom in the player's own matches; an uploaded copy of a match counts once. */
-export async function getSaves(userId: string): Promise<Saves> {
+async function querySaves(userId: string) {
   const { rows } = await planned.query(
     `WITH own AS (
        SELECT provider_user_id AS steam_id FROM provider_accounts
@@ -63,7 +63,7 @@ export async function getSaves(userId: string): Promise<Saves> {
      SELECT (SELECT COUNT(*) FROM parses)::int AS matches,
             parses.player_name AS own_name, save.saver_steam_id = parses.steam_id AS mine,
             mate.steam_id AS mate, mate.player_name AS name, parses.map_name,
-            save.round_number, save.health_left, save.reaction_ms
+            save.round_number, save.health_left, save.reaction_ms, parses.parsed_at
      FROM parses
      LEFT JOIN faceit_demo_saves save
        ON save.parse_id = parses.id
@@ -75,8 +75,16 @@ export async function getSaves(userId: string): Promise<Saves> {
      ORDER BY parses.parsed_at DESC, parses.id, save.round_number DESC, save.event_index DESC`,
     [userId],
   );
-  return countSaves(
-    rows[0]?.matches ?? 0,
-    (rows as Array<SaveRow & { mate: string | null }>).filter((row): row is SaveRow => row.mate !== null),
-  );
+  type Row = SaveRow & { parsed_at: Date };
+  return {
+    matches: (rows[0]?.matches ?? 0) as number,
+    saves: (rows as Array<Row & { mate: string | null }>).filter((row): row is Row => row.mate !== null),
+  };
+}
+
+export const listSaveRows = async (userId: string) => (await querySaves(userId)).saves;
+
+export async function getSaves(userId: string): Promise<Saves> {
+  const { matches, saves } = await querySaves(userId);
+  return countSaves(matches, saves);
 }
