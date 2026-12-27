@@ -28,8 +28,10 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { faceitEnabled } from "../../features";
 import MomentCard from "../../components/moments/MomentCard";
+import { useClipSettings } from "../../components/clipSettings/useClipSettings";
 import { formatMapName } from "../../components/maps/mapName";
 import type { Translations } from "../../i18n/types";
+import { clipErrorText } from "../../statistics/clipErrors";
 import { momentTitleKey } from "../../statistics/momentLabels";
 import { formatMatchScore } from "../Matches/matchUtils";
 
@@ -96,6 +98,7 @@ function ClipsPage({
   const [renderRetryError, setRenderRetryError] = useState(false);
   const [librarySearch, setLibrarySearch] = useState("");
   const [creatingMomentId, setCreatingMomentId] = useState<string | null>(null);
+  const { ask, settings } = useClipSettings(t.languageCode);
   const [createError, setCreateError] = useState<{
     momentId: string;
     code: string;
@@ -297,11 +300,19 @@ function ClipsPage({
     }
   };
 
-  const createClip = async (momentId: string) => {
+  const createClip = async (moment: FaceitDemoMoment) => {
+    const momentId = moment.moment_id;
+    const choice = await ask({
+      map: formatMapName(moment.map_name, t.matchMapUnknown),
+      round: moment.round_number,
+      kills: moment.kill_count,
+      hasVoices: moment.has_voices === true,
+    });
+    if (!choice) return;
     setCreatingMomentId(momentId);
     setCreateError(null);
     try {
-      await createHighlightClip(momentId);
+      await createHighlightClip(momentId, choice);
       // The clip already counts towards this month.
       void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
       if (momentAccountId) await refreshFaceitMoments(momentAccountId);
@@ -373,6 +384,7 @@ function ClipsPage({
 
   return (
     <div className="clips-page">
+      {settings}
       <header className="dash-head">
         <h1>{t.clips}</h1>
         <p>{t.clipsSubtitle}</p>
@@ -577,13 +589,6 @@ function ClipsPage({
             <div className="moment-grid">
               {openMoments.map((moment) => (
                 (() => {
-                  const createErrors: Record<string, string> = {
-                    capture_adapter_not_configured: t.clipErrorUnavailable,
-                    monthly_highlight_limit_reached: t.clipErrorMonthlyLimit,
-                    subscription_required: t.subscriptionRequired,
-                    clips_paused: t.clipErrorPaused,
-                    account_blocked: t.signInBlocked,
-                  };
                   const renderJobId = moment.render_job_id;
                   const failed = moment.render_status === "failed" ||
                     moment.render_status === "blocked";
@@ -604,8 +609,7 @@ function ClipsPage({
                   ) : null}
                   {createError?.momentId === moment.moment_id ? (
                     <p className="demo-acquisition-error" role="alert">
-                      {createErrors[createError.code] ??
-                        `${t.clipCreateError} (${createError.code})`}
+                      {clipErrorText(new Error(createError.code), t)}
                     </p>
                   ) : null}
                   {expired ? <p className="muted">{t.clipDemoExpired}</p> : null}
@@ -626,7 +630,7 @@ function ClipsPage({
                       type="button"
                       className="moment-main"
                       disabled={creatingMomentId === moment.moment_id}
-                      onClick={() => void createClip(moment.moment_id)}
+                      onClick={() => void createClip(moment)}
                     >
                       {creatingMomentId === moment.moment_id ? t.creatingClip : t.createClip}
                     </button>

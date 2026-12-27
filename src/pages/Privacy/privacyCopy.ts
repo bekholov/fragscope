@@ -62,6 +62,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Qancha saqlanadi va qanday o‘chiriladi",
         items: [
           "Demo fayllar yuklanganidan 30 kun o‘tgach o‘chiriladi. Undan olingan momentlar ro‘yxati qoladi.",
+          "FACEIT demosida o‘yinchilarning ovozli suhbati ham yozilgan bo‘ladi. Klipga ular tushmaydi. Klip yaratishda “Sheriklar ovozi”ni o‘zingiz yoqsangiz, faqat jamoadoshlaringizning ovozi eshitiladi. Bunday klipni ulashsangiz, ovozlarni havolani olganlar ham eshitadi.",
           "Klipni o‘zingiz ulashmasangiz, uni boshqalar ko‘rmaydi. Ulashsangiz, havolani olgan har kim klipni, o‘yindagi ismingizni va match faktlarini ko‘radi. Havolani istalgan payt yopasiz, lekin ochib turgan odam videoni yana 3 soatgacha ko‘rishi yoki saqlab olgan bo‘lishi mumkin.",
           "Klipni saytdagi Kliplar sahifasida, ilovada yoki botda o‘chirasiz. Fayl serverdan ham o‘chadi, Telegram chatiga kelgan video esa chatda qoladi.",
           "Bazaning zaxira nusxalari taxminan 14 kun turadi. O‘chirilgan yozuvlar shu muddatdan keyin ulardan ham yo‘qoladi.",
@@ -124,6 +125,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Сколько хранится и как удалить",
         items: [
           "Файлы демо удаляются через 30 дней после загрузки. Список моментов из них остаётся.",
+          "В демо FACEIT записан и голосовой чат игроков. В клип они не попадают. Если при создании клипа вы сами включите «Голоса союзников», будет слышно только ваших союзников. Если вы поделитесь таким клипом, эти голоса услышат и те, у кого есть ссылка.",
           "Никто не видит клип, пока вы им не поделитесь. Если поделитесь, любой, у кого есть ссылка, увидит клип, ваше имя в игре и факты о матче. Ссылку можно закрыть в любой момент, но тот, у кого страница уже открыта, сможет смотреть видео ещё до 3 часов или мог его сохранить.",
           "Клип можно удалить на странице «Клипы», в приложении или в боте. Файл удаляется и с сервера, а видео, уже присланное в чат Telegram, остаётся в чате.",
           "Резервные копии базы хранятся около 14 дней. После этого удалённые записи исчезают и из них.",
@@ -186,6 +188,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "How long it stays and how to delete it",
         items: [
           "Demo files are deleted 30 days after they are downloaded. The list of moments found in them stays.",
+          "A FACEIT demo also holds the players' voice chat. They are left out of the clip. If you turn on “Teammates’ voices” when creating it, only your teammates are heard. If you share such a clip, anyone with the link hears those voices too.",
           "Nobody else sees a clip unless you share it. If you do, anyone with the link sees the clip, your in-game name and the match facts. You can close the link at any time, but someone who already has the page open may watch the video for up to 3 more hours or may have saved it.",
           "You can delete a clip on the Clips page, in the app or in the bot. The file is removed from the server too; a video already sent to your Telegram chat stays in the chat.",
           "Backup copies of the database are kept for about 14 days. After that, deleted records are gone from them too.",

@@ -56,6 +56,7 @@ a{color:inherit}
 a:focus-visible{outline:2px solid #94a6ff;outline-offset:3px}
 .logo{display:inline-flex;align-items:center;gap:10px;min-height:44px;font:800 26px/1 Sofia,"Arial Narrow",sans-serif;letter-spacing:.02em;text-decoration:none}
 video{display:block;width:100%;max-height:74vh;margin:14px 0 20px;border-radius:12px;background:#000;aspect-ratio:16/9}
+video.tall{width:auto;max-width:100%;height:74vh;margin-inline:auto;aspect-ratio:9/16}
 h1,h2{margin:0;font-family:Sofia,"Arial Narrow",sans-serif;font-weight:800;line-height:1;text-wrap:balance}
 h1{font-size:clamp(38px,7vw,60px)}
 h2{font-size:32px}
@@ -120,7 +121,7 @@ export function sharedClipPage(clip: SharedClip, language: AppLanguage, origin: 
     meta("og:video:width", clip.width) +
     meta("og:video:height", clip.height) +
     `<meta name="twitter:card" content="summary_large_image">\n`;
-  return document(language, title, head, `<video controls playsinline preload="metadata"${
+  return document(language, title, head, `<video${clip.height > clip.width ? ' class="tall"' : ""} controls playsinline preload="metadata"${
     picture ? ` poster="${picture}"` : ""
   } src="${path}/video" aria-label="${escape(title)}"></video>
 <h1>${escape(moment)}</h1>

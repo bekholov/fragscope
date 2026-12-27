@@ -2,6 +2,8 @@ import { planned } from "../db/pool.js";
 
 type Side = "CT" | "TERRORIST";
 
+export type RoundShot = { weapon: string | null; headshot: boolean };
+
 /** What one round was for the player. */
 export type RoundStep = {
   kills: number;
@@ -9,6 +11,8 @@ export type RoundStep = {
   /** Null when the demo does not tell the winner or the player's side. */
   won: boolean | null;
   side: "ct" | "t" | null;
+  /** The player's kills in order. */
+  shots: RoundShot[];
 };
 
 export type RoundRow = {
@@ -18,6 +22,7 @@ export type RoundRow = {
   side: Side | null;
   kills: number;
   died: boolean;
+  shots?: RoundShot[] | null;
 };
 
 const other = (side: Side): Side => side === "CT" ? "TERRORIST" : "CT";
@@ -88,6 +93,7 @@ export function roundPath(rows: RoundRow[], roundsWon: number | null): RoundStep
       died: row.died,
       won: side && row.winner ? side === row.winner : null,
       side: side === "CT" ? "ct" : side === "TERRORIST" ? "t" : null,
+      shots: row.shots ?? [],
     };
   });
 }
@@ -99,7 +105,7 @@ export async function listRoundRows(userId: string): Promise<Map<string, RoundRo
             json_agg(json_build_object(
               'round', rounds.round_number, 'winner', rounds.winner_team,
               'side', fights.side, 'kills', COALESCE(fights.kills, 0),
-              'died', COALESCE(fights.died, FALSE)
+              'died', COALESCE(fights.died, FALSE), 'shots', fights.shots
             ) ORDER BY rounds.round_number) AS rounds
      FROM faceit_demo_parses parsed
      JOIN provider_accounts steam
@@ -112,6 +118,11 @@ export async function listRoundRows(userId: string): Promise<Map<string, RoundRo
                        THEN kill.killer_team ELSE kill.victim_team END) AS side,
               (COUNT(*) FILTER (WHERE kill.killer_steam_id = steam.provider_user_id
                 AND kill.killer_team <> kill.victim_team))::int AS kills,
+              json_agg(json_build_object(
+                'weapon', kill.weapon, 'headshot', kill.is_headshot IS TRUE
+              ) ORDER BY kill.tick, kill.event_index)
+                FILTER (WHERE kill.killer_steam_id = steam.provider_user_id
+                  AND kill.killer_team <> kill.victim_team) AS shots,
               BOOL_OR(kill.victim_steam_id = steam.provider_user_id) AS died
        FROM faceit_demo_kill_events kill
        WHERE kill.parse_id = rounds.parse_id

@@ -52,18 +52,27 @@ function demo(kills: ParsedKillEvent[]): ParsedDemo {
   };
 }
 
-test("detects double, triple and quad kills within a round window", () => {
+test("quick kills are one moment, named by how many fell", () => {
+  const kills = [kill(1, 0), kill(2, 1), kill(3, 2), kill(4, 3)];
+  const typesOf = (count: number) =>
+    detectDemoMoments(demo(kills.slice(0, count))).map((moment) => moment.momentType);
+
+  assert.deepEqual(typesOf(2), ["double_kill"]);
+  assert.deepEqual(typesOf(3), ["triple_kill"]);
+  assert.deepEqual(typesOf(4), ["quad_kill"]);
+});
+
+test("a moment shows every kill of its round, the far ones too", () => {
   const moments = detectDemoMoments(demo([
-    kill(1, 0),
-    kill(2, 1),
-    kill(3, 2),
-    kill(4, 3),
+    kill(1, 0, { weapon: "ak47" }), kill(3, 1, { weapon: "ak47" }), kill(36, 2, { weapon: "ak47" }),
   ]));
 
   assert.deepEqual(
-    moments.map((moment) => moment.momentType),
-    ["double_kill", "triple_kill", "quad_kill"],
+    moments.map((moment) => [moment.momentType, moment.killCount, moment.evidence.slow]),
+    [["triple_kill", 3, true]],
   );
+  assert.deepEqual(moments[0].evidence.eventIndices, [1, 3, 36]);
+  assert.equal(moments[0].startTick, 1000 + 64);
 });
 
 test("detects an ace only from five distinct enemy victims", () => {
@@ -89,22 +98,21 @@ test("detects one three-kill headshot streak and resets on a body kill", () => {
     kill(1, 0, { isHeadshot: true }),
     kill(2, 1, { isHeadshot: true }),
     kill(3, 2, { isHeadshot: true }),
-    kill(4, 3, { isHeadshot: true }),
-    kill(5, 4, { isHeadshot: false }),
+    kill(9, 3, { isHeadshot: false }),
   ]));
   const streaks = moments.filter((moment) => moment.momentType === "headshot_streak");
 
   assert.equal(streaks.length, 1);
   assert.equal(streaks[0].headshotCount, 3);
-  assert.equal(streaks[0].tick, 1000 + 3 * 64);
+  assert.equal(streaks[0].killCount, 4);
 });
 
 test("detects AWP and AK-47 multi-kills separately", () => {
   const moments = detectDemoMoments(demo([
     kill(1, 0, { weapon: "awp" }),
     kill(2, 1, { weapon: "AWP" }),
-    kill(3, 2, { weapon: "weapon_ak47" }),
-    kill(4, 3, { weapon: "AK-47" }),
+    kill(12, 2, { weapon: "weapon_ak47", roundNumber: 2 }),
+    kill(13, 3, { weapon: "AK-47", roundNumber: 2 }),
   ]));
 
   assert.ok(moments.some((moment) => moment.momentType === "awp_multi_kill"));

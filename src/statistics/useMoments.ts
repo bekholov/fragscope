@@ -41,8 +41,11 @@ export function useMoments(authenticated: boolean): MomentsState & { reload: () 
 
   // A match that is being read shows its moments without a page refresh.
   useEffect(() => {
+    // So does a clip that is being made.
     const reading = state.processing.some((match) =>
-      match.parsed_at === null && (match.status === "queued" || match.status === "processing"));
+      match.parsed_at === null && (match.status === "queued" || match.status === "processing")) ||
+      state.moments.some((moment) =>
+        moment.render_status === "queued" || moment.render_status === "processing");
     if (!authenticated || !reading) return;
     const timer = setTimeout(reload, 5_000);
     return () => clearTimeout(timer);

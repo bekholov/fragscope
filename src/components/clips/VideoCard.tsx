@@ -38,7 +38,8 @@ function DownloadMenu({ t, video }: Pick<VideoCardProps, "t" | "video">) {
     return (
       <a className="clip-card-download" href={wide}>
         <Download size={18} aria-hidden="true" />
-        {t.downloadVideo}, {size(video.file_size_bytes)}
+        {t.downloadVideo}, {video.height > video.width ? t.downloadVertical : t.downloadWide},{" "}
+        {size(video.file_size_bytes)}
       </a>
     );
   }

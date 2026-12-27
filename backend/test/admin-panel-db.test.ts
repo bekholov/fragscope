@@ -43,7 +43,7 @@ test("the owner's actions change the real rows", { skip }, async () => {
     const client = await pool.connect();
     try {
       let taken = 0;
-      while (taken < 20 && await reserveMonthlyHighlight(client, userId, 5)) taken += 1;
+      while (taken < 20 && "periodStart" in await reserveMonthlyHighlight(client, userId, 5)) taken += 1;
       assert.equal(taken, 7);
     } finally {
       client.release();

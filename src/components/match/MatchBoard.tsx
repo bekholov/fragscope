@@ -17,6 +17,8 @@ type Props = {
   moments: TimelineMoment[];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
+  /** Opens the round below the board. */
+  onRound?: (round: number) => void;
   /** Names the timeline that stands in when the rounds are unknown. */
   timelineLabel: string;
 };
@@ -30,7 +32,7 @@ function Pepper() {
 }
 
 /** One match in plain words: the score, four numbers and every round. */
-function MatchBoard({ player, rounds, language, moments, selectedId, onSelect, timelineLabel }: Props) {
+function MatchBoard({ player, rounds, language, moments, selectedId, onSelect, onRound, timelineLabel }: Props) {
   const t = matchBoardText[language];
   const result = matchResult({ player, round_count: rounds });
   if (!result) return null;
@@ -120,13 +122,12 @@ function MatchBoard({ player, rounds, language, moments, selectedId, onSelect, t
                 ].join(" ").trim();
                 return (
                   <li key={round} className={className || undefined}>
-                    {moment && onSelect ? (
+                    {onRound ? (
                       <button
                         type="button"
                         aria-label={label}
                         title={label}
-                        aria-pressed={selectedId === moment.id}
-                        onClick={() => onSelect(moment.id)}
+                        onClick={() => onRound(round)}
                       >
                         {picture}
                       </button>

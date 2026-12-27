@@ -22,7 +22,8 @@ test("remaining time comes from recent clips and is dropped when it runs over", 
   assert.deepEqual(describeClipProgress(row({ stage: "encoding", running_seconds: 200 })),
     { step: "design", ahead: 0, minutesLeft: 1 });
   assert.equal(describeClipProgress(row({ stage: "validating" })).step, "finish");
-  assert.equal(describeClipProgress(row({ stage: "publishing" })).step, "finish");
+  assert.deepEqual(describeClipProgress(row({ stage: "publishing", running_seconds: 5 })),
+    { step: "finish", ahead: 0, minutesLeft: 1 });
   assert.equal(describeClipProgress(row({ running_seconds: 241 })).minutesLeft, null);
 });
 

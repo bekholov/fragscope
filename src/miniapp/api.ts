@@ -1,3 +1,4 @@
+import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
 import type {
   Achievements,
@@ -46,6 +47,9 @@ export type Match = {
   map: string | null;
   rounds: number | null;
   player: FaceitDemoProcessing["player"];
+  canClip: boolean;
+  /** The recording holds what the teammates said. */
+  hasVoices: boolean;
   playedAt: string | null;
   moments: Moment[];
 };
@@ -63,6 +67,8 @@ export type Clip = {
   createdAt: string;
   video: string;
   hasVertical: boolean;
+  /** The clip itself is 9:16, made for TikTok. */
+  isVertical: boolean;
   picture: string | null;
   /** Path of the page anyone may open, null while the clip is private. */
   sharePath: string | null;
@@ -76,8 +82,12 @@ export const miniApi = {
   me: (signal: AbortSignal) => request<Me>("/me", { signal }),
   matches: (signal: AbortSignal) => request<{ matches: Match[] }>("/matches", { signal }),
   clips: (signal: AbortSignal) => request<{ clips: Clip[] }>("/clips", { signal }),
-  createClip: (momentId: string) =>
-    request<{ status: string }>(`/moments/${momentId}/clip`, { method: "POST" }),
+  createClip: (momentId: string, choice: ClipChoice) =>
+    request<{ status: string }>(`/moments/${momentId}/clip`, { method: "POST", body: choice }),
+  createRoundClip: (matchId: string, round: number, choice: ClipChoice) =>
+    request<{ status: string }>(
+      `/matches/${encodeURIComponent(matchId)}/rounds/${round}/clip`, { method: "POST", body: choice },
+    ),
   sendClip: (clipId: string, vertical: boolean) =>
     request<{ status: "sent" | "queued" }>(`/clips/${clipId}/send`, {
       method: "POST", body: vertical ? { vertical: true } : {},

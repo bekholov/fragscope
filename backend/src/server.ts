@@ -68,6 +68,7 @@ import { inviteCookieName, recordInvite } from "./statistics/invites.js";
 import { registerFriendRoutes } from "./statistics/friendRoutes.js";
 import { registerHighlightVideoRoutes } from "./highlights/videoRoutes.js";
 import { registerClipSharingRoutes } from "./highlights/clipSharingRoutes.js";
+import { createUserMomentClip, createUserRoundClip } from "./highlights/roundClip.js";
 import { registerHighlightRenderRoutes } from "./highlights/renderRoutes.js";
 import { registerTelegramNotificationRoutes } from "./highlights/telegramNotificationRoutes.js";
 import { registerTelegramLinkRoutes } from "./highlights/telegramLinkRoutes.js";
@@ -895,6 +896,8 @@ registerHighlightVideoRoutes(app, {
 
 registerHighlightRenderRoutes(app, {
   getUserId: async (request) => (await getSession(request))?.userId ?? null,
+  create: createUserMomentClip,
+  createRound: createUserRoundClip,
 });
 
 registerTelegramNotificationRoutes(app, {

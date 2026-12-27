@@ -43,11 +43,16 @@ export async function lockActiveSubscriptionPlan(
   };
 }
 
+/** Takes `count` clips of the month, or none when that many are not left. */
 export async function reserveMonthlyHighlight(
   client: PoolClient,
   userId: string,
   monthlyLimit: number,
-): Promise<string | null> {
+  count = 1,
+): Promise<
+  | { periodStart: string }
+  | { code: "monthly_highlight_limit_reached" | "monthly_highlight_limit_short" }
+> {
   await client.query(
     `INSERT INTO user_monthly_usage (user_id, period_start)
      VALUES ($1, date_trunc('month', NOW())::date)
@@ -68,22 +73,21 @@ export async function reserveMonthlyHighlight(
     [userId],
   );
   const row = usage.rows[0];
-  if (
-    !row ||
-    Number(row.reserved_highlights) + Number(row.completed_highlights) >=
-      monthlyLimit + Number(row.bonus_highlights)
-  ) {
-    return null;
-  }
+  const left = row
+    ? monthlyLimit + Number(row.bonus_highlights) -
+      Number(row.reserved_highlights) - Number(row.completed_highlights)
+    : 0;
+  if (!row || left < 1) return { code: "monthly_highlight_limit_reached" };
+  if (left < count) return { code: "monthly_highlight_limit_short" };
   await client.query(
     `UPDATE user_monthly_usage
-     SET reserved_highlights = reserved_highlights + 1,
+     SET reserved_highlights = reserved_highlights + $2,
          updated_at = NOW()
      WHERE user_id = $1
        AND period_start = date_trunc('month', NOW())::date`,
-    [userId],
+    [userId, count],
   );
-  return row.period_start;
+  return { periodStart: row.period_start };
 }
 
 /** A plan with this many clips a month has no limit in practice. */

@@ -47,6 +47,7 @@ const moment: BotMoment = {
   renderStatus: null,
   progress: null,
   renderError: null,
+  hasVoices: false,
 };
 const account: BotAccount = {
   userId: "user-1",
@@ -140,6 +141,7 @@ function bot(options: {
       events.push(["create", ...args]);
       return options.createResult ?? null;
     },
+    createRoundClip: async () => null,
     clips: async (_userId, limit, offset) => clips.slice(offset, offset + limit),
     clip: async (userId, id) => {
       events.push(["clip", userId, id]);
@@ -318,10 +320,28 @@ test("a clip can be made from the bot, page by page", async () => {
   assert.ok(!actions(chat.last("editMessageText")).includes("moments:2"));
 
   await chat.press(`moment:${many[0].momentId}`);
-  assert.ok(actions(chat.last("editMessageText")).includes(`make:${many[0].momentId}`));
+  assert.ok(actions(chat.last("editMessageText")).includes(`make:${many[0].momentId}:wide`));
   await chat.press(`make:${many[0].momentId}`);
-  assert.deepEqual(chat.events, [["create", "user-1", many[0].momentId]]);
+  assert.deepEqual(chat.events, [["create", "user-1", many[0].momentId, { voices: false, format: "wide" }]]);
   assert.match(chat.last("answerCallbackQuery")?.text ?? "", /Boshladim/);
+
+  // Only a FACEIT recording has voices to offer, and they start switched off.
+  const id = moment.momentId;
+  const plain = bot({ moments: [moment] });
+  await plain.press(`moment:${id}`);
+  assert.deepEqual(actions(plain.last("editMessageText")).slice(0, 4),
+    [`moment:${id}:wide`, `moment:${id}:vertical`, `moment:${id}:both`, `make:${id}:wide`]);
+  assert.match(plain.last("editMessageText")?.text ?? "", /limitdan 1 ta|Limitdan 1 ta/);
+  const talk = bot({ moments: [{ ...moment, hasVoices: true }] });
+  await talk.press(`moment:${id}:both`);
+  assert.match(talk.last("editMessageText")?.text ?? "", /limitdan 2 ta/);
+  assert.deepEqual(actions(talk.last("editMessageText")).slice(3, 5),
+    [`moment:${id}:both+`, `make:${id}:both`]);
+  await talk.press(`moment:${id}:vertical+`);
+  assert.deepEqual(actions(talk.last("editMessageText")).slice(3, 5),
+    [`moment:${id}:vertical`, `make:${id}:vertical+`]);
+  await talk.press(`make:${id}:vertical+`);
+  assert.deepEqual(talk.events, [["create", "user-1", id, { voices: true, format: "vertical" }]]);
 
   const full = bot({ createResult: "monthly_highlight_limit_reached" });
   await full.press(`make:${moment.momentId}`);

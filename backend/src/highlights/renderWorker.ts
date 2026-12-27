@@ -11,6 +11,7 @@ import {
 import type { KillTag } from "./demoEventModel.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
+import type { ClipFormat } from "./renderRoutes.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
 import {
   getDefaultVideoTempRoot,
@@ -38,6 +39,9 @@ type RenderJob = {
   entitlement_reserved: boolean;
   attempts: number;
   max_attempts: number;
+  with_voices: boolean;
+  video_format: ClipFormat;
+  clip_cost: number;
 };
 
 export class RenderError extends Error {
@@ -70,6 +74,7 @@ async function recoverExhaustedRenderJobs(): Promise<void> {
     user_id: string;
     quota_period_start: string;
     entitlement_reserved: boolean;
+    clip_cost: number;
   }>;
   try {
     await client.query("BEGIN");
@@ -82,17 +87,17 @@ async function recoverExhaustedRenderJobs(): Promise<void> {
          AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
          AND attempts >= max_attempts
        RETURNING id, highlight_job_id, user_id, quota_period_start::text,
-                 entitlement_reserved`,
+                 entitlement_reserved, clip_cost`,
     );
     expired = result.rows;
     for (const row of expired) {
       if (row.entitlement_reserved) {
         await client.query(
           `UPDATE user_monthly_usage
-           SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+           SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
                updated_at = NOW()
            WHERE user_id = $1 AND period_start = $2`,
-          [row.user_id, row.quota_period_start],
+          [row.user_id, row.quota_period_start, row.clip_cost],
         );
         await client.query(
           `UPDATE highlight_render_jobs SET entitlement_reserved = FALSE
@@ -123,6 +128,7 @@ async function blockUnrunnableRenderJobs(): Promise<void> {
     user_id: string;
     quota_period_start: string;
     entitlement_reserved: boolean;
+    clip_cost: number;
   }>;
   try {
     await client.query("BEGIN");
@@ -171,16 +177,17 @@ async function blockUnrunnableRenderJobs(): Promise<void> {
              AND plan.max_concurrent_renders > 0
          ))
        RETURNING render.id, render.highlight_job_id, render.user_id,
-                 render.quota_period_start::text, TRUE AS entitlement_reserved`,
+                 render.quota_period_start::text, TRUE AS entitlement_reserved,
+                 render.clip_cost`,
     );
     blocked = result.rows;
     for (const row of blocked) {
       await client.query(
         `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+         SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
              updated_at = NOW()
          WHERE user_id = $1 AND period_start = $2`,
-        [row.user_id, row.quota_period_start],
+        [row.user_id, row.quota_period_start, row.clip_cost],
       );
     }
     await client.query("COMMIT");
@@ -315,7 +322,8 @@ export async function claimNextRenderJob(
        moment.clip_start_tick, moment.clip_end_tick, moment.clip_start_ms,
        moment.clip_end_ms, moment.player_steam_id, parsed.tick_rate,
        render.quota_period_start::text,
-       render.entitlement_reserved, render.attempts, render.max_attempts`,
+       render.entitlement_reserved, render.attempts, render.max_attempts,
+       render.with_voices, render.video_format, render.clip_cost`,
       [renderId, leaseSeconds, workerId, userId],
     );
     await client.query("COMMIT");
@@ -607,6 +615,32 @@ export async function composeClip(
   return plan;
 }
 
+/** Whoever was on the player's side in most rounds; the sides swap halfway. */
+export async function listTeammates(momentId: string, steamId: string): Promise<string[]> {
+  const result = await pool.query<{ steam_id: string }>(
+    `WITH sides AS (
+       SELECT event.round_number, side.steam_id, side.team
+       FROM faceit_demo_moments moment
+       JOIN faceit_demo_kill_events event ON event.parse_id = moment.parse_id
+       CROSS JOIN LATERAL (VALUES
+         (event.killer_steam_id, event.killer_team),
+         (event.victim_steam_id, event.victim_team)
+       ) AS side (steam_id, team)
+       WHERE moment.id = $1 AND side.steam_id IS NOT NULL AND side.team IS NOT NULL
+       GROUP BY event.round_number, side.steam_id, side.team
+     )
+     SELECT other.steam_id
+     FROM sides own
+     JOIN sides other ON other.round_number = own.round_number AND other.steam_id <> own.steam_id
+     WHERE own.steam_id = $2
+     GROUP BY other.steam_id
+     HAVING COUNT(*) FILTER (WHERE other.team = own.team)
+       > COUNT(*) FILTER (WHERE other.team <> own.team)`,
+    [momentId, steamId],
+  );
+  return result.rows.map((row) => row.steam_id).filter((id) => /^\d{17}$/.test(id));
+}
+
 export async function loadClipStory(
   momentId: string,
   userId: string,
@@ -869,11 +903,15 @@ async function publishValidatedVideo(
     );
     await client.query(
       `UPDATE user_monthly_usage
-       SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
-           completed_highlights = completed_highlights + 1,
+       SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
+           completed_highlights = completed_highlights + $4,
            updated_at = NOW()
        WHERE user_id = $1 AND period_start = $2`,
-      [job.user_id, job.quota_period_start],
+      // Both were paid for, but only one could be kept: the other goes back.
+      [
+        job.user_id, job.quota_period_start, job.clip_cost,
+        verticalKept ? job.clip_cost : 1,
+      ],
     );
     await client.query(
       `UPDATE highlight_render_jobs
@@ -964,10 +1002,10 @@ export async function recordRenderFailure(
     if (!retry && current.rows[0].entitlement_reserved) {
       await client.query(
         `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - 1),
+         SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
              updated_at = NOW()
          WHERE user_id = $1 AND period_start = $2`,
-        [job.user_id, current.rows[0].quota_period_start],
+        [job.user_id, current.rows[0].quota_period_start, job.clip_cost],
       );
     }
     await client.query("COMMIT");
@@ -1044,6 +1082,9 @@ export async function processRenderJob(
           startTick,
           endTick,
           playerSteamId: job.player_steam_id,
+          voiceSteamIds: job.with_voices
+            ? await listTeammates(job.moment_id, job.player_steam_id)
+            : [],
           outputPath: rawPath,
         }),
         maxOutputBytes: 64_000,
@@ -1065,13 +1106,17 @@ export async function processRenderJob(
       const story = await loadClipStory(
         job.moment_id, job.user_id, startTick, job.tick_rate,
       );
-      const plan = await composeClip(rawPath, outputPath, story, recording, options.signal);
+      const plan = await composeClip(
+        rawPath, outputPath, story, recording, options.signal, job.video_format === "vertical",
+      );
       expectedMs = plan.total * 1000;
       designed = story;
       const lastKill = plan.kills.at(-1);
       if (lastKill !== undefined) thumbnailAt = Math.min(plan.play, lastKill + 0.25);
     } catch (error) {
       if (options.signal.aborted) throw error;
+      // Someone who asked for a TikTok video must not pay for another one.
+      if (job.video_format === "vertical") throw new RenderError("vertical_clip_failed", true);
       // The recording took minutes: a plain clip is better than none.
       console.error(JSON.stringify({
         stage: "clip_design",
@@ -1100,7 +1145,7 @@ export async function processRenderJob(
       outputPath,
       config.VIDEO_MAX_FILE_SIZE_BYTES,
     );
-    if (designed) {
+    if (designed && job.video_format === "both") {
       try {
         await composeClip(rawPath, verticalPath, designed, recording, options.signal, true);
         await probeVideo(verticalPath, expectedMs, options.signal);

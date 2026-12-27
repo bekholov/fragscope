@@ -1,0 +1,184 @@
+.clip-settings {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #323b52;
+  border-radius: 18px;
+  background: var(--panel-raised);
+  color: var(--text);
+}
+
+.clip-settings::backdrop { background: rgb(5 7 12 / 76%); }
+.clip-settings > div { padding: 22px 20px 20px; }
+
+.clip-settings :is(h2, p, dl, dd) { margin: 0; }
+.clip-settings h2 { font: 800 32px/1 var(--display); }
+
+.clip-settings .clip-settings-subject {
+  margin-top: 6px;
+  color: var(--dim);
+  font-size: 16px;
+}
+
+:is(.clip-settings, #app .clip-settings) dl { margin-top: 16px; }
+:is(.clip-settings, #app .clip-settings) dd { font-weight: 500; text-align: left; }
+
+.clip-settings dl > div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.clip-settings dt { color: var(--dim); }
+
+.clip-settings fieldset { min-width: 0; margin: 4px 0 12px; padding: 0; border: 0; }
+.clip-settings legend { margin-bottom: 8px; padding: 0; color: var(--dim); font-size: 15px; }
+
+.clip-settings fieldset > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.clip-settings fieldset label {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 4px 10px;
+  border: 1px solid #3a435a;
+  border-radius: 12px;
+  background: #0f131d;
+  text-align: center;
+  cursor: pointer;
+  justify-items: center;
+}
+
+.clip-settings fieldset label:has(:checked) {
+  border-color: var(--blue-text);
+  background: #1c2547;
+  box-shadow: inset 0 0 0 1px var(--blue-text);
+}
+
+.clip-settings fieldset label:has(:focus-visible) {
+  outline: 2px solid var(--blue-text);
+  outline-offset: 2px;
+}
+
+:is(.clip-settings, #app .clip-settings) input[type="radio"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.clip-settings-shapes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  margin-bottom: 4px;
+}
+
+.clip-settings-shapes i {
+  width: 36px;
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--dim);
+  border-radius: 4px;
+}
+
+.clip-settings-shapes i.is-tall { width: 19px; aspect-ratio: 9 / 16; }
+.clip-settings fieldset label:has(:checked) i { border-color: var(--blue-text); background: rgb(148 166 255 / 22%); }
+.clip-settings fieldset b { font-size: 16px; font-weight: 600; }
+.clip-settings fieldset small { color: var(--dim); font-size: 13px; }
+:is(.clip-settings, #app .clip-settings) fieldset p { margin-top: 10px; color: var(--dim); font-size: 15px; }
+:is(.clip-settings, #app .clip-settings) fieldset p.is-double { color: var(--grade-rare); }
+
+.clip-settings .clip-settings-voices {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid #3a435a;
+  border-radius: 12px;
+  background: #0f131d;
+  cursor: pointer;
+}
+
+.clip-settings .clip-settings-voices.is-missing { cursor: default; }
+.clip-settings .clip-settings-voices > span { display: grid; gap: 4px; }
+.clip-settings .clip-settings-voices b { font-size: 16px; font-weight: 600; }
+.clip-settings .clip-settings-voices small { color: var(--dim); font-size: 14px; line-height: 1.4; }
+
+/* The mini app styles inputs and buttons by its id, so these name it too. */
+:is(.clip-settings, #app .clip-settings) input[role="switch"] {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 15px;
+  background: #47516b;
+  appearance: none;
+  cursor: pointer;
+}
+
+.clip-settings input[role="switch"]::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transition: translate .15s;
+}
+
+:is(.clip-settings, #app .clip-settings) input[role="switch"]:checked { background: #2c9c63; }
+.clip-settings input[role="switch"]:checked::before { translate: 22px 0; }
+
+.clip-settings footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+:is(.clip-settings, #app .clip-settings) footer button {
+  flex: 1 1 150px;
+  width: auto;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid #3a435a;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: 600 16px/1.2 var(--body);
+  cursor: pointer;
+}
+
+:is(.clip-settings, #app .clip-settings) footer button.is-main {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-settings input[role="switch"]::before { transition: none; }
+}

@@ -8,7 +8,9 @@ import { getInvite, type Invite } from "../statistics/invites.js";
 import { unlinkProviderAccount } from "../auth/providerAccounts.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 import type { AppLanguage } from "./momentText.js";
-import { createUserClipJob, retryUserRenderJob } from "./renderRoutes.js";
+import { retryUserRenderJob, type ClipChoices } from "./renderRoutes.js";
+import { faceitDemoPrefix } from "./steamDemoImport.js";
+import { createUserMomentClip, createUserRoundClip } from "./roundClip.js";
 import { shareClip, unshareClip } from "./clipSharing.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
@@ -57,6 +59,8 @@ export type BotMoment = ClipFacts & {
   renderStatus: string | null;
   progress: ClipProgress | null;
   renderError: string | null;
+  /** The recording holds what the teammates said. */
+  hasVoices: boolean;
 };
 
 export type TelegramBotStore = {
@@ -81,7 +85,11 @@ export type TelegramBotStore = {
   }): Promise<void>;
   stopProgress(telegramUserId: string, messageId: number): Promise<void>;
   // Returns null when the clip was queued, otherwise the reason it was not.
-  createClip(userId: string, momentId: string): Promise<string | null>;
+  createClip(userId: string, momentId: string, choices?: ClipChoices): Promise<string | null>;
+  /** Every kill of one round; the same codes as above. */
+  createRoundClip(
+    userId: string, matchId: string, round: number, choices?: ClipChoices,
+  ): Promise<string | null>;
   clips(userId: string, limit: number, offset: number): Promise<BotClip[]>;
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string, vertical: boolean): Promise<boolean>;
@@ -136,7 +144,8 @@ const momentColumns = `moment.id AS "momentId", moment.moment_type AS "momentTyp
   parsed.map_name AS "mapName", moment.round_number AS "roundNumber",
   moment.kill_count AS "killCount", moment.headshot_count AS "headshotCount",
   render.status AS "renderStatus", NULL AS progress,
-  render.error_code AS "renderError"`;
+  render.error_code AS "renderError",
+  demo.provider_match_id LIKE '${faceitDemoPrefix}%' AS "hasVoices"`;
 
 export const telegramBotStore: TelegramBotStore = {
   async user(telegramUserId, detected) {
@@ -291,7 +300,12 @@ export const telegramBotStore: TelegramBotStore = {
     );
   },
 
-  async createClip(userId, momentId) {
+  async createRoundClip(userId, matchId, round, choices) {
+    const result = await createUserRoundClip(userId, matchId, round, choices);
+    return result.ok ? null : result.code;
+  },
+
+  async createClip(userId, momentId, choices) {
     const failed = await pool.query<{ id: string }>(
       `SELECT id FROM highlight_render_jobs
        WHERE moment_id = $1 AND user_id = $2 AND status IN ('failed', 'blocked')`,
@@ -299,7 +313,7 @@ export const telegramBotStore: TelegramBotStore = {
     );
     const result = failed.rows[0]
       ? await retryUserRenderJob(userId, failed.rows[0].id)
-      : await createUserClipJob(userId, momentId);
+      : await createUserMomentClip(userId, momentId, choices);
     return result.ok ? null : result.code;
   },
 

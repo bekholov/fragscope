@@ -1,7 +1,7 @@
 import { isSwitchedOn } from "../admin/siteSwitches.js";
 import { pool } from "../db/pool.js";
 import { bestMomentOrder, type ReportedClipState } from "./matchReport.js";
-import { createUserClipJob } from "./renderRoutes.js";
+import { createUserMomentClip } from "./roundClip.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
 
 /**
@@ -44,7 +44,7 @@ export async function queueWelcomeClip(highlightJobId: string): Promise<Reported
   const moment = best.rows[0];
   if (!moment) return "none";
   if (moment.signed_up && await isSwitchedOn("auto_clips")) {
-    const result = await createUserClipJob(moment.user_id, moment.moment_id, true);
+    const result = await createUserMomentClip(moment.user_id, moment.moment_id, { gift: true });
     if (result.ok || result.code === "clip_already_requested") return "recording";
   }
   const { usage } = await getSubscriptionOverview(moment.user_id);

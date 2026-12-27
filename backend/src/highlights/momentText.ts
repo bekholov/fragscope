@@ -3,6 +3,7 @@ export type AppLanguage = "uz" | "ru" | "en";
 export const appLanguages: readonly AppLanguage[] = ["uz", "ru", "en"];
 
 const momentTitles: Record<string, Record<AppLanguage, string>> = {
+  single_kill: { uz: "Bitta kill", ru: "Один килл", en: "One kill" },
   double_kill: { uz: "Double kill", ru: "Дабл-килл", en: "Double kill" },
   triple_kill: { uz: "Triple kill", ru: "Трипл-килл", en: "Triple kill" },
   quad_kill: { uz: "Quad kill", ru: "Квадра-килл", en: "Quad kill" },

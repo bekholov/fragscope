@@ -37,7 +37,8 @@ export const clipFps = 60;
 const canvasWidth = 1920;
 const canvasHeight = 1080;
 const beforeFirstKill = 3.2;
-const beforeKill = 2.6;
+// Long enough to see how the player got to the next kill.
+const beforeKill = 4;
 const afterKill = 2.2;
 // A shorter cut would look like a glitch.
 const shortestCut = 1.5;

@@ -206,6 +206,7 @@ export type Translations = {
   momentFailed: string;
   momentBlocked: string;
   momentCancelled: string;
+  momentSingleKill: string;
   momentDoubleKill: string;
   momentTripleKill: string;
   momentQuadKill: string;
@@ -293,6 +294,7 @@ export type Translations = {
   clipReady: string;
   clipErrorUnavailable: string;
   clipErrorMonthlyLimit: string;
+  clipErrorLimitShort: string;
   creatingClip: string;
   clipCreateError: string;
   librarySearch: string;

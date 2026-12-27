@@ -65,6 +65,10 @@ function mini(options: {
       events.push(["create", ...args]);
       return options.createError ?? null;
     },
+    createRoundClip: async (...args: unknown[]) => {
+      events.push(["round", ...args]);
+      return options.createError ?? null;
+    },
     clip: async (userId: string, id: string) => id === clipId && userId === "user-1"
       ? {
         videoId: clipId, momentType: "ace", mapName: "de_mirage", roundNumber: 3,
@@ -140,7 +144,8 @@ test("the mini app opens only with a fresh Telegram signature", async () => {
   const { app, events } = mini();
   const routes = [
     ["GET", "/api/app/me"], ["GET", "/api/app/matches"], ["GET", "/api/app/clips"],
-    ["POST", `/api/app/moments/${momentId}/clip`], ["POST", `/api/app/clips/${clipId}/send`],
+    ["POST", `/api/app/moments/${momentId}/clip`], ["POST", "/api/app/matches/M1/rounds/3/clip"],
+    ["POST", `/api/app/clips/${clipId}/send`],
     ["POST", `/api/app/clips/${clipId}/delete`], ["POST", `/api/app/clips/${clipId}/share`],
     ["POST", "/api/app/settings"], ["GET", "/api/app/achievements"], ["GET", "/api/app/saves"], ["GET", "/api/app/friends"],
     ["GET", "/api/app/invite"], ["POST", "/api/app/achievements/send"],
@@ -216,9 +221,25 @@ test("creating a clip answers in words when it cannot be made", async () => {
   const good = mini();
   const url = `/api/app/moments/${momentId}/clip`;
   assert.equal((await good.app.inject({ method: "POST", url, headers })).statusCode, 202);
-  assert.deepEqual(good.events.at(-1), ["create", "user-1", momentId]);
+  assert.deepEqual(good.events.at(-1), ["create", "user-1", momentId, { voices: false, format: "wide" }]);
+  // Voices are recorded only when the person says so.
+  for (const [payload, chosen] of [
+    [{ voices: true, format: "both" }, { voices: true, format: "both" }],
+    [{ voices: "yes", format: "vertical" }, { voices: false, format: "vertical" }],
+    [{ format: "cinema" }, { voices: false, format: "wide" }],
+  ]) {
+    await good.app.inject({ method: "POST", url, headers, payload });
+    assert.deepEqual(good.events.at(-1), ["create", "user-1", momentId, chosen]);
+  }
   assert.equal((await good.app.inject({
     method: "POST", url: "/api/app/moments/1/clip", headers,
+  })).statusCode, 404);
+  assert.equal((await good.app.inject({
+    method: "POST", url: "/api/app/matches/M1/rounds/3/clip", headers,
+  })).statusCode, 202);
+  assert.deepEqual(good.events.at(-1), ["round", "user-1", "M1", 3, { voices: false, format: "wide" }]);
+  assert.equal((await good.app.inject({
+    method: "POST", url: "/api/app/matches/M1/rounds/0/clip", headers,
   })).statusCode, 404);
   await good.app.close();
 

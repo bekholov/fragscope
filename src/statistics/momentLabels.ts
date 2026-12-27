@@ -5,6 +5,7 @@ export const momentTitleKey: Record<
   FaceitDemoMomentType,
   keyof Translations
 > = {
+  single_kill: "momentSingleKill",
   double_kill: "momentDoubleKill",
   triple_kill: "momentTripleKill",
   quad_kill: "momentQuadKill",

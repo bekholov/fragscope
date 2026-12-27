@@ -37,6 +37,19 @@ const uz = {
   momentsEmpty: "<b>Momentlaringiz</b>\nHozircha yangi moment yo‘q. O‘ynang, matchingiz tahlil qilingach shu yerda chiqadi.",
   momentMissing: "Bu moment topilmadi.",
   momentLimit: (used: string) => `Shu oydagi kliplar: ${used}`,
+  format: {
+    wide: "Oddiy 16:9", vertical: "TikTok 9:16", both: "Ikkalasi",
+    cost: (n: number): string => n === 1
+      ? "Limitdan 1 ta klip ketadi."
+      : "2 ta video tayyorlanadi, limitdan 2 ta klip ketadi.",
+  },
+  // Only for FACEIT recordings: Steam ones hold no voices.
+  voices: {
+    toggle: (on: boolean) => `Sheriklar ovozi: ${on ? "yoqilgan" : "o‘chiq"}`,
+    note: (on: boolean): string => on
+      ? "Klipda sheriklaringizning ovozi eshitiladi. Klipni ulashsangiz, uni boshqalar ham eshitadi."
+      : "Klipda faqat o‘yin ovozi bo‘ladi. Sheriklaringiz ovozi kerak bo‘lsa, pastda yoqing.",
+  },
   buttonCreate: "🎬 Klip yaratish", buttonRetry: "Qayta urinish",
   // Each step: before it, while it runs, after it.
   progress: {
@@ -71,6 +84,7 @@ const uz = {
     clips_paused: "Klip yaratish vaqtincha to‘xtatilgan. Keyinroq urinib ko‘ring.",
     account_blocked: "Akkauntingiz bloklangan.",
     monthly_highlight_limit_reached: "Shu oydagi kliplar limiti tugadi. Keyingi oy yangilanadi.",
+    monthly_highlight_limit_short: "Ikkala video uchun 2 ta klip kerak, limitda 1 ta qoldi. Bittasini tanlang.",
     clip_already_requested: "Bu klip allaqachon navbatda.",
     clip_already_created: "Bu klip tayyor, «Kliplarim»dan oling.",
     capture_adapter_not_configured: "Klip yozish hozir ishlamayapti. Keyinroq urinib ko‘ring.",
@@ -183,6 +197,18 @@ const ru: BotCopy = {
   momentsEmpty: "<b>Ваши моменты</b>\nНовых моментов пока нет. Сыграйте, после разбора матча они появятся здесь.",
   momentMissing: "Этот момент не найден.",
   momentLimit: (used) => `Клипы за месяц: ${used}`,
+  format: {
+    wide: "Обычный 16:9", vertical: "TikTok 9:16", both: "Оба",
+    cost: (n) => n === 1
+      ? "Из лимита уйдёт 1 клип."
+      : "Будет 2 видео, из лимита уйдёт 2 клипа.",
+  },
+  voices: {
+    toggle: (on) => `Голоса союзников: ${on ? "вкл." : "выкл."}`,
+    note: (on) => on
+      ? "В клипе будут слышны голоса союзников. Если поделитесь клипом, их услышат и другие."
+      : "В клипе будет только звук игры. Нужны голоса союзников, включите их ниже.",
+  },
   buttonCreate: "🎬 Создать клип", buttonRetry: "Повторить",
   progress: {
     steps: {
@@ -216,6 +242,7 @@ const ru: BotCopy = {
     clips_paused: "Создание клипов временно остановлено. Попробуйте позже.",
     account_blocked: "Ваш аккаунт заблокирован.",
     monthly_highlight_limit_reached: "Лимит клипов на этот месяц исчерпан. Он обновится в следующем месяце.",
+    monthly_highlight_limit_short: "Для двух видео нужно 2 клипа, а остался 1. Выберите одно.",
     clip_already_requested: "Этот клип уже в очереди.",
     clip_already_created: "Клип готов, он в «Мои клипы».",
     capture_adapter_not_configured: "Запись клипов сейчас не работает. Попробуйте позже.",
@@ -326,6 +353,18 @@ const en: BotCopy = {
   momentsEmpty: "<b>Your moments</b>\nNothing new yet. Play a match and moments will show up here once it's analysed.",
   momentMissing: "That moment was not found.",
   momentLimit: (used) => `Clips this month: ${used}`,
+  format: {
+    wide: "Regular 16:9", vertical: "TikTok 9:16", both: "Both",
+    cost: (n) => n === 1
+      ? "Uses 1 clip of your limit."
+      : "Makes 2 videos and uses 2 clips of your limit.",
+  },
+  voices: {
+    toggle: (on) => `Teammates' voices: ${on ? "on" : "off"}`,
+    note: (on) => on
+      ? "Your teammates will be heard in the clip. If you share it, others hear them too."
+      : "The clip will only have the game's sound. Want your teammates' voices? Turn them on below.",
+  },
   buttonCreate: "🎬 Create clip", buttonRetry: "Try again",
   progress: {
     steps: {
@@ -359,6 +398,7 @@ const en: BotCopy = {
     clips_paused: "Making clips is paused for now. Please try again later.",
     account_blocked: "Your account is blocked.",
     monthly_highlight_limit_reached: "You've used all clips for this month. The limit resets next month.",
+    monthly_highlight_limit_short: "Both videos need 2 clips and you have 1 left. Pick one.",
     clip_already_requested: "This clip is already queued.",
     clip_already_created: "This clip is ready. Find it in My clips.",
     capture_adapter_not_configured: "Clip recording is not available right now. Try again later.",

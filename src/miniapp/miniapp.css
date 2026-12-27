@@ -239,7 +239,7 @@ body {
   font: 800 34px/1 var(--display);
 }
 
-.game header p {
+.game > header p {
   text-align: right;
   color: var(--dim);
 }
@@ -373,6 +373,11 @@ body {
   aspect-ratio: 16 / 9;
   margin: -18px -16px 12px;
   background: #000;
+}
+
+.player video.is-tall {
+  height: 68vh;
+  aspect-ratio: auto;
 }
 
 #app .player h1 {

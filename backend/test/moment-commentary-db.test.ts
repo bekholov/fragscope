@@ -209,7 +209,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       assert.deepEqual(report?.match, {
         mapName: "de_inferno", rounds: 1, roundsWon: 1, kast: null, rating: null, kills: 2, deaths: 0,
         headshots: 2, damage: 150, place: 2, players: 2, killsByRound: [3],
-        best: { momentType: "double_kill", roundNumber: 1, killCount: 2 },
+        best: { momentType: "triple_kill", roundNumber: 1, killCount: 3 },
       });
       assert.equal(await claimMatchReport(), null);
       assert.equal(await sendMatchReport(report!, "t", async () => { throw new Error("offline"); }), false);
@@ -220,7 +220,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
         form = init?.body as FormData;
         return Response.json({ ok: true, result: {} });
       }), true);
-      assert.match(String(form?.get("caption")), /Inferno, 1:0[^]*Double kill, 1-raund[^]*yozilyapti/);
+      assert.match(String(form?.get("caption")), /Inferno, 1:0[^]*Triple kill, 1-raund[^]*yozilyapti/);
       assert.ok((form?.get("photo") as File).size > 10_000);
       await pool.query("UPDATE telegram_match_reports SET next_attempt_at = NOW() WHERE highlight_job_id = $1", [jobId]);
       assert.equal(await claimMatchReport(), null);
@@ -255,14 +255,15 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     // A waiting clip shows its progress; other people cannot see or make it.
     assert.deepEqual(await telegramBotStore.moments(userId, 5, 0), [{
       momentId,
-      momentType: "double_kill",
+      momentType: "triple_kill",
       mapName: "de_inferno",
       roundNumber: 1,
-      killCount: 2,
-      headshotCount: 1,
+      killCount: 3,
+      headshotCount: 2,
       renderStatus: "queued",
       progress: null,
       renderError: null,
+      hasVoices: false,
     }]);
     assert.deepEqual(await telegramBotStore.moments(userId, 5, 5), []);
     assert.equal(await telegramBotStore.moment(strangerId, momentId), null);
@@ -370,7 +371,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     const details = await loadDeliveryDetails(job);
     assert.equal(
       details.caption,
-      "<b>Negev</b>\n🔵 Double kill\nInferno, 1-raund. 2 kill, 1 headshot",
+      "<b>Negev</b>\n🟣 Triple kill\nInferno, 1-raund. 3 kill, 2 headshot",
     );
     assert.equal(details.width, 1280);
     await pool.query("UPDATE highlight_render_jobs SET is_automatic = TRUE WHERE id = $1", [renderId]);
@@ -393,7 +394,7 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.equal(claimed?.storage_id, verticalId);
     assert.equal(Number(claimed?.file_size_bytes), 700);
     await telegramBotStore.setLanguage(telegramId, "ru");
-    assert.match((await loadDeliveryDetails(job)).caption ?? "", /Дабл-килл/);
+    assert.match((await loadDeliveryDetails(job)).caption ?? "", /Трипл-килл/);
     assert.equal((await telegramBotStore.user(telegramId, "uz")).languageChosen, true);
     assert.equal(await telegramBotStore.unlink(userId), true);
     assert.equal(await telegramBotStore.account(telegramId), null);

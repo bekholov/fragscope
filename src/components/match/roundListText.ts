@@ -1,0 +1,92 @@
+import type { AppLanguage } from "../../miniapp/api";
+
+const uz = {
+  title: "Raundlar va kliplar",
+  hint: "Har raundda nechta kill qilganingiz. Yoqqanini klip qiling.",
+  open: "Raundlarni ko‘rish",
+  close: "Yig‘ish",
+  round: "{n}-raund",
+  inRow: "raund",
+  kills: (n: number) => `${n} ta kill`,
+  headshot: "boshiga",
+  died: "O‘ldingiz",
+  survived: "Tirik qoldingiz",
+  won: "Raund yutildi",
+  lost: "Raund yutqazildi",
+  create: "Klip yaratish",
+  creating: "Yuborilmoqda...",
+  retry: "Qayta urinish",
+  watch: "Klipni ko‘rish",
+  failed: "Klip chiqmadi.",
+  expired: "Bu matchning yozuvi eskirgan, yangi klip qilib bo‘lmaydi.",
+  quiet: {
+    wonAlive: "Kill qilmadingiz, lekin oxirigacha tirik qoldingiz va raundni yutdingiz.",
+    wonDied: "Kill qilmadingiz, lekin jamoangiz raundni yutdi.",
+    lostAlive: "Kill qilmadingiz va raund ketdi, lekin o‘zingiz tirik qoldingiz.",
+    lostDied: "Bu raundda raqib ustun keldi: kill qilolmadingiz.",
+    alive: "Kill qilmadingiz, lekin tirik qoldingiz.",
+    died: "Bu raundda kill qilolmadingiz.",
+  },
+};
+
+export type RoundListText = typeof uz;
+
+const ru: RoundListText = {
+  title: "Раунды и клипы",
+  hint: "Сколько убийств вы сделали в каждом раунде. Понравился раунд, сделайте клип.",
+  open: "Показать раунды",
+  close: "Свернуть",
+  round: "Раунд {n}",
+  inRow: "раунд",
+  kills: (n) => `${n} ${n === 1 ? "убийство" : n < 5 ? "убийства" : "убийств"}`,
+  headshot: "в голову",
+  died: "Вы погибли",
+  survived: "Вы выжили",
+  won: "Раунд выигран",
+  lost: "Раунд проигран",
+  create: "Создать клип",
+  creating: "Отправляется...",
+  retry: "Попробовать ещё раз",
+  watch: "Смотреть клип",
+  failed: "Клип не получился.",
+  expired: "Запись этого матча устарела, новый клип уже не сделать.",
+  quiet: {
+    wonAlive: "Без убийств, но вы дожили до конца, и раунд ваш.",
+    wonDied: "Без убийств, но команда взяла раунд.",
+    lostAlive: "Без убийств, и раунд проигран, но вы остались живы.",
+    lostDied: "Соперники были сильнее: в этом раунде у вас нет убийств.",
+    alive: "Без убийств, но вы остались живы.",
+    died: "В этом раунде у вас нет убийств.",
+  },
+};
+
+const en: RoundListText = {
+  title: "Rounds and clips",
+  hint: "Your kills in every round. Make a clip of any you like.",
+  open: "Show the rounds",
+  close: "Hide",
+  round: "Round {n}",
+  inRow: "round",
+  kills: (n) => `${n} ${n === 1 ? "kill" : "kills"}`,
+  headshot: "headshot",
+  died: "You died",
+  survived: "You survived",
+  won: "Round won",
+  lost: "Round lost",
+  create: "Create clip",
+  creating: "Sending...",
+  retry: "Try again",
+  watch: "Watch the clip",
+  failed: "The clip did not work out.",
+  expired: "This match’s recording has expired, so no new clip can be made.",
+  quiet: {
+    wonAlive: "No kills, but you lived to the end and won the round.",
+    wonDied: "No kills, but your team took the round.",
+    lostAlive: "No kills and the round was lost, but you stayed alive.",
+    lostDied: "The enemy was stronger this round: no kills for you.",
+    alive: "No kills, but you stayed alive.",
+    died: "No kills for you this round.",
+  },
+};
+
+export const roundListText: Record<AppLanguage, RoundListText> = { uz, ru, en };

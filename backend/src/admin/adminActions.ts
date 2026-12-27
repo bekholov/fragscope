@@ -102,9 +102,11 @@ export async function cancelQueuedClip(id: string): Promise<string | null> {
       user_id: string;
       quota_period_start: string;
       entitlement_reserved: boolean;
+      clip_cost: number;
     }>(
       `DELETE FROM highlight_render_jobs WHERE id = $1 AND status = 'queued'
-       RETURNING highlight_job_id, user_id, quota_period_start::text, entitlement_reserved`,
+       RETURNING highlight_job_id, user_id, quota_period_start::text,
+                 entitlement_reserved, clip_cost`,
       [id],
     );
     const clip = removed.rows[0];
@@ -112,9 +114,9 @@ export async function cancelQueuedClip(id: string): Promise<string | null> {
     if (clip.entitlement_reserved) {
       await client.query(
         `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - 1), updated_at = NOW()
+         SET reserved_highlights = GREATEST(0, reserved_highlights - $3), updated_at = NOW()
          WHERE user_id = $1 AND period_start = $2`,
-        [clip.user_id, clip.quota_period_start],
+        [clip.user_id, clip.quota_period_start, clip.clip_cost],
       );
     }
     return clip.highlight_job_id;

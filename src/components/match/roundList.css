@@ -1,0 +1,188 @@
+.rounds {
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--panel);
+  container-type: inline-size;
+}
+
+.match .rounds { background: var(--panel-raised); }
+
+.rounds :is(p, ol, ul, h3, h4) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rounds > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  padding: 16px 18px;
+}
+
+.rounds h3 { font: 800 26px/1 var(--display); }
+
+.rounds header > div {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 6px;
+}
+
+.rounds header p {
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* The mini app resets every button by its id, so these name it too. */
+:is(.rounds, #app .rounds) button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #3a435a;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: 600 15px/1.2 var(--body);
+  cursor: pointer;
+}
+
+:is(.rounds, #app .rounds) button.round-create {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+}
+
+:is(.rounds, #app .rounds) button:hover { border-color: var(--text); }
+:is(.rounds, #app .rounds) button:disabled { cursor: default; opacity: .6; }
+
+.round {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 14px;
+  padding: 14px 18px 14px 12px;
+  border-top: 1px solid var(--line);
+  border-left: 4px solid #39425a;
+}
+
+.round.is-won { border-left-color: var(--ok); }
+.round.is-lost { border-left-color: #eb5b55; }
+
+.round-number {
+  align-self: start;
+  font: 800 30px/1 var(--display);
+  text-align: center;
+}
+
+.round-number small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+  font: 500 12px/1.2 var(--body);
+}
+
+.round.is-quiet { padding-block: 10px; }
+.round.is-quiet .round-number { align-self: center; color: var(--dim); font-size: 22px; }
+.round.is-quiet p { color: var(--dim); font-size: 15px; line-height: 1.4; }
+
+.round h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 30px/1 var(--display);
+}
+
+.round h4 .grade-mark { flex: none; width: 48px; height: 48px; color: var(--grade); }
+
+.round-shots { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.round-shots li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 5px;
+  min-width: 64px;
+  padding: 9px 11px;
+  border: 1px solid #323b52;
+  border-radius: 9px;
+  background: #0f131d;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.round-shots li.is-headshot { border-color: #8f3b3b; }
+.round-pepper { width: 17px; height: 24px; color: var(--grade); }
+
+.round-shots small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #ff9a94;
+  font-size: 13px;
+}
+
+.round-shots small svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.round-story {
+  display: grid;
+  gap: 10px;
+}
+
+.round-story p {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.round-story .round-special { font-weight: 600; }
+.round-story .round-end { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.round-end span {
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #242b3d;
+  color: #c9d0e4;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.round-end .is-good { background: #143726; color: #6fe3a3; }
+.round-end .is-bad { background: #3b1b1f; color: #ff9a94; }
+.round-story .round-problem { color: #ff9a94; }
+
+.round-create,
+.round-watch,
+.round > .clip-steps,
+.round-part { grid-column: 2; }
+
+.rounds .round-create,
+.rounds .round-watch { justify-self: start; margin-top: 8px; }
+
+.round-part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.round-part .round-watch { margin-top: 0; }
+
+@container (min-width: 560px) {
+  .round { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .round.is-quiet p { grid-column: 2 / -1; }
+  .round-create, .round-watch { grid-column: 3; }
+  .rounds .round > :is(.round-create, .round-watch) { margin-top: 0; }
+  .round-part { grid-column: 2 / -1; }
+}

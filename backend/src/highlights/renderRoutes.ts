@@ -9,6 +9,11 @@ import {
   reserveMonthlyHighlight,
 } from "./subscriptions.js";
 
+export const roundParams = z.object({
+  matchId: z.string().min(1).max(128),
+  round: z.coerce.number().int().min(1).max(200),
+});
+
 export type RenderRetryResult =
   | { ok: true }
   | {
@@ -21,11 +26,35 @@ export type CreateClipResult =
   | { ok: true; renderJobId: string; status: "queued" }
   | { ok: false; statusCode: 404 | 409 | 503; code: string };
 
+export type ClipChoices = {
+  gift?: boolean;
+  /** Teammates' voices, which only FACEIT recordings hold. */
+  voices?: boolean;
+  format?: ClipFormat;
+};
+
+/** 16:9, 9:16 for TikTok, or both, which counts as two clips. */
+export const clipFormats = ["wide", "vertical", "both"] as const;
+export type ClipFormat = typeof clipFormats[number];
+
+const choicesSchema = z.object({
+  voices: z.boolean().catch(false),
+  format: z.enum(clipFormats).catch("wide"),
+});
+
+/** What the person chose before asking for a clip; without a word, one 16:9 clip and no voices. */
+export function readClipChoices(body: unknown): Required<Omit<ClipChoices, "gift">> {
+  const choices = choicesSchema.safeParse(body);
+  return choices.success ? choices.data : { voices: false, format: "wide" };
+}
+
 export async function createUserClipJob(
   userId: string,
   momentId: string,
-  gift = false,
+  { gift = false, voices = false, format = gift ? "both" : "wide" }: ClipChoices = {},
 ): Promise<CreateClipResult> {
+  // The gift is one clip, and its second copy comes with it.
+  const cost = format === "both" && !gift ? 2 : 1;
   const refusal = await clipRefusal(userId);
   if (refusal) return { ok: false, statusCode: 409, code: refusal };
   const client = await pool.connect();
@@ -112,21 +141,23 @@ export async function createUserClipJob(
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "welcome_clip_taken" };
     }
-    const periodStart = await reserveMonthlyHighlight(
+    const reserved = await reserveMonthlyHighlight(
       client,
       userId,
       plan.monthlyHighlightLimit,
+      cost,
     );
-    if (!periodStart) {
+    if ("code" in reserved) {
       await client.query("ROLLBACK");
-      return { ok: false, statusCode: 409, code: "monthly_highlight_limit_reached" };
+      return { ok: false, statusCode: 409, code: reserved.code };
     }
 
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO highlight_render_jobs
          (highlight_job_id, moment_id, parse_id, user_id, status, stage,
-          entitlement_reserved, quota_period_start, source_provider, is_automatic)
-       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6, $7)
+          entitlement_reserved, quota_period_start, source_provider, is_automatic, with_voices,
+          video_format, clip_cost)
+       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (moment_id) DO NOTHING
        RETURNING id`,
       [
@@ -134,9 +165,12 @@ export async function createUserClipJob(
         momentId,
         job.parse_id,
         userId,
-        periodStart,
+        reserved.periodStart,
         job.source_provider,
         gift,
+        voices,
+        format,
+        cost,
       ],
     );
     if (!inserted.rowCount) {
@@ -172,11 +206,12 @@ export async function retryUserRenderJob(
     const result = await client.query<{
       highlight_job_id: string;
       status: string;
+      clip_cost: number;
       clip_start_tick: string | number | null;
       clip_end_tick: string | number | null;
       tick_rate: number | null;
     }>(
-      `SELECT render.highlight_job_id, render.status,
+      `SELECT render.highlight_job_id, render.status, render.clip_cost,
               moment.clip_start_tick, moment.clip_end_tick, parsed.tick_rate
        FROM highlight_render_jobs render
        JOIN faceit_demo_moments moment ON moment.id = render.moment_id
@@ -236,18 +271,15 @@ export async function retryUserRenderJob(
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "rendering_disabled" };
     }
-    const periodStart = await reserveMonthlyHighlight(
+    const reserved = await reserveMonthlyHighlight(
       client,
       userId,
       plan.monthlyHighlightLimit,
+      job.clip_cost,
     );
-    if (!periodStart) {
+    if ("code" in reserved) {
       await client.query("ROLLBACK");
-      return {
-        ok: false,
-        statusCode: 409,
-        code: "monthly_highlight_limit_reached",
-      };
+      return { ok: false, statusCode: 409, code: reserved.code };
     }
 
     await client.query(
@@ -260,7 +292,7 @@ export async function retryUserRenderJob(
            completed_at = NULL, updated_at = NOW(),
            is_automatic = FALSE, failure_notified_at = NULL
        WHERE id = $1 AND user_id = $3`,
-      [renderJobId, periodStart, userId],
+      [renderJobId, reserved.periodStart, userId],
     );
     await client.query(
       `UPDATE highlight_jobs
@@ -285,6 +317,9 @@ export function registerHighlightRenderRoutes(
     getUserId: (request: FastifyRequest) => Promise<string | null>;
     retry?: typeof retryUserRenderJob;
     create?: typeof createUserClipJob;
+    createRound?: (
+      userId: string, providerMatchId: string, roundNumber: number, choices?: ClipChoices,
+    ) => Promise<CreateClipResult>;
   },
 ): void {
   app.post(
@@ -302,6 +337,7 @@ export function registerHighlightRenderRoutes(
       const result = await (options.create ?? createUserClipJob)(
         userId,
         params.data.momentId,
+        readClipChoices(request.body),
       );
       if (!result.ok) {
         return reply.code(result.statusCode).send({
@@ -313,6 +349,29 @@ export function registerHighlightRenderRoutes(
         status: "queued",
         render_job_id: result.renderJobId,
       });
+    },
+  );
+  app.post(
+    "/api/player/highlights/matches/:matchId/rounds/:round/create",
+    async (request, reply) => {
+      const userId = await options.getUserId(request);
+      if (!userId) {
+        return reply.code(401).send({ error: "Authentication required" });
+      }
+      const params = roundParams.safeParse(request.params);
+      if (!params.success || !options.createRound) {
+        return reply.code(404).send({ error: "Round not found" });
+      }
+      const result = await options.createRound(
+        userId, params.data.matchId, params.data.round, readClipChoices(request.body),
+      );
+      if (!result.ok) {
+        return reply.code(result.statusCode).send({
+          error: "Clip could not be created",
+          code: result.code,
+        });
+      }
+      return reply.code(202).send({ status: "queued", render_job_id: result.renderJobId });
     },
   );
   app.post(

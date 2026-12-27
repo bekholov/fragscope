@@ -42,7 +42,9 @@ export function describeClipProgress(row: ClipProgressRow): ClipProgress {
     };
   }
   const step = row.stage === "capture" ? "record" : row.stage === "encoding" ? "design" : "finish";
-  const left = row.usual_seconds - row.running_seconds;
+  const rest = row.usual_seconds - row.running_seconds;
+  // The video is made by now and only has to be saved.
+  const left = step === "finish" ? Math.min(rest, 60) : rest;
   return { step, ahead: 0, minutesLeft: left > 0 ? minutes(left) : null };
 }
 

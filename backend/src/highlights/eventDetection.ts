@@ -7,6 +7,7 @@ import type {
   ParsedDemo,
   ParsedKillEvent,
 } from "./demoEventModel.js";
+import { wholeRoundType, withoutRepeats } from "./momentRepeats.js";
 
 const multiKillWindowMs = 5_000;
 const headshotStreakSize = 3;
@@ -154,6 +155,27 @@ function bestRound(rounds: ParsedKillEvent[][]): DetectedMoment | null {
   const type = best.length === 2 ? "double_kill" : best.length === 3 ? "triple_kill" : "quad_kill";
   const moment = makeMoment(type, best[0].roundNumber!, best[0].killerSteamId!, best);
   return { ...moment, evidence: { ...moment.evidence, slow: true } };
+}
+
+/** The moment with every kill the player made in its round, so none is missing. */
+function wholeRound(moment: DetectedMoment, kills: ParsedKillEvent[]): DetectedMoment {
+  // A clutch is about its own part of the round.
+  if (
+    moment.evidence.opponentsRemaining !== null ||
+    moment.momentType === "ace" ||
+    kills.length <= moment.killCount
+  ) return moment;
+  const type = wholeRoundType(moment.momentType, kills.length);
+  const whole = makeMoment(type, moment.roundNumber, moment.playerSteamId, kills);
+  const first = kills[0].timestampMs;
+  const last = kills[kills.length - 1].timestampMs;
+  const slow = moment.evidence.slow ||
+    (type !== moment.momentType && first !== null && last !== null && last - first > multiKillWindowMs);
+  return {
+    ...whole,
+    momentKey: moment.momentKey,
+    evidence: { ...whole.evidence, ...(slow ? { slow: true as const } : {}) },
+  };
 }
 
 export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
@@ -384,9 +406,20 @@ export function detectDemoMoments(demo: ParsedDemo): DetectedMoment[] {
     if (moment) add(moment);
   }
 
-  return [...detections.values()].sort(
+  const killsInOrder = (moment: DetectedMoment) =>
+    [...killsByPlayerAndRound.get(`${moment.roundNumber}:${moment.playerSteamId}`) ?? []].sort(
+      (left, right) => left.tick - right.tick || left.eventIndex - right.eventIndex,
+    ).filter((kill, index, all) =>
+      all.findIndex((other) => other.victimSteamId === kill.victimSteamId) === index);
+  const found = [...detections.values()].map((moment) => wholeRound(moment, killsInOrder(moment))).sort(
     (left, right) =>
       left.tick - right.tick ||
       left.momentType.localeCompare(right.momentType),
   );
+  return withoutRepeats(found, (moment) => ({
+    place: `${moment.roundNumber}:${moment.playerSteamId}`,
+    type: moment.momentType,
+    eventIndices: moment.evidence.eventIndices,
+    hasClip: false,
+  }));
 }

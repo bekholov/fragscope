@@ -27,6 +27,7 @@ export function gigabytes(bytes: number): string {
 }
 
 const momentNames: Record<string, string> = {
+  single_kill: "Bitta kill",
   double_kill: "Double kill",
   triple_kill: "Triple kill",
   quad_kill: "Quad kill",
@@ -52,6 +53,7 @@ const errorNames: Record<string, string> = {
   demo_expired: "Demo eskirgan, undan endi klip yozib bo‘lmaydi.",
   retry_limit_exceeded: "Hamma urinishlar muvaffaqiyatsiz tugadi.",
   monthly_highlight_limit_reached: "Foydalanuvchining oylik limiti tugagan.",
+  monthly_highlight_limit_short: "Ikkita video uchun limiti yetmaydi.",
   subscription_required: "Foydalanuvchida faol tarif yo‘q.",
   clip_boundaries_unavailable: "Bu momentning klip chegarasi yo‘q.",
   render_job_not_retryable: "Bu klip allaqachon qayta navbatda.",

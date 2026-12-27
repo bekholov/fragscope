@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { telegramUserFromHeader } from "../auth/telegram.js";
 import { listUserFaceitDemoMoments } from "../highlights/momentService.js";
@@ -8,6 +8,7 @@ import {
   momentTitle,
   type AppLanguage,
 } from "../highlights/momentText.js";
+import { readClipChoices, roundParams } from "../highlights/renderRoutes.js";
 import { isChannelMember, notInChannel } from "../highlights/channelMembership.js";
 import type { TelegramApiMethod, TelegramUpload } from "../highlights/telegramApi.js";
 import {
@@ -136,6 +137,8 @@ export function registerMiniAppRoutes(
             map: mapTitle(match.map_name),
             rounds: match.round_count,
             player: match.player,
+            canClip: match.demo_available,
+            hasVoices: match.is_faceit,
             playedAt: own[0]?.match_date ?? match.parsed_at,
             moments: own
               .sort((left, right) => (right.score ?? 0) - (left.score ?? 0))
@@ -162,21 +165,31 @@ export function registerMiniAppRoutes(
       };
     });
 
+    const answerCreated = (request: FastifyRequest, reply: FastifyReply, code: string | null) => {
+      if (!code) return reply.code(202).send({ status: "queued" });
+      return reply.code(code === "moment_not_found" ? 404 : 409).send({
+        error: "Clip could not be created",
+        code,
+        message: createError(code, person(request).language),
+      });
+    };
+
+    mini.post("/matches/:matchId/rounds/:round/clip", async (request, reply) => {
+      const params = roundParams.safeParse(request.params);
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      return answerCreated(request, reply, params.success
+        ? await store.createRoundClip(linked.userId, params.data.matchId, params.data.round, readClipChoices(request.body))
+        : "moment_not_found");
+    });
+
     mini.post("/moments/:id/clip", async (request, reply) => {
       const params = idSchema.safeParse(request.params);
       const linked = await account(request);
       if (!linked) return reply.code(409).send(notLinked);
-      const code = params.success
-        ? await store.createClip(linked.userId, params.data.id)
-        : "moment_not_found";
-      if (code) {
-        return reply.code(code === "moment_not_found" ? 404 : 409).send({
-          error: "Clip could not be created",
-          code,
-          message: createError(code, person(request).language),
-        });
-      }
-      return reply.code(202).send({ status: "queued" });
+      return answerCreated(request, reply, params.success
+        ? await store.createClip(linked.userId, params.data.id, readClipChoices(request.body))
+        : "moment_not_found");
     });
 
     mini.get("/clips", async (request, reply) => {
@@ -200,6 +213,7 @@ export function registerMiniAppRoutes(
               headshots: video.headshot_count,
               weapon: video.weapon,
               hasVertical: video.vertical_file_size_bytes !== null,
+              isVertical: video.height > video.width,
               seconds: Math.round(video.duration_ms / 1000),
               createdAt: video.created_at,
               sharePath: video.share_path,

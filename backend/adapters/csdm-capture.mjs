@@ -9,10 +9,14 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, isAbsolute, resolve } from "node:path";
+import { writeQuietDemo } from "./demoVoice.mjs";
 import { steamProblem } from "./steam.mjs";
 
 const maxInputBytes = 64_000;
 const maxOutputBytes = 1_000_000;
+// The game starts playing a little before the first recorded tick.
+const quietTicksBefore = 64 * 40;
+const quietTicksAfter = 64 * 5;
 
 class CaptureError extends Error {
   constructor(code) {
@@ -48,7 +52,9 @@ async function readRequest() {
     request.startTick < 0 ||
     request.endTick <= request.startTick ||
     typeof request.playerSteamId !== "string" ||
-    !/^\d{17}$/.test(request.playerSteamId)
+    !/^\d{17}$/.test(request.playerSteamId) ||
+    !Array.isArray(request.voiceSteamIds ?? []) ||
+    !(request.voiceSteamIds ?? []).every((id) => typeof id === "string" && /^\d{17}$/.test(id))
   ) {
     throw new CaptureError("request_invalid");
   }
@@ -137,20 +143,41 @@ async function findVideo(directory) {
   return path;
 }
 
+// Leaves only the voices asked for. A demo that cannot be read is played as it
+// is, with the sound of all voices off: a microphone on the screen is better
+// than no clip, but nobody else may be heard.
+async function quietDemo(request, directory) {
+  const copy = resolve(directory, `${randomUUID()}.dem`);
+  const speakers = request.voiceSteamIds ?? [];
+  try {
+    const changed = await writeQuietDemo(
+      request.demoPath,
+      copy,
+      Math.max(0, request.startTick - quietTicksBefore),
+      request.endTick + quietTicksAfter,
+      speakers,
+    );
+    return { demoPath: changed ? copy : request.demoPath, voices: speakers.length > 0 };
+  } catch {
+    await rm(copy, { force: true });
+    return { demoPath: request.demoPath, voices: false };
+  }
+}
+
 async function capture(request) {
   await assertSteamReady();
   await assertGameNotRunning();
-  if ((await csdm(["analyze", request.demoPath, "--quiet"])).code !== 0) {
-    throw new CaptureError("demo_analysis_failed");
-  }
-
   const directory = resolve(dirname(request.outputPath), `csdm-${randomUUID()}`);
   await mkdir(directory, { mode: 0o700 });
   let resumed = false;
   try {
+    const { demoPath, voices } = await quietDemo(request, directory);
+    if ((await csdm(["analyze", demoPath, "--quiet"])).code !== 0) {
+      throw new CaptureError("demo_analysis_failed");
+    }
     resumed = await prepareQueue();
     const { code } = await csdm([
-      "video", request.demoPath, String(request.startTick), String(request.endTick),
+      "video", demoPath, String(request.startTick), String(request.endTick),
       "--focus-player", request.playerSteamId,
       "--output", directory,
       "--recording-system", "CS",
@@ -168,7 +195,7 @@ async function capture(request) {
       "--true-view",
       "--no-show-only-death-notices",
       "--show-x-ray",
-      "--no-player-voices",
+      voices ? "--player-voices" : "--no-player-voices",
       "--record-audio",
       "--close-game-after-recording",
       "--quiet",

@@ -24,9 +24,9 @@ const near = (actual: number, expected: number) =>
 test("waiting between far kills is cut, close kills stay together", () => {
   const far = planClip(story(), 29);
   assert.equal(far.segments.length, 2);
-  near(far.play, 5.4 + 4.8 + 0.6);
+  near(far.play, 5.4 + 6.2 + 0.6);
   near(far.kills[0], 3.2);
-  near(far.kills[1], 5.4 + 2.6 + 0.1);
+  near(far.kills[1], 5.4 + 4 + 0.1);
   assert.equal(planClip(story({ kills: [kill(8), kill(13)] }), 18).segments.length, 1);
 });
 
@@ -48,7 +48,7 @@ test("the last kill plays slowly, but never past the end of its part", () => {
   assert.deepEqual(planClip(story(), 29).slow, [23.9, 24.5]);
   const traded = planClip(story({ deathAt: 24.1 }), 24.2);
   near(traded.slow![1], 24.2);
-  near(traded.play, 5.4 + 2.8 + 0.3);
+  near(traded.play, 5.4 + 4.2 + 0.3);
 });
 
 test("a recording without known kills is shown whole", () => {
@@ -66,8 +66,8 @@ test("the design names the player, the moment and each kill", () => {
   assert.match(at(1.5), /a&lt;b>&amp;&quot;</);
   assert.match(at(1.5), /Devor orqali kill, AK-47\. Ancient, 10-raund/);
   assert.match(at(3.6), /TUTUN ORQALI/);
-  assert.match(at(8.4), /DEVOR ORQALI/);
-  assert.match(at(8.4, "ru"), /ПРОСТРЕЛ/);
+  assert.match(at(9.8), /DEVOR ORQALI/);
+  assert.match(at(9.8, "ru"), /ПРОСТРЕЛ/);
   assert.match(at(plan.total - 0.1, "en"), /Made automatically/);
   // Nothing moves between the kills, so those frames are drawn only once.
   assert.equal(at(6.5), at(6.6));
@@ -80,7 +80,7 @@ test("the vertical clip tells the same story", () => {
   assert.match(at(1.5), /Player \| One/);
   assert.match(at(1.5), />Devor orqali kill, AK-47</);
   assert.match(at(3.6), /TUTUN ORQALI/);
-  assert.match(at(8.4), /DEVOR ORQALI/);
+  assert.match(at(9.8), /DEVOR ORQALI/);
   assert.equal(at(6.5), at(6.6));
 });
 

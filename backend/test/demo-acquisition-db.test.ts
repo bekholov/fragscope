@@ -266,7 +266,7 @@ test("PostgreSQL acquisition ownership, deduplication and lease recovery", async
       (await listUserFaceitDemoMoments(userId)).processing[0].player,
       {
         kills: 21, deaths: 14, damage: 1980, rounds_won: 1, kast: 100, useful_rounds: 1, rating: 18.22,
-        rounds: [{ kills: 0, died: false, won: null, side: null }],
+        rounds: [{ kills: 0, died: false, won: null, side: null, shots: [] }],
       },
     );
 

@@ -131,7 +131,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     botPoints: [
       "Klip qaysi bosqichda ekani va qancha qolgani ko‘rinib turadi",
       "Har match uchun hisobot rasmi: K/D, ADR, headshot",
-      "TikTok uchun vertikal nusxasi bitta tugmada",
+      "Oddiy yoki TikTok uchun vertikal video, o‘zingiz tanlaysiz",
     ],
     chatBot: "bot",
     chatFound: "Match tahlil qilindi, klip tayyorlanyapti",
@@ -220,7 +220,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     botPoints: [
       "Видно, на каком этапе клип и сколько осталось",
       "Картинка с итогами каждого матча: K/D, ADR, хедшоты",
-      "Вертикальная версия для TikTok одной кнопкой",
+      "Обычное видео или вертикальное для TikTok, на выбор",
     ],
     chatBot: "бот",
     chatFound: "Матч разобран, клип готовится",
@@ -309,7 +309,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     botPoints: [
       "You see which step the clip is at and how long is left",
       "A result picture for every match: K/D, ADR, headshots",
-      "A vertical version for TikTok with one button",
+      "Regular or vertical for TikTok, you choose",
     ],
     chatBot: "bot",
     chatFound: "Match analysed, your clip is on its way",

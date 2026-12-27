@@ -29,7 +29,7 @@ Bizda yetishmaydi:
 - Klip dizayni (2026-12-24, `clipDesign.ts`, `composeClip`): ism kartasi, kill yozuvlari va hisoblagichi, killar orasidagi va boshidagi kutishni kesish, oxirida logo. Matn Telegram botdagi tilda (bo'lmasa uz), rang moment darajasidan. Clutch kesilmaydi, klip o'yinchining o'limidan oldin tugaydi. Kill belgisi `evidence.killTags` da, eski momentda faqat umumiy `tags` bor. Dizayn chiqmasa, oddiy klip beriladi va jurnalga `clip_design` yoziladi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 11,9 soniyalik klip 187 soniyada, 25 MB. Foydalanuvchining haqiqiy klipi ham shu dizayn bilan yozildi va Telegramga yuborildi (Bot API qabul qildi).
 - Maxsus killar: noscope, ko'r holatda, devor orqali, tutun orqali (`killTagsOf` parserda, `specialMoment` aniqlashda). Boshqa momentda ko'rinmagan bo'lsa, alohida moment bo'ladi; tutun orqali yakka kill hisoblanmaydi. Haqiqiy demoda devor va tutun orqali killar topildi, noscope va ko'r holatdagisi faqat testda.
 - Match qayta tahlil qilinsa (`faceit_demo_parses` o'chirilsa), uning kliplari ham bazadan o'chadi. Eski matchga yangi ma'lumotni qo'shib yozing.
-- Vertikal nusxa (2026-12-24, migration 022, `verticalOverlaySvg`, `composeClip(..., true)`): har yangi klip bilan birga 9:16 video ham yasaladi, o'sha yozuvning o'zidan, CS2 qayta ochilmaydi va oylik limitga kirmaydi. Bazada `vertical_*` ustunlari. Chiqmasa yoki joy yetmasa, oddiy klip baribir beriladi (jurnalda `vertical_clip`). Telegramga oddiy klip boradi, ostida "TikTok uchun" tugmasi (`tall:<id>`, `send_vertical`), saytda va mini app'da ham tanlash bor (`?format=vertical`). Eski kliplarda yo'q, chunki xom yozuv saqlanmaydi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 9,6 soniyalik klip, oddiysi 25 MB, vertikali 17 MB, jami 152 soniya. Sayt va mini app brauzerda sinaldi, 2026-12-24 da vertikal nusxa haqiqiy Telegramga ham yuborildi (Bot API qabul qildi).
+- Vertikal nusxa (2026-12-24, migration 022, `verticalOverlaySvg`, `composeClip(..., true)`): 2026-12-27 dan faqat tanlansa (pastdagi "Video turi"), 9:16 video ham yasaladi, o'sha yozuvning o'zidan, CS2 qayta ochilmaydi. Bazada `vertical_*` ustunlari. Chiqmasa yoki joy yetmasa, oddiy klip baribir beriladi (jurnalda `vertical_clip`). Telegramga oddiy klip boradi, ostida "TikTok uchun" tugmasi (`tall:<id>`, `send_vertical`), saytda va mini app'da ham tanlash bor (`?format=vertical`). Eski kliplarda yo'q, chunki xom yozuv saqlanmaydi. Haqiqiy demo vaqtinchalik bazada to'liq o'tdi: 9,6 soniyalik klip, oddiysi 25 MB, vertikali 17 MB, jami 152 soniya. Sayt va mini app brauzerda sinaldi, 2026-12-24 da vertikal nusxa haqiqiy Telegramga ham yuborildi (Bot API qabul qildi).
 - Klip effektlari (`piecesOf`): faqat oxirgi kill ikki barobar sekin (`slow`, klip 0,6 soniya uzayadi), oddiy va vertikal klipda ham, clutchda ham. Kadrning killda, boshida va sekin qismda yaqinlashishi foydalanuvchilar so'rovi bilan 2026-12-27 da olib tashlandi, qaytarmang.
 - Klip holati bosqichlar bilan (2026-12-24, migration 023, `clipProgress.ts`, `telegramProgress.ts`, `src/ClipSteps.tsx`): foiz o'rniga navbat, yozib olish, dizayn, yuborish va qolgan vaqt botda, saytda va mini app'da. Vaqt oxirgi 20 klipning `started_at` dan `completed_at` gacha davomidan olinadi (75%-lik qiymat, hali o'lchov bo'lmasa 4 daqiqa), oshib ketsa raqam o'rniga "odatdagidan uzoqroq" chiqadi. Bot xabari `telegram_progress_messages` da saqlanadi va bot jarayoni uni o'zi tahrirlaydi (4 soniyada bir tekshiradi), tugma bosilsa kuzatish to'xtaydi. Render navbati endi eng uzoq kutgan odamdan boshlanadi (avval obunasi yangirog'i oldin olinardi). Saytda va mini app'da brauzerda sinaldi. Haqiqiy Telegramda foydalanuvchi sinab, ishlaganini tasdiqladi: klip 261 soniyada yozildi va yuborildi, xabar kuzatuvi o'zi yopildi. Xato bo'lgan klip xabari haqiqiy Telegramda kuzatilmagan.
 - Kelishilgan, hali qilinmagan (2026-12-24): logo (burchakdagi belgi va oxiridagi karta) pullik obunada olib tashlanadi, bepulda qoladi; raqib nigohi (oxirgi kill o'ldirilgan o'yinchi ko'zi bilan) faqat namuna, qo'shish pullik obuna ishga tushganda qayta muhokama qilinadi. Raqib yozuvi uchun `playerSteamId` ga `victim_steam_id` berilsa yetadi, 5,5 soniyalik yozuv 86 soniyada chiqdi, uning niki yashirilishi kerak.
@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-033 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-036 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-033. Hammasi production'da qo'llangan (031-033: 2026-12-27). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-036, hammasi production'da qo'llangan (034-036: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -97,13 +97,13 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-27) | 83/83 o'tdi |
+| Frontend test (2026-12-27) | 87/87 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 267 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 24/24 o'tdi |
-| Migration 001-033, bo'sh bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-27) | 275 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-27) | 25/25 o'tdi |
+| Migration 001-036, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -143,7 +143,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Matchlar sahifasida (`DemoUpload.tsx`, `src/statistics/demoUpload.ts`): `.dem`, `.dem.gz`, `.dem.zst`, 700 MB gacha (`DEMO_UPLOAD_MAX_BYTES`), ochilgani 2 GB gacha, kuniga 10 ta. Bepul tarifda ham bor, klip shu 5 talik limitga kiradi. Mini app'da yo'q.
 - Fayl 4 MB qismlarda API'ga boradi (`demoUploadRoutes.ts`, jadval `demo_uploads`, migration 024), R2 yoqilgan bo'lsa `uploads/` da, bo'lmasa `DEMO_STORAGE_DIR` da turadi (u holda API va parser bitta papkani ko'rishi kerak). `parser-worker` qismlarni yig'adi, ochadi, tahlil qiladi va o'chiradi (`demoUploadWorker.ts`).
 - Demoda foydalanuvchining SteamID'si bo'lishi shart. Match `provider = 'steam'` bilan saqlanadi, chunki egasi SteamID bo'yicha aniqlanadi. FACEIT ekani demo ichidagi server nomidan bilinadi (`readDemoServerName`), `provider_match_id` `faceit-` bilan boshlanadi va saytda "FACEIT" yozuvi chiqadi.
-- Brauzerda 251 MB haqiqiy Steam demosi (server nomi FACEIT'ga almashtirilib, 179 MB `.zst` qilingan) to'liq o'tdi. Haqiqiy FACEIT demosi bilan hali sinalmagan: server nomi, formati va tahlili tasdiqlanmagan. Vercel orqali ham sinalmagan.
+- Brauzerda 251 MB haqiqiy Steam demosi (server nomi FACEIT'ga almashtirilib, 179 MB `.zst` qilingan) to'liq o'tdi. Haqiqiy FACEIT demosi 2026-12-27 da ishladi. Vercel orqali ham sinalmagan.
 - Havola bilan yuklash haqiqiy FACEIT match sinovidan keyin qilinadi.
 
 ## Admin panel saytda (2026-12-26, migration 025)
@@ -317,7 +317,21 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - "Hafta jumbog'i": haftada eng ko'p kill qilingan qurol, uch variant, javobi teskari yozilgan. Killi teng qurol variantga kirmaydi.
 - Gazetada qarz haqida hech narsa yo'q (foydalanuvchi qarori, 2026-12-27: qarzi yo'q odamni qarzdor deyish shariat jihatidan savol tug'dirdi). Shu sabab "Osh tayyor!" xabari ham chiqarilmadi. Munajjimlik (goroskop) ham qo'shmang.
 - Gazeta bot va mini app sozlamalarida o'chiriladi (`paper_enabled`).
-- Rasm foydalanuvchining haqiqiy haftasidan chizib ko'rildi, yuborish vaqtinchalik bazada sinaldi. Haqiqiy Telegramga hali yuborilmagan.
+- 2026-12-27 soat 19:00 da birinchi gazetalar 3 kishiga haqiqiy Telegramda yuborildi, birinchi urinishda qabul qilindi.
+
+## Raundlar ro'yxati, takror momentlar va mikrofon belgilari (2026-12-27, migration 034-036, production'da 2026-12-28)
+
+- Matchlar sahifasi va mini app'da "Raundlar va kliplar" (`src/components/match/RoundList.tsx`, matni `roundListText.ts`, hisobi `roundRows.ts`): har raunddagi kill, qurol, headshot va natija, killi bor har raundda "Klip yaratish". Kill yo'q raundda raund natijasiga qarab tushuntirish. Eng yuqoridagi matchda ochiq turadi, qolganida tugma bilan ochiladi, raundlar yo'lidagi ustun bosilsa o'sha raundga olib boradi. Eski matchlarda ham ishlaydi.
+- Server: `roundClip.ts` (`createUserRoundClip`). Raundning hamma killini ko'rsatadigan moment bo'lsa, o'sha ishlatiladi, bo'lmasa `round:<raund>:<steamId>` kalitli yangi moment ochiladi (`single_kill` turi migration 034 da). Oylik limitga oddiy klipdek kiradi. Demosi eskirgan matchda yangi klip bo'lmaydi.
+- Bir xil killar ikki nom bilan chiqmaydi (`momentRepeats.ts`): aniqlashda ham, ro'yxat o'qilganda ham. Clutch va klipi bor moment qoladi.
+- FACEIT demosida hamma o'yinchining ovozi yozilgan. Klipda ovoz o'chirilgan bo'lsa ham, CS2 gapirayotganning ismi va mikrofonini chizadi, 10 ta o'yin buyrug'idan birortasi uni yashirmadi. Shuning uchun `backend/adapters/demoVoice.mjs` yoziladigan qismning ovozsiz nusxasini qiladi (310 MB demo 1 soniyada) va csdm o'shani o'ynaydi. Demo o'qilmasa, asl nusxa ishlatiladi. Haqiqiy FACEIT demosida qayta yozildi: belgilar yo'q, 114 soniya.
+- Haqiqiy FACEIT demosi 2026-12-27 da production'da to'liq o'tdi: yuklash, tanish, tahlil (Mirage, 23 raund) va klip.
+- Moment endi raundning hamma killini oladi (`wholeRound`, `eventDetection.ts`): avval 33 soniya keyingi uchinchi kill klipga kirmagan edi. Clutch o'zgarmadi. Avval tahlil qilingan matchdagi to'liqsiz moment klip so'ralganda shu ID bilan to'ldiriladi (`createUserMomentClip`). Klipda har keyingi killdan oldin 4 soniya ko'rsatiladi, ortig'i kesiladi (`beforeKill`). Haqiqiy FACEIT raundi: 47,7 soniyalik yozuvdan 15,9 soniyalik klip, yozish 245 soniya.
+- Klip odatda sheriklar ovozisiz (foydalanuvchi qarori, 2026-12-27). "Klip yaratish" bosilganda avval sozlamalar oynasi chiqadi (`src/components/clipSettings/`, sayt va mini app'da bitta), FACEIT matchida "Sheriklar ovozi"ni yoqish mumkin, tasdiqlagandan keyingina klip navbatga tushadi. Botda oyna o'rnida moment ekranidagi tugmalar, mini app va saytdagi so'rovda `{voices, format}`. Tanlov `highlight_render_jobs.with_voices` da (migration 035), qayta urinishda o'sha tanlov qoladi. Yoqilgan bo'lsa `renderWorker` `listTeammates` topgan sheriklarni `voiceSteamIds` da yuboradi, adapter demo nusxasida faqat shularning ovozini qoldiradi. Raqib va o'yinchining o'z ovozi chiqmaydi.
+- Video turi (migration 036, 2026-12-27): oynada va botda Oddiy 16:9 (odatda), TikTok 9:16 yoki Ikkalasi tanlanadi. Ikkalasi limitdan 2 ta klip oladi (`highlight_render_jobs.clip_cost`), chunki xom yozuv saqlanmaydi, ikkinchisini keyin yasab bo'lmaydi. Ikkinchi nusxa chiqmasa, 1 ta klip limitga qaytadi. Faqat TikTok tanlansa, u `highlight_videos` ning asosiy faylida turadi (`height > width`), `vertical_*` bo'sh. Sovg'a klip ikki nusxada, narxi 1. Eski navbatdagi ishlar ham shunday. Botdagi tanlov tugma ichida: `make:<id>:both+` (`+` sheriklar ovozi).
+- Raund qatori "Kartochkalar" ko'rinishida (foydalanuvchi tanladi, 2026-12-27): killar soni yonida daraja belgisi (`GradeMark`), har kill bitta kartochka, boshiga otilgani qizil hoshiyali. Belgi rangi moment darajasidan, shuning uchun clutchda killar sonidan yuqoriroq bo'lishi mumkin. Daraja nomlari (Mil-Spec, Restricted, Classified, Covert, Rare) o'zgarmaydi, o'zbekcha nomlar taklif qilindi va rad etildi.
+- Oxirgi bosqichda qolgan vaqt 1 daqiqadan oshmaydi (`clipProgress.ts`).
+- Brauzerda o'ylab topilgan matchlar bilan 390 va 1280 pikselda sinaldi. 90 soniyalik uzluksiz yozuv 400 soniyada tayyor bo'ldi (chegara 900). Sinalmagan: raund klipining saytdan Telegramgacha to'liq yo'li haqiqiy match bilan.
 
 ## Majburiy kanal obunasi (2026-12-26)
 
@@ -390,7 +404,6 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 
 ## Noma'lum
 
-- FACEIT demosini parsing qilish.
 - Premier demo (sinalgani Competitive edi).
 
 ## Tavsiya etilgan tartib

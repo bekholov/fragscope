@@ -1,3 +1,4 @@
+import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import type { Saves } from "../../backend/src/statistics/savesText";
 import type { AchievementKind } from "../../backend/src/brand/badgeArt";
 export type { Saves };
@@ -46,6 +47,7 @@ export type DownloadedDemo = {
 };
 
 export type FaceitDemoMomentType =
+  | "single_kill"
   | "double_kill"
   | "triple_kill"
   | "quad_kill"
@@ -93,6 +95,8 @@ export type FaceitDemoMoment = {
   render_error_code: string | null;
   // Without the demo on disk a new clip cannot be recorded.
   demo_available?: boolean;
+  // FACEIT recordings hold what the teammates said, Steam ones do not.
+  has_voices?: boolean;
 };
 
 /** What one round was for the player. */
@@ -102,6 +106,8 @@ export type RoundStep = {
   /** Null when the winner or the player's side is unknown. */
   won: boolean | null;
   side: "ct" | "t" | null;
+  /** The player's kills in order. */
+  shots?: Array<{ weapon: string | null; headshot: boolean }>;
 };
 
 export type FaceitDemoProcessing = {
@@ -116,6 +122,8 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  // Without the demo on disk a new clip cannot be recorded.
+  demo_available?: boolean;
   // The user's own totals; null without Steam or for matches parsed long ago.
   player: {
     kills: number;
@@ -595,15 +603,26 @@ export async function requestMomentCommentary(
   return await response.json() as MomentCommentary;
 }
 
-export async function createHighlightClip(
-  momentId: string,
+export function createHighlightClip(momentId: string, choice: ClipChoice) {
+  return requestClip(`moments/${encodeURIComponent(momentId)}`, choice);
+}
+
+/** A clip of every kill the player made in the round. */
+export function createRoundClip(matchId: string, round: number, choice: ClipChoice) {
+  return requestClip(`matches/${encodeURIComponent(matchId)}/rounds/${round}`, choice);
+}
+
+async function requestClip(
+  path: string,
+  choice: ClipChoice,
 ): Promise<{ render_job_id: string; status: "queued" }> {
   const response = await fetch(
-    `${apiBaseUrl}/api/player/highlights/moments/${encodeURIComponent(momentId)}/create`,
+    `${apiBaseUrl}/api/player/highlights/${path}/create`,
     {
       method: "POST",
       credentials: "include",
-      headers: csrfHeaders(),
+      headers: { ...csrfHeaders(), "content-type": "application/json" },
+      body: JSON.stringify(choice),
     },
   );
   const body = await response.json().catch(() => null) as

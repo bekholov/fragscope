@@ -33,11 +33,11 @@ test("PostgreSQL sign-in gives each user one free plan with five clips a month",
     const plan = await lockActiveSubscriptionPlan(client, userId);
     assert.equal(plan?.maxConcurrentRenders, 1);
     for (let clip = 0; clip < 5; clip += 1) {
-      assert.ok(await reserveMonthlyHighlight(client, userId, plan!.monthlyHighlightLimit));
+      assert.ok("periodStart" in await reserveMonthlyHighlight(client, userId, plan!.monthlyHighlightLimit));
     }
-    assert.equal(
+    assert.deepEqual(
       await reserveMonthlyHighlight(client, userId, plan!.monthlyHighlightLimit),
-      null,
+      { code: "monthly_highlight_limit_reached" },
     );
     await client.query("ROLLBACK");
 

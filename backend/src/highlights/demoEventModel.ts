@@ -87,6 +87,8 @@ export type ParsedDemo = {
 };
 
 export type DetectedMomentType =
+  /** Only when the player picks the round by hand. */
+  | "single_kill"
   | "double_kill"
   | "triple_kill"
   | "quad_kill"

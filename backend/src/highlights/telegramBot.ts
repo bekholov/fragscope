@@ -1,3 +1,4 @@
+import { clipFormats, type ClipFormat } from "./renderRoutes.js";
 import { unlimitedClips } from "./subscriptions.js";
 import { fileURLToPath } from "node:url";
 import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
@@ -451,7 +452,7 @@ export async function handleTelegramUpdate(
     ...(hasNext ? [{ text: t.buttonNext, callback_data: `${action}:${page + 1}` }] : []),
   ];
 
-  const momentScreen = (moment: BotMoment, account: BotAccount): Screen => {
+  const momentScreen = (moment: BotMoment, account: BotAccount, chosen: ClipChoice): Screen => {
     if (moment.progress) {
       return clipProgressScreen(moment, moment.progress, language, account.notificationsEnabled);
     }
@@ -459,12 +460,31 @@ export async function handleTelegramUpdate(
     const state = failed
       ? `⚠️ ${failureReason(moment.renderError, language)}`
       : t.momentLimit(clipsUsed(account));
+    // A failed clip is made again the way it was first asked for.
+    const { format } = chosen;
+    const voices = chosen.voices && moment.hasVoices;
+    const press = (action: "moment" | "make", next: ClipChoice) =>
+      `${action}:${moment.momentId}:${writeChoice(next)}`;
     return {
-      text: `${clipCaption(moment, language, null)}\n\n${state}`,
+      text: [
+        clipCaption(moment, language, null),
+        state,
+        failed ? null : t.format.cost(format === "both" ? 2 : 1),
+        moment.hasVoices && !failed ? t.voices.note(voices) : null,
+      ]
+        .filter((part) => part !== null).join("\n\n"),
       buttons: [
+        failed ? [] : clipFormats.map((item) => ({
+          text: `${item === format ? "✅ " : ""}${t.format[item]}`,
+          callback_data: press("moment", { voices, format: item }),
+        })),
+        moment.hasVoices && !failed ? [{
+          text: t.voices.toggle(voices),
+          callback_data: press("moment", { voices: !voices, format }),
+        }] : [],
         failed && finalFailures.has(moment.renderError ?? "") ? [] : [{
           text: failed ? t.buttonRetry : t.buttonCreate,
-          callback_data: `make:${moment.momentId}`,
+          callback_data: failed ? `make:${moment.momentId}` : press("make", { voices, format }),
           style: "success",
         }],
         [{ text: t.buttonBack, callback_data: "moments" }, menuButton()],
@@ -473,8 +493,10 @@ export async function handleTelegramUpdate(
   };
 
   // While its clip is being made, the message keeps itself up to date.
-  const showMoment = async (moment: BotMoment, account: BotAccount) => {
-    const screen = momentScreen(moment, account);
+  const showMoment = async (
+    moment: BotMoment, account: BotAccount, chosen = readChoice(undefined),
+  ) => {
+    const screen = momentScreen(moment, account, chosen);
     const shown = await show(screen);
     if (shown && moment.progress) {
       await store.watchProgress({
@@ -722,7 +744,7 @@ export async function handleTelegramUpdate(
       });
     }
   } else {
-    const [action, value] = typeof query.data === "string" ? query.data.split(":") : [""];
+    const [action, value, extra] = typeof query.data === "string" ? query.data.split(":") : [""];
     const id = value && uuidPattern.test(value) ? value : null;
     if (!openActions.has(action) && !await isMember()) {
       await askToJoin();
@@ -801,7 +823,7 @@ export async function handleTelegramUpdate(
     } else if (action === "moment" && id) {
       await needsAccount(async (account) => {
         const moment = await store.moment(account.userId, id);
-        if (moment) await showMoment(moment, account);
+        if (moment) await showMoment(moment, account, readChoice(extra));
         else {
           // Its clip may have finished since the button was drawn.
           notice = t.momentMissing;
@@ -810,7 +832,7 @@ export async function handleTelegramUpdate(
       });
     } else if (action === "make" && id) {
       await needsAccount(async (account) => {
-        const code = await store.createClip(account.userId, id);
+        const code = await store.createClip(account.userId, id, readChoice(extra));
         if (code) {
           notice = code in t.createErrors
             ? t.createErrors[code as keyof typeof t.createErrors]
@@ -820,7 +842,7 @@ export async function handleTelegramUpdate(
         }
         alert = code !== null || !account.notificationsEnabled;
         const moment = await store.moment(account.userId, id);
-        if (moment) await showMoment(moment, account);
+        if (moment) await showMoment(moment, account, readChoice(extra));
       });
     } else if ((action === "clip" || action === "tall") && id) {
       const vertical = action === "tall";
@@ -1102,6 +1124,18 @@ export function clipFailureScreen(
         { text: t.buttonMenu, callback_data: "home" },
       ],
     ].filter((row) => row.length > 0),
+  };
+}
+
+type ClipChoice = { voices: boolean; format: ClipFormat };
+
+// A button's data is at most 64 bytes, and 43 are taken by the moment.
+const writeChoice = ({ voices, format }: ClipChoice) => `${format}${voices ? "+" : ""}`;
+
+function readChoice(value: string | undefined): ClipChoice {
+  return {
+    voices: value?.endsWith("+") === true,
+    format: clipFormats.find((format) => value?.startsWith(format)) ?? "wide",
   };
 }
 

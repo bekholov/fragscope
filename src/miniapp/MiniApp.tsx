@@ -9,7 +9,11 @@ import { friendsText } from "../../backend/src/statistics/friendsText";
 import AchievementList from "../components/achievements/AchievementList";
 import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
+import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
+import { useClipSettings } from "../components/clipSettings/useClipSettings";
 import MatchBoard from "../components/match/MatchBoard";
+import RoundList from "../components/match/RoundList";
+import { useRoundList } from "../components/match/useRoundList";
 import MatchTimeline from "../components/moments/MatchTimeline";
 import { telegramBotUrl } from "../features";
 import NoMatchCode from "../components/auth/NoMatchCode";
@@ -127,13 +131,17 @@ function SetupCard({ account, gift, t }: { account: Account; gift: boolean; t: C
   );
 }
 
-function MomentRow({ moment, clip, t, language, onChange, onWatch }: {
+// The server keeps what was chosen the first time.
+const sameAgain: ClipChoice = { voices: false, format: "wide" };
+
+function MomentRow({ moment, clip, t, language, onChange, onWatch, ask }: {
   moment: Moment;
   clip: Clip | undefined;
   t: Copy;
   language: AppLanguage;
   onChange: () => void;
   onWatch: (id: string) => void;
+  ask: () => Promise<ClipChoice | null>;
 }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -141,10 +149,13 @@ function MomentRow({ moment, clip, t, language, onChange, onWatch }: {
   const problem = error ?? moment.problem;
 
   const create = async () => {
+    // A failed clip is made again the way it was first asked for.
+    const choice = moment.problem ? sameAgain : await ask();
+    if (!choice) return;
     setSending(true);
     setError(null);
     try {
-      await miniApi.createClip(moment.id);
+      await miniApi.createClip(moment.id, choice);
       feel("success");
       onChange();
     } catch (reason) {
@@ -180,8 +191,9 @@ function MomentRow({ moment, clip, t, language, onChange, onWatch }: {
   );
 }
 
-function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
+function MatchBlock({ match, clips, startsOpen, t, language, onChange, onWatch }: {
   match: Match;
+  startsOpen: boolean;
   clips: Clip[];
   t: Copy;
   language: AppLanguage;
@@ -189,7 +201,10 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
   onWatch: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const { list, show } = useRoundList(match.id, startsOpen);
+  const path = match.player?.rounds ?? [];
   const hidden = match.moments.length - shownMoments;
+  const { ask, settings } = useClipSettings(language);
   const timeline = match.moments.map((moment) => ({
     id: moment.id,
     round: moment.round,
@@ -198,6 +213,7 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
   }));
   return (
     <section className="game">
+      {settings}
       <header>
         <h2>{match.map ?? (match.state === "waiting" ? t.newMatch : t.unknownMap)}</h2>
         <p>
@@ -213,10 +229,40 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
           language={language}
           moments={timeline}
           timelineLabel={t.timeline}
+          onRound={show}
         />
       ) : null}
       {match.state !== "ready" ? (
         <p className="state">{match.state === "waiting" ? t.waiting : t.parseFailed}</p>
+      ) : path.length > 0 ? (
+        <RoundList
+          {...list}
+          path={path}
+          language={language}
+          demoAvailable={match.canClip}
+          moments={match.moments}
+          onCreate={async (round, moment) => {
+            const choice = moment?.problem ? sameAgain : await ask({
+              map: match.map, round, kills: path[round - 1].kills, hasVoices: match.hasVoices,
+            });
+            if (!choice) return;
+            try {
+              await (moment
+                ? miniApi.createClip(moment.id, choice)
+                : miniApi.createRoundClip(match.id, round, choice));
+            } catch (reason) {
+              feel("error");
+              throw reason;
+            }
+            feel("success");
+            onChange();
+          }}
+          onWatch={(id) => {
+            const clip = clips.find((item) => item.momentId === id);
+            if (clip) onWatch(clip.id);
+          }}
+          errorText={(reason) => errorText(reason, t)}
+        />
       ) : match.moments.length === 0 ? (
         <p className="state">{t.noMoments}</p>
       ) : (
@@ -234,6 +280,9 @@ function MatchBlock({ match, clips, t, language, onChange, onWatch }: {
                 language={language}
                 onChange={onChange}
                 onWatch={onWatch}
+                ask={() => ask({
+                  map: match.map, round: moment.round, kills: moment.kills, hasVoices: match.hasVoices,
+                })}
               />
             ))}
           </ul>
@@ -361,6 +410,7 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
   return (
     <main className={`player grade-${momentGrade(clip.type, clip.kills)}`}>
       <video
+        className={clip.isVertical ? "is-tall" : undefined}
         src={mediaUrl(clip.video)}
         poster={clip.picture ? mediaUrl(clip.picture) : undefined}
         controls
@@ -385,7 +435,7 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
           disabled={sending !== null}
           onClick={() => void send("wide")}
         >
-          {sending === "wide" ? t.sending : t.send}
+          {sending === "wide" ? t.sending : clip.isVertical ? t.sendVertical : t.send}
         </button>
       )}
       {clip.hasVertical && !sent.vertical && (
@@ -796,10 +846,11 @@ function Home({ me, account, t, reloadMe }: {
                 <p>{t.helpRating}</p>
                 <p>{t.helpKast}</p>
               </details>
-            )}{data.matches.map((match) => (
+            )}{data.matches.map((match, index) => (
               <MatchBlock
                 key={match.id}
                 match={match}
+                startsOpen={index === 0}
                 clips={data.clips}
                 t={t}
                 language={me.language}

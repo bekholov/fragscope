@@ -2,6 +2,7 @@ import { kastPercent, nishonRating } from "./playerRating.js";
 import { planned } from "../db/pool.js";
 import { faceitDemoPrefix } from "./steamDemoImport.js";
 import { listRoundRows, roundPath, type RoundRow, type RoundStep } from "./roundPath.js";
+import { withoutRepeats } from "./momentRepeats.js";
 import { listClipProgress, type ClipProgress } from "./clipProgress.js";
 
 export type HighlightProcessingStatus =
@@ -35,6 +36,8 @@ export type FaceitDemoMoment = {
   // Set while the clip is waiting or being made.
   clip_progress: ClipProgress | null;
   // Without the demo on disk a new clip cannot be recorded.
+  /** The recording holds what the teammates said, as FACEIT ones do. */
+  has_voices: boolean;
   demo_available: boolean;
 };
 
@@ -50,6 +53,7 @@ export type FaceitDemoProcessing = {
   map_name: string | null;
   round_count: number | null;
   parsed_at: string | null;
+  demo_available: boolean;
   // The user's own totals; null without Steam or for matches parsed long ago.
   player: {
     kills: number;
@@ -107,6 +111,7 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
             moment.moment_type, moment.weapon, moment.kill_count,
             moment.headshot_count, moment.round_number, moment.tick,
             moment.timestamp_ms, moment.detection_status, player.player_name,
+            moment.player_steam_id, moment.evidence->'eventIndices' AS event_indices,
             score.score, score.factors AS score_factors,
             render_job.id AS render_job_id,
             render_job.status AS render_status,
@@ -176,7 +181,8 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
   ), listRoundRows(userId)]);
 
   const processing = new Map<string, FaceitDemoProcessing>();
-  const moments: FaceitDemoMoment[] = [];
+  const found: FaceitDemoMoment[] = [];
+  const kills = new Map<string, { player: string; eventIndices: number[] }>();
   for (const row of result.rows) {
     const providerMatchId = String(row.provider_match_id);
     if (!processing.has(providerMatchId)) {
@@ -196,12 +202,17 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
           : typeof row.parsed_at === "string"
             ? row.parsed_at
             : null,
+        demo_available: row.demo_available === true,
         player: ownTotals(row, rounds.get(String(row.parse_id)) ?? []),
       });
     }
 
     if (typeof row.moment_type !== "string") continue;
-    moments.push({
+    kills.set(String(row.moment_id), {
+      player: String(row.player_steam_id),
+      eventIndices: Array.isArray(row.event_indices) ? row.event_indices.map(Number) : [],
+    });
+    found.push({
       moment_id: typeof row.moment_id === "string" ? row.moment_id : String(row.moment_id),
       source_provider: row.source_provider,
       provider_match_id: providerMatchId,
@@ -235,8 +246,20 @@ export async function listUserFaceitDemoMoments(userId: string): Promise<{
         : null,
       clip_progress: null,
       demo_available: row.demo_available === true,
+      has_voices: processing.get(providerMatchId)?.is_faceit === true,
     });
   }
+
+  // Matches parsed before repeats were dropped still hold them.
+  const moments = withoutRepeats(found, (moment) => {
+    const { player, eventIndices } = kills.get(moment.moment_id)!;
+    return {
+      place: `${moment.provider_match_id}:${moment.round_number}:${player}`,
+      type: moment.moment_type,
+      eventIndices,
+      hasClip: moment.render_job_id !== null,
+    };
+  });
 
   const working = moments.filter((moment) =>
     moment.render_status === "queued" || moment.render_status === "processing");

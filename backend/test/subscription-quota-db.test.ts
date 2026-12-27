@@ -38,8 +38,8 @@ test("PostgreSQL monthly reservations serialize and enforce the configured limit
     await client.query("BEGIN");
     const activePlan = await lockActiveSubscriptionPlan(client, userId);
     assert.equal(activePlan?.monthlyHighlightLimit, 1);
-    assert.ok(await reserveMonthlyHighlight(client, userId, 1));
-    assert.equal(await reserveMonthlyHighlight(client, userId, 1), null);
+    assert.ok("periodStart" in await reserveMonthlyHighlight(client, userId, 1));
+    assert.deepEqual(await reserveMonthlyHighlight(client, userId, 1), { code: "monthly_highlight_limit_reached" });
     await client.query("ROLLBACK");
   } finally {
     client.release();
