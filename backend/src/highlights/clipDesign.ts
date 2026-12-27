@@ -26,9 +26,8 @@ export type ClipPlan = {
   segments: Array<[from: number, to: number]>;
   /** The part around the last kill that plays slowly, in recording time. */
   slow: [from: number, to: number] | null;
-  /** When each kill happens in the finished clip, and which were headshots. */
+  /** When each kill happens in the finished clip. */
   kills: number[];
-  headshots: boolean[];
   /** Length of the recording's part, before the closing card. */
   play: number;
   total: number;
@@ -111,7 +110,6 @@ export function planClip(
     segments,
     slow,
     kills: times.map(inClip),
-    headshots: kills.map((kill) => kill.headshot),
     play,
     total: play + closingCard,
   };
@@ -321,39 +319,6 @@ export function verticalOverlaySvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${verticalWidth} ${verticalHeight}">${parts.join("")}</svg>`;
 }
 
-/**
- * How much closer the game is at each moment, as an ffmpeg expression: it
- * settles at the start, jumps at each kill and leans in while the last one
- * plays slowly. The lean is small enough to keep the whole game panel in view.
- */
-function zoomExpression(plan: ClipPlan): string {
-  const now = `(on/${clipFps})`;
-  const parts = [`0.22*pow(max(0,1-${now}/0.45),3)`];
-  plan.kills.forEach((at, index) => {
-    const since = `(${now}-${round(at)})`;
-    const strength = plan.headshots[index] ? 0.11 : 0.085;
-    parts.push(`${strength}*gte(${since},0)*min(1,${since}/0.05)*exp(-6*max(0,${since}-0.05))`);
-  });
-  const lastKill = plan.kills.at(-1);
-  if (plan.slow && lastKill !== undefined) {
-    const from = round(lastKill - slowBefore / slowSpeed);
-    const to = round(from + (plan.slow[1] - plan.slow[0]) / slowSpeed + 0.35);
-    parts.push(`0.022*between(${now},${from},${to})*min(1,(${now}-${from})/0.9)*min(1,(${to}-${now})/0.35)`);
-  }
-  // Kills in a burst add up; past this the picture would be hard to follow.
-  return `(1+min(0.24,${parts.join("+")}))`;
-}
-
-/** Unlike scaling and cropping, this moves by parts of a pixel, so nothing shakes. */
-function zoomFilter(plan: ClipPlan): string {
-  const margin = `(1-1/${zoomExpression(plan)})/2`;
-  const [left, right] = [`W*${margin}`, `W*(1-${margin})`];
-  const [top, bottom] = [`H*${margin}`, `H*(1-${margin})`];
-  return `perspective=x0='${left}':y0='${top}':x1='${right}':y1='${top}'` +
-    `:x2='${left}':y2='${bottom}':x3='${right}':y3='${bottom}'` +
-    ":interpolation=cubic:sense=source:eval=frame";
-}
-
 /** The ffmpeg filter that cuts the recording and puts the pictures from stdin over it. */
 export function clipFilter(
   plan: ClipPlan,
@@ -364,7 +329,6 @@ export function clipFilter(
   const { play } = plan;
   const pieces = piecesOf(plan);
   const tail = round(plan.total - play);
-  const zoom = zoomFilter(plan);
   const cuts = pieces.map(({ from, to, speed }, index) => {
     const range = `${round(from)}:${round(to)}`;
     const length = (to - from) / speed;
@@ -385,12 +349,12 @@ export function clipFilter(
       ? `[cut]fps=${clipFps},scale=${canvasWidth}:${canvasHeight},split=3[back][middle][radar];` +
         "[back]crop=608:1080,scale=108:192,gblur=sigma=5," +
         `scale=${verticalWidth}:${verticalHeight}:flags=bilinear,eq=brightness=-0.22:saturation=0.8[behind];` +
-        `[middle]crop=1080:1080,${zoom}[square];` +
+        `[middle]crop=1080:1080[square];` +
         `[radar]crop=290:290:5:5,scale=${mapBox.size}:${mapBox.size}:flags=lanczos[map];` +
         `[behind][square]overlay=0:${gameTop}[both];[both][map]overlay=${mapBox.x}:${mapBox.y},` +
         `scale=${size.width}:${size.height},setsar=1,`
       : `[cut]fps=${clipFps},scale=${size.width}:${size.height}:force_original_aspect_ratio=decrease,` +
-        `pad=${size.width}:${size.height}:-1:-1,setsar=1,${zoom},`) +
+        `pad=${size.width}:${size.height}:-1:-1,setsar=1,`) +
     // The last picture stays under the closing card, and a little longer in
     // case the recording is short of a frame.
     `tpad=stop_mode=clone:stop_duration=${tail + 1},fade=in:d=0.08[game];` +
