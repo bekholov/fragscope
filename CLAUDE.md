@@ -254,6 +254,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 - Prime yo'q akkauntda Steam sahifasida faqat autentifikatsiya kodi chiqdi, `CSGO-` kodi yo'q (foydalanuvchining sinovi: Competitive o'ynalgandan keyin ham yo'q). Sababi Valve hujjatida tasdiqlanmagan. Bitta kod foyda bermaydi: `GetNextMatchSharingCode` ga ma'lum match kodi shart.
 - `NoMatchCode.tsx`: sababi, o'yindan kod olish va demo yuklash yo'li. Profildagi kodlar shaklida (kod saqlanmagan bo'lsa) va mini app'da (Steam ulangan, kod yo'q bo'lsa), botda video izohining ostida. Lokal brauzerda sinaldi.
+- "Jamoadoshga ham match" (do'stning matchini bir jamoadagi a'zolarga o'zi qo'shish) yozilgan edi, 2026-12-27 da foydalanuvchi kerak emas deb qaror qildi: chiqarilmadi, qayta taklif qilmang. Prime'siz odamning yo'li: do'stidan demo olib, saytga yuklash.
 - Prime'siz: Premier yopiq, Competitive ochiq (unvonsiz). FACEIT ham 2025-yil yanvaridan yangi ulanganlardan Prime so'raydi (uchinchi tomon manbalari, FACEIT'ning o'z sahifasi ochilmadi), shuning uchun Prime'siz odamga FACEIT'ni asosiy yo'l qilib ko'rsatmang.
 
 ## Kirish holati va mayda tuzatishlar (2026-12-27)
@@ -352,6 +353,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Klip yozilayotganda match ishi (`highlight_jobs`) qayta navbatga tushadi, shuning uchun match tayyorligini `status` emas, `parsed_at` bo'yicha aniqlang.
 - `@twa-dev/sdk` ni to'g'ridan-to'g'ri import qilmang, `src/telegramWebApp.ts` dan oling: build qilingan saytda paket yana bitta `default` ichida keladi. Shu sabab build'da Telegram orqali avtomatik kirish ishlamagan edi, tuzatildi.
 - Google Search Console (2026-12-26): `https://nishoncs.uz/` foydalanuvchining Google akkauntida tasdiqlangan, `sitemap.xml` yuborilgan. `public/google503699f48f0a8425.html` ni o'chirmang, tasdiq shunga bog'liq.
+- Yandex Webmaster (2026-12-27): `https://nishoncs.uz` foydalanuvchining Yandex akkauntiga qo'shildi, tasdig'i `public/yandex_2214b6bcee6eea64.html` ga bog'liq, uni o'chirmang.
 - SEO: `npm run build` oxirida `scripts/prerender.mjs` bosh sahifani uch tilda HTML qilib yozadi va `sitemap.xml` yaratadi. Manzil o'zgarsa `src/features.ts` dagi `siteUrl` va `public/robots.txt` ni yangilang.
 - `vercel.json` da CSP va boshqa himoya sarlavhalari bor. Tashqi skript, shrift yoki API qo'shilsa, CSP'ni ham yangilang.
 - `public/media/klip-namuna-{uz,ru,en}.mp4`: bosh sahifa, bot (`sample`) va mini app birinchi sahifasidagi namuna (`SampleVideo.tsx`). Foydalanuvchining haqiqiy momenti (Inferno, 14-raund), begona niklar ko'rinmasin deb o'yin panelisiz qayta yozilgan, dizayni `composeClip` niki, ism o'rnida "Sizning nikingiz". Klip dizayni o'zgarsa, namunani ham yangilang. Repo ochiq.
