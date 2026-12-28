@@ -25,7 +25,7 @@ function SavesCard({ data, language }: { data: Saves; language: AppLanguage }) {
             <span>{timesText(data.saved, language)}</span>
           </h2>
           <p>{data.last ? lastSaveText(data.last, language) : t.none}</p>
-          <img src="/qoplon-wave.svg" alt="" width={215} height={188} />
+          <img src="/qoplon.webp" alt="" width={215} height={188} />
         </div>
         {most ? (
           <dl className="saves-facts">

@@ -78,7 +78,7 @@ function HelpList({ language, onAdmin }: {
         ))}
       </section>
       <section className="help-admin">
-        <img src="/qoplon.svg" alt="" width={172} height={150} loading="lazy" />
+        <img src="/qoplon.webp" alt="" width={172} height={150} loading="lazy" />
         <div>
           <h2>{copy.adminTitle}</h2>
           <p>{copy.adminText}</p>

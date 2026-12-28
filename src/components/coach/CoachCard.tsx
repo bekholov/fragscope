@@ -35,7 +35,7 @@ function CoachCard({ matchId, map, coach, language }: {
           <p>{t.title}</p>
           <h4>{praise[0] ? t.praiseTitle(praise[0]) : t.title}</h4>
         </div>
-        <img src="/qoplon-wave.svg" alt="" width={215} height={188} />
+        <img src="/qoplon.webp" alt="" width={215} height={188} />
       </div>
       <div className={`coach-body${fault ? " has-drill" : ""}`}>
         <div className="coach-words">

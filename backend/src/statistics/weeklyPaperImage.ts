@@ -105,7 +105,7 @@ ${body(width - 43, 1317, 28, "#eef1f7", "nishoncs.uz", 'text-anchor="end" font-w
 </svg>`;
 }
 
-const faceFile = fileURLToPath(new URL("../../assets/bot/face-calm.png", import.meta.url));
+const faceFile = fileURLToPath(new URL("../../assets/qoplon/face-calm.png", import.meta.url));
 
 export async function renderWeeklyPaper(
   paper: Paper,

@@ -61,7 +61,7 @@ function SignedInProfile({
         {session.user.admin ? (
           <div className="admin-door">
             <img
-              src={problemCount ? "/qoplon-worried.svg" : "/qoplon-calm.svg"}
+              src={problemCount ? "/qoplon-worried.webp" : "/qoplon-calm.webp"}
               alt=""
               width={64}
               height={64}

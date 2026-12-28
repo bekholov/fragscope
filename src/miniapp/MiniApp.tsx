@@ -96,7 +96,7 @@ function HostCard({ title, text, children }: { title: string; text: string; chil
         <h2>{title}</h2>
         <p>{text}</p>
       </div>
-      <img src="/qoplon.svg" alt="" width={138} height={120} />
+      <img src="/qoplon.webp" alt="" width={138} height={120} />
       {children}
     </section>
   );
@@ -754,7 +754,7 @@ function Welcome({ t, language, onConnected }: {
     <main className="welcome guest">
       <div className="guest-clip">
         <p>{t.welcomeClip}</p>
-        <img src="/qoplon.svg" alt="" width={172} height={150} />
+        <img src="/qoplon.webp" alt="" width={172} height={150} />
         <div className="guest-video"><SampleVideos key={language} language={language} label={t.sampleLabel} /></div>
       </div>
       <h1>{t.welcome[0]} <span>{t.welcome[1]}</span></h1>
@@ -875,7 +875,7 @@ function Home({ me, account, t, reloadMe }: {
           <FriendsPage
             language={me.language}
             api={chatFriends}
-            mascot="/qoplon.svg"
+            mascot="/qoplon.webp"
             yourName={WebApp.initDataUnsafe?.user?.first_name ?? null}
           />
         </main>
@@ -1002,7 +1002,7 @@ export function MiniApp() {
   if (!inside) {
     return (
       <main className="welcome">
-        <img src="/qoplon.svg" alt="" width={215} height={188} />
+        <img src="/qoplon.webp" alt="" width={215} height={188} />
         <h1>Nishon</h1>
         <p>{t.outside}</p>
         <a className="main" href={telegramBotUrl}>{t.openBot}</a>

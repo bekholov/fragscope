@@ -46,7 +46,7 @@ export function StatePage({ overview, problems, onOpenUser, onAllProblems }: {
       {data && steps && (
         <>
           <div className="duty" aria-live="polite">
-            <img src={jobs > 0 ? "/qoplon-worried.svg" : "/qoplon-calm.svg"} alt="" width={96} height={96} />
+            <img src={jobs > 0 ? "/qoplon-worried.webp" : "/qoplon-calm.webp"} alt="" width={96} height={96} />
             <div>
               <h2>{jobs > 0 ? `Sizga ${jobs} ta ish bor` : "Hammasi joyida"}</h2>
               <p>{text}</p>

@@ -180,6 +180,21 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Botda "Saqlab qo'yish" tugmasi yo'q, ogohlantirish mini app'ni ochadi. Boshqa matnlardagi "oylik limit" (bosh sahifa, Savollar, bot) 3-bosqichda yangilanadi.
 - Test bazasida va o'ylab topilgan ma'lumot bilan brauzerda (sayt 390 va 1280, mini app 390; kalit yoqiq va o'chiq) sinaldi. Haqiqiy Telegram va haqiqiy klip bilan hali yo'q. Keyingi bosqichlar: Plus tahlili, tariflar sahifasi va rozilik katagi, Payme va Click.
 
+## noscope "Progress" bo'limi (2026-12-28 da ko'rildi)
+
+- Unda bor: pro o'yinchiga o'xshatish, davr taqqosi (30 kun, 12 hafta, yil), maqsad, do'stlar bilan va usiz natija, xaritalar, murabbiy (fokus, topshiriqlar zanjiri, razminka, norma bilan taqqos), o'limlar xaritada, hafta yakuni.
+- Bizning "O'sish" namunasi: `namunalar/keyingi/35-osish-*.png` (Plus 2-bosqichi, ruxsat kutilmoqda). Pro o'yinchi o'rnida o'z uslublarimiz (Botir, Mergan, Qasoskor, Sabrli, Yolg'iz bo'ri), norma o'rnida demodagi qolgan o'yinchilarning o'rtachasi. "U bilan / usiz" ikkala tomonda kamida 5 match bo'lsa chiqadi.
+- Boshqa namunalar (2026-12-28, tanlov kutilmoqda): do'ppi (`37-osish-doppi.png`: to'rt mahorat to'rt qalampirda, 50 birga o'ynaganlarning o'rtachasi), yo'l (`37-osish-yol.png`: oxirgi 10 match keyingi darajagacha yo'lda), match ichidagi Qoplon xulosasi (`38-match-qoplon.png`).
+- Qoplonning 3D nusxasi tanlandi ("Momiq", 2026-12-28), pastdagi "Momiq Qoplon" bo'limi.
+- O'limlarni xaritada ko'rsatish uchun parser joylashuvni (X, Y) saqlashi kerak, hozir bazada yo'q.
+
+## Momiq Qoplon (2026-12-28, production'da)
+
+- Qoplon endi 3D va momiq yungli. Modeli va chizuvchisi `backend/src/brand/qoplon3d/` (`scene.glsl` shakl, `moods.json` holatlar), rasmlari `backend/assets/qoplon/`. `backend/` dan: `npm run draw-qoplon` (Chrome va videokarta kerak, bir rasm 15-40 soniya, `-- hello` bitta holat), keyin `npm run draw-brand`.
+- Sayt va mini app'da `public/qoplon.webp`, `qoplon-calm.webp`, `qoplon-worried.webp` (eski `.svg` lar olib tashlandi, qo'l silkitish harakati ham). Botda salomlashish, ulandi, limit, xato rasmlari va hisobotdagi yuz.
+- Eski chizma faqat premium belgida qolgan (`qoplonHead`, `botEmoji.ts`). Bot ikonkasi va guruh rasmi fayllari yangi, haqiqiy Telegramda almashtirilmagan: foydalanuvchi ruxsati kerak.
+- Lokal brauzerda o'ylab topilgan ma'lumot bilan ko'rildi (sayt 1280, mini app va panel 390). Haqiqiy Telegramda hali yo'q.
+
 ## Admin odamlari va mini app kliplari (2026-12-28, production'da)
 
 - Paneldagi Odamlar: jami soni sarlavhada, guruhlar (hammasi, matchi bor, matchi yo'q, bloklangan) soni bilan (`countUsers`, `userGroups`), Steam rasmi, match yo'q bo'lsa odam qaysi qadamda to'xtagani (`missingStep`). Qidirilganda sonlar topilganlarniki.
@@ -344,7 +359,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 - Savollar (`HelpList.tsx`, `help.css`): muammolar rangli kartalarda, umumiy savollar qalampir belgili ro'yxatda, adminga yozish alohida kartada. Mini app'da ham shu.
 - Bosh sahifa harakatlari: `motion.css` va `useMotion.ts`. `data-move` bo'sh bo'lsa, qism shunchaki ko'rinadi: JavaScript'siz, qidiruv robotiga va harakatni o'chirgan odamga hech narsa yashirilmaydi. Yangi qism qo'shsangiz `data-move=""` yozing. Telegram qismi to'liq suhbat ko'rinishida (`ChatScene.tsx`), undagi klip faqat ekranda turganda o'ynaydi.
-- Qo'l silkitayotgan Qoplon: `public/qoplon-wave.svg` (`npm run draw-brand` chizadi).
+- Qo'l silkitayotgan Qoplon: `public/qoplon.webp`.
 - Qidiruvdan topiladigan yangi sahifa: match kodini qayerdan olish (`src/pages/CodeGuide/`): `/cs2-match-kodi`, `/ru/kod-matcha-cs2`, `/en/cs2-match-code`. Steam sahifasi yoki profildagi nomlar o'zgarsa, matnini ham yangilang.
 - `vercel.json` da `trailingSlash: false`, sitemap'da `x-default`, `public/404.html`.
 - Lokal brauzerda 390 va 1280 pikselda sinaldi. Haqiqiy telefonda tezligi o'lchanmagan.
@@ -404,7 +419,7 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Bot (2026-12-26): yangi `@nishoncs2_bot` ishlayapti, eski `@FRAGSCOPE_bot` ishlatilmaydi (hali o'chirilmagan). Haqiqiy Telegramda sinaldi: /start akkauntni tanidi, eski klip qayta yuklanib keldi. Bot tokeni almashsa: `telegram_bot_state.update_offset` ni 0 qiling, API, bot va `telegram-worker` ni qayta ishga tushiring, `telegram-setup` ni bajaring. Har bir odam yangi botga /start bosishi kerak.
 - Logo (2026-12-26, `brandArt.ts`): tepadan ko'ringan do'ppi, ichida nishon chiziqlari o'rnida to'rt rangli qalampir. `nishonMark` hoshiyali katta nusxa, `shadedMark` klip ustidagi kichik nusxa (fonsiz, yengil soyali). Kanal va guruh rasmi `backend/assets/telegram/` da, qo'lda yuklanadi. Saytdagi logo va brauzer belgisi (`favicon.svg`) 2026-12-28 dan fonsiz, faqat qalampirlar (`bareMark`); telefon ikonkalari, bot rasmlari va klip oxiridagi katta logoda to'q fon qolgan.
 - Qahramonlar: **Qoplon** botda, mini app'da va match hisobotida, **Nishoncha** saytda. Ikkalasi do'ppi bilan birga o'yin jihozida (quloqchin, jilet, kamar, ombir), qurol va niqob ataylab yo'q. Chizmasi `backend/src/brand/mascots.ts` da, logo, qalampir va do'ppi hoshiyasi `brandArt.ts` da.
-- Hamma rasm (`backend/assets/bot/`, `public/` dagi ikonkalar, `og-*.png`, `nishoncha.svg`, `qoplon.svg`, `rim.svg`) kod bilan chiziladi: `npm run draw-brand` (`backend/` dan, FFmpeg kerak). Rasmlarni qo'lda o'zgartirmang. Saytdagi qalampir nusxasi `GradeMark.tsx` da.
+- Hamma rasm (`backend/assets/bot/`, `public/` dagi ikonkalar, `og-*.png`, `nishoncha.svg`, `rim.svg`) kod bilan chiziladi: `npm run draw-brand` (`backend/` dan, FFmpeg kerak). Rasmlarni qo'lda o'zgartirmang. Saytdagi qalampir nusxasi `GradeMark.tsx` da.
 - Moment darajasi qanchalik noyob bo'lsa, naqsh shuncha boy (`GradeMark.tsx`): 1, 2, 4, 8 qalampir, eng noyobida halqa ham bor. Do'ppi hoshiyasi faqat bosh sahifa tepasida, hisobot va klip oxirida.
 - Botda Qoplon holatlari: salomlashish, Telegram ulandi (`linked.jpg`), klip chiqmadi (`failed.jpg`), limit yoki joy tugadi (`limit.jpg`). Xato xabari endi rasm bilan boradi, tugmalari yangi xabar ochadi (`new:`).
 - Sayt va mini app brauzerda, klip kadrlari va hisobot rasmda ko'rildi. Klip va bot haqiqiy Telegramda sinaldi (pastga qarang).

@@ -1,4 +1,5 @@
 // The two characters: Qoplon speaks in Telegram, Nishoncha lives on the website.
+// Qoplon is drawn here only for small emoji; the pictures come from qoplon3d/.
 import { qalampir } from "./brandArt.js";
 
 const ink = "#14161f";
@@ -49,9 +50,6 @@ function headset(x: number, y: number, top: number, mic: string, tip: [number, n
 
 const pouch = (x: number, y: number, width: number, height: number) =>
   `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="5" fill="${gearLight}" stroke="${gearEdge}" stroke-width="3"/><path d="M${x} ${y + height * 0.36}H${x + width}" stroke="${gearEdge}" stroke-width="3"/>`;
-
-const vest = `<path d="M-92 124L-60 113L-46 172H46L60 113L92 124L100 182V240H-100V182Z" fill="${gearDark}" stroke="${gearEdge}" stroke-width="4" stroke-linejoin="round"/><path d="M-82 134L-66 129M82 134L66 129" stroke="${gearLight}" stroke-width="7" stroke-linecap="round"/><path d="M-90 184H90" stroke="${thread}" stroke-width="2.5" stroke-dasharray="5 6"/>${
-  pouch(-88, 194, 44, 50)}${pouch(44, 194, 44, 50)}${qalampir(thread, gearDark, "translate(1 216) scale(.8)")}`;
 
 // The bomb is never far in CS2: pliers for its wires, and a belt.
 const pliers = `<g transform="translate(-152 -2) rotate(-34)"><path d="M-9 14C-20-6-16-20-5-30M9 14C20-6 16-20 5-30" fill="none" stroke="#eb4b4b" stroke-width="10" stroke-linecap="round"/><path d="M-8-30L-13-52L-1-62L1-34ZM8-30L13-52L1-62L-1-34Z" fill="#c9d1e0" stroke="${gearEdge}" stroke-width="2.5" stroke-linejoin="round"/><circle cy="-31" r="5.5" fill="${gearEdge}"/></g>`;
@@ -117,34 +115,4 @@ export function qoplonHead(mood: QoplonMood): string {
   return `${qoplonHeadset.band}${ears}<path d="M-94-6L-84-44H84L94-6Z" fill="${fur}"/><path d="M-94-10C-116 40-104 72-116 78C-96 84-92 88-84 92C-62 118-36 126 0 126C36 126 62 118 84 92C92 88 96 84 116 78C104 72 116 40 94-10Z" fill="${fur}"/>${spots}${
     line("M-8 14V-6M8 14V-6M-22 10L-26-6M22 10L26-6", 5)
   }<path d="M0 62C-14 56-48 62-46 88C-44 110-20 118 0 118C20 118 44 110 46 88C48 62 14 56 0 62Z" fill="#fff"/>${eyes}${mouth}<path d="M-13 64Q0 57 13 64Q10 76 0 79Q-10 76-13 64Z" fill="#e8737f"/><path d="M0 78V88" stroke="${spot}" stroke-width="3"/><g fill="#8d95a8"><circle cx="-26" cy="84" r="2.5"/><circle cx="-32" cy="92" r="2.5"/><circle cx="26" cy="84" r="2.5"/><circle cx="32" cy="92" r="2.5"/></g><path d="M-48 84L-84 80M-46 94L-80 100M48 84L84 80M46 94L80 100" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>${doppi(0, -20, 0.94, 5)}${qoplonHeadset.front}`;
-}
-
-const stripes: Array<[number, number, string]> = [
-  [10, 8, "#ffc53d"], [18, 4, "#eb4b4b"], [28, 10, "#17a589"], [38, 2, "#fff"],
-];
-const beqasam = (id: string) =>
-  `<pattern id="${id}" width="44" height="400" patternUnits="userSpaceOnUse"><rect width="44" height="400" fill="#2c50d8"/>${
-    stripes.map(([x, width, color]) => `<rect x="${x}" width="${width}" height="400" fill="${color}"/>`).join("")
-  }</pattern>`;
-
-const paw = (x: number, y: number, angle = 0) =>
-  `<g transform="translate(${x} ${y}) rotate(${angle})"><circle r="25" fill="${fur}"/><g fill="#f2b8b8"><ellipse cy="6" rx="10" ry="8"/><circle cx="-12" cy="-7" r="4.500"/><circle cy="-12" r="4.500"/><circle cx="12" cy="-7" r="4.500"/></g></g>`;
-
-const sleeve = (path: string) =>
-  `<path d="${path}" fill="none" stroke="${ink}" stroke-width="52" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#2c50d8" stroke-width="46" stroke-linecap="round"/><path d="${path}" fill="none" stroke="#ffc53d" stroke-width="16"/><path d="${path}" fill="none" stroke="#17a589" stroke-width="6"/>`;
-
-const arms: Record<QoplonMood, string> = {
-  hello: `${sleeve("M-128 196Q-176 160-170 96")}${paw(-170, 58, -12)}`,
-  ready: `${playTile(158, 84, 8, 1.35)}${sleeve("M132 204Q172 188 164 150")}${paw(160, 122)}`,
-  limit: `<g transform="translate(158 88)"><path d="M-26-46H26M-26 46H26" stroke="#ffc53d" stroke-width="10" stroke-linecap="round"/><path d="M-20-42C-20-14-6-10-5 0C-6 10-20 14-20 42H20C20 14 6 10 5 0C6-10 20-14 20-42Z" fill="#d7ecff" opacity=".9"/><path d="M-17 40C-14 24-6 18 0 12C6 18 14 24 17 40Z" fill="#ffc53d"/></g>${sleeve("M132 210Q172 200 164 172")}${paw(160, 146)}`,
-  failed: "",
-  calm: "",
-};
-
-// Moves by itself, also as a picture on a page.
-const waving = `<style>.wave{transform-origin:-128px 196px;animation:wave 4s ease-in-out infinite}@keyframes wave{0%,40%,100%{transform:none}8%,24%{transform:rotate(-9deg)}16%,32%{transform:rotate(7deg)}}@media (prefers-reduced-motion:reduce){.wave{animation:none}}</style><g class="wave">${arms.hello}</g>`;
-
-/** Drawn inside -215 -145 430 375, cut straight at the bottom. */
-export function qoplon(mood: QoplonMood, withArm = true, wave = false): string {
-  return `<defs>${beqasam("beqasam")}</defs><path d="M-40 100H40V160H-40Z" fill="#fff"/><path d="M-165 240C-165 150-105 122-42 106L0 168L0 240ZM165 240C165 150 105 122 42 106L0 168L0 240Z" fill="url(#beqasam)"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${ink}" stroke-width="13" stroke-linejoin="round"/><path d="M-42 106L0 168L42 106M0 168V240" fill="none" stroke="${thread}" stroke-width="2.5" stroke-dasharray="5 6"/>${vest}${wave ? waving : withArm ? arms[mood] : ""}${qoplonHead(mood)}`;
 }

@@ -48,7 +48,7 @@ function VisitorFooter({ language }: { language: AppLanguage }) {
         </nav>
         <small>Nishon © 2026</small>
       </div>
-      <img src="/qoplon-wave.svg" alt="" width={215} height={188} />
+      <img src="/qoplon.webp" alt="" width={215} height={188} />
     </footer>
   );
 }

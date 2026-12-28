@@ -19,6 +19,7 @@
     "test": "node --import tsx --test test/**/*.test.ts",
     "migrate": "tsx src/db/migrate.ts",
     "backup": "tsx src/background/backupNow.ts",
+    "draw-qoplon": "node src/brand/qoplon3d/draw.mjs",
     "draw-brand": "tsx src/brand/drawAssets.ts",
     "draw-guide": "tsx src/brand/steamGuide.ts"
   },

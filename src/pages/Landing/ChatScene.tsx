@@ -11,7 +11,7 @@ function ChatScene({ copy, language }: { copy: LandingCopy; language: SampleLang
   return (
     <div className="chat" data-move="">
       <div className="chat-host">
-        <img src="/qoplon-wave.svg" alt="" width={215} height={188} loading="lazy" />
+        <img src="/qoplon.webp" alt="" width={215} height={188} loading="lazy" />
       </div>
       <div className="chat-window">
         <div className="chat-top" aria-hidden="true">
