@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { formatMapName } from "../../components/maps/mapName";
+import CoachCard from "../../components/coach/CoachCard";
+import DrillCard from "../../components/coach/DrillCard";
+import { useCoach, type CoachState } from "../../components/coach/useCoach";
 import { useClipSettings } from "../../components/clipSettings/useClipSettings";
 import MatchCard from "../../components/match/MatchCard";
 import MatchDay from "../../components/match/MatchDay";
@@ -15,6 +18,7 @@ import type { Translations } from "../../i18n/types";
 import {
   createHighlightClip,
   createRoundClip,
+  readCoach,
   retryHighlightRender,
   type FaceitDemoMoment,
   type FaceitDemoProcessing,
@@ -38,6 +42,7 @@ function MatchRow({
   moments,
   aiCaster,
   open,
+  coach,
   onToggle,
   onChange,
   onWatch,
@@ -47,6 +52,7 @@ function MatchRow({
   moments: FaceitDemoMoment[];
   aiCaster: boolean;
   open: boolean;
+  coach: CoachState;
   onToggle: () => void;
   onChange: () => void;
   onWatch: () => void;
@@ -93,6 +99,7 @@ function MatchRow({
       onToggle={onToggle}
     >
       {result ? <MatchFacts result={result} language={t.languageCode} /> : null}
+      <CoachCard matchId={match.provider_match_id} map={formatMapName(match.map_name, t.matchMapUnknown)} coach={coach} language={t.languageCode} />
       {match.round_count && path.length === 0 ? (
         <MatchTimeline rounds={match.round_count} label={t.detectedMomentsTitle} {...timeline} />
       ) : null}
@@ -147,6 +154,7 @@ function MatchRow({
 
 function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProps) {
   const { status, moments, processing, aiCaster, reload } = useMoments(authenticated);
+  const coach = useCoach(readCoach, authenticated, processing.filter((match) => match.parsed_at).length);
   // Undefined until a row is tapped: the newest ready match is open then.
   const [chosen, setChosen] = useState<string | null>();
   const days = matchDays(
@@ -185,6 +193,7 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
         </div>
       ) : (
         <>
+          <DrillCard coach={coach} language={t.languageCode} />
           {processing.some((match) => match.player?.rating != null) ? (
             <details className="match-help">
               <summary>{t.matchHelpTitle}</summary>
@@ -206,6 +215,7 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
                   t={t}
                   match={match}
                   aiCaster={aiCaster}
+                  coach={coach}
                   open={match.provider_match_id === openId}
                   onToggle={() => setChosen(match.provider_match_id === openId ? null : match.provider_match_id)}
                   onChange={reload}

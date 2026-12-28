@@ -100,6 +100,11 @@ function mini(options: {
       last: { name: "Olim", map: "Inferno", round: 13, health: 3, reactionMs: 400 },
       people: [{ name: "Olim", saved: 3, savedMe: 1 }],
     }),
+    coach: async () => ({ matches: {}, drill: null, goals: { opening: 1 } }),
+    startDrill: async (userId: string, kind: string | null) => {
+      events.push(["drill", userId, kind]);
+      return { matches: {}, drill: null, goals: {} };
+    },
     friends: async () => ({ note: null, friends: [
       {
         steamId: "76561198000000003", name: "Olim", avatarUrl: null, source: "matches", matches: 3, wins: 1,
@@ -363,4 +368,19 @@ test("pictures of achievements and friends go to the person's own chat", async (
   assert.equal(failed.statusCode, 502);
   assert.match(failed.json().message, /Rasmni tayyorlab/);
   await broken.app.close();
+});
+
+test("a person picks, changes and stops a drill of their own", async () => {
+  const { app, events } = mini();
+  const send = (payload: object) => app.inject({ method: "POST", url: "/api/app/coach", headers, payload });
+  assert.equal((await app.inject({ url: "/api/app/coach", headers })).statusCode, 200);
+  assert.equal((await send({ kind: "headshot" })).statusCode, 200);
+  assert.deepEqual(events.at(-1), ["drill", "user-1", "headshot"]);
+  assert.equal((await send({ kind: null })).statusCode, 200);
+  assert.deepEqual(events.at(-1), ["drill", "user-1", null]);
+  assert.equal((await send({ kind: "nothing" })).statusCode, 400);
+  assert.equal((await app.inject({
+    method: "POST", url: "/api/app/coach", payload: { kind: "headshot" },
+  })).statusCode, 401);
+  await app.close();
 });

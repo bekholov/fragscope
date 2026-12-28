@@ -1,5 +1,7 @@
 import { releaseHeldClips } from "./channelMembership.js";
 import { pool } from "../db/pool.js";
+import { getCoach, startDrill } from "../statistics/coach.js";
+import type { Coach, DrillKind } from "../statistics/coachText.js";
 import { getSaves } from "../statistics/saves.js";
 import type { Saves } from "../statistics/savesText.js";
 import { getAchievements, type Achievements } from "../statistics/achievements.js";
@@ -103,6 +105,9 @@ export type TelegramBotStore = {
   giveWelcomeClip(userId: string): Promise<boolean>;
   achievements(userId: string): Promise<Achievements>;
   saves(userId: string): Promise<Saves>;
+  coach(userId: string): Promise<Coach>;
+  /** Puts the player on a drill; null stops the current one. */
+  startDrill(userId: string, kind: DrillKind | null): Promise<Coach>;
   friends(userId: string): Promise<FriendList>;
   invite(userId: string): Promise<Invite>;
 };
@@ -375,6 +380,8 @@ export const telegramBotStore: TelegramBotStore = {
   releaseHeldClips,
   achievements: getAchievements,
   saves: getSaves,
+  coach: getCoach,
+  startDrill,
   friends: listFriends,
   invite: getInvite,
 };

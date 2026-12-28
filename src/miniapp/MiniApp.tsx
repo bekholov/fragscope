@@ -10,6 +10,9 @@ import AchievementList from "../components/achievements/AchievementList";
 import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
+import CoachCard from "../components/coach/CoachCard";
+import DrillCard from "../components/coach/DrillCard";
+import { useCoach, type CoachState } from "../components/coach/useCoach";
 import { useClipSettings } from "../components/clipSettings/useClipSettings";
 import DemoUpload from "../components/demoUpload/DemoUpload";
 import MatchCard from "../components/match/MatchCard";
@@ -198,10 +201,11 @@ function MomentRow({ moment, clip, t, language, onChange, onWatch, ask }: {
 
 const resultOf = (match: Match) => matchResult({ player: match.player, round_count: match.rounds });
 
-function MatchBlock({ match, clips, open, onToggle, t, language, onChange, onWatch }: {
+function MatchBlock({ match, clips, open, coach, onToggle, t, language, onChange, onWatch }: {
   match: Match;
   open: boolean;
   onToggle: () => void;
+  coach: CoachState;
   clips: Clip[];
   t: Copy;
   language: AppLanguage;
@@ -236,6 +240,7 @@ function MatchBlock({ match, clips, open, onToggle, t, language, onChange, onWat
     >
       {settings}
       {result ? <MatchFacts result={result} language={language} /> : null}
+      <CoachCard matchId={match.id} map={match.map} coach={coach} language={language} />
       {path.length > 0 ? (
         <MatchRounds
           path={path}
@@ -726,6 +731,10 @@ function Home({ me, account, t, reloadMe }: {
     [me.language],
   );
   const { data, error, loading, reload } = useLoad(load);
+  const coach = useCoach(
+    miniApi.coach, account.steamLinked,
+    data?.matches.filter((match) => match.state === "ready").length ?? 0,
+  );
   const refresh = useCallback(() => { reload(); reloadMe(); }, [reload, reloadMe]);
   const days = matchDays(data?.matches ?? [], (match) => match.playedAt ?? match.foundAt, me.language);
   const openId = chosen === undefined
@@ -850,7 +859,7 @@ function Home({ me, account, t, reloadMe }: {
                 <SampleBlock t={t} language={me.language} />
               </>
             )
-            : <>{data.matches.some((match) => match.player?.rating != null) && (
+            : <><DrillCard coach={coach} language={me.language} />{data.matches.some((match) => match.player?.rating != null) && (
               <details className="match-help">
                 <summary>{t.helpTitle}</summary>
                 <p>{t.helpRating}</p>
@@ -870,6 +879,7 @@ function Home({ me, account, t, reloadMe }: {
                     match={match}
                     open={match.id === openId}
                     onToggle={() => setChosen(match.id === openId ? null : match.id)}
+                    coach={coach}
                     clips={data.clips}
                     t={t}
                     language={me.language}

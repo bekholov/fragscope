@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-037 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-037 va 039 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-037, hammasi production'da qo'llangan (034-037: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-037 va 039, hammasi production'da qo'llangan (034-037 va 039: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -101,9 +101,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 286 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 25/25 o'tdi |
-| Migration 001-037, vaqtinchalik bazada | o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 293 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 26/26 o'tdi |
+| Migration 001-037 va 039, vaqtinchalik bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -170,6 +170,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - O'yin faqat kim gapirayotganini ko'rsatadi (`voiceSound: false`). Demodan ovoz o'qilmasa, eskicha o'yinning o'zi o'ynaydi (jurnalda `clip_voices`). Raqib va o'yinchining o'z ovozi avvalgidek chiqmaydi. Sekin qismda ovoz sekinlashmaydi, kesilgan joydagi gap qo'shilmaydi.
 - Haqiqiy FACEIT demosida (Mirage, 20-raund) eski klip va noscope klipi bilan solishtirildi: eski klipda eshitilmagan gaplar yangisida bor.
 - Granata (HE) bilan kill bo'lgan raundda katak sariq hoshiyali, pastidan nur sochadi (`is-blast`, `thrownKinds`, `roundRows.ts`).
+
+## Qoplon maslahati (2026-12-28, migration 039, production'da)
+
+- Har match ichida (sayt va mini app) Qoplon bitta maqtov, bitta kamchilik va mashq aytadi (`backend/src/statistics/coach.ts`, matni `coachText.ts`: sayt ham import qiladi, Node kodi qo'shmang; ko'rinishi `src/components/coach/`). Hammasi demodagi raqamlardan, AI ishlatilmaydi.
+- 5 ta mashq: sherik yonida, birinchi bo'lib yiqilma, boshga ol, ko'proq zarar, har raundda foyda. Maqsad odamning oxirgi 30 matchidagi odatdagi natijasidan olinadi. Maqsad bajarilgan har match bitta qalampir, 4 tasi yig'ilsa do'ppi tayyor. 10 raunddan qisqa match hisobga kirmaydi.
+- Bir vaqtda bitta mashq (`coach_drills`). Bot match hisoboti ostida maslahatni yozadi va "Mashqni boshlash" tugmasini beradi (`new:drill:<tur>`), u boshlangan mashqni almashtirmaydi.
+- O'ylab topilgan matchlar bilan brauzerda (390, 1280 piksel, mini app) sinaldi. Haqiqiy Telegram va haqiqiy matchlar bilan hali yo'q.
 
 ## Admin panel saytda (2026-12-26, migration 025)
 

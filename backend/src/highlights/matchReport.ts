@@ -15,6 +15,8 @@ import {
 import { kastPercent, nishonRating } from "./playerRating.js";
 import { logWorkerError, refusedByTelegram, telegramApiRequest } from "./telegramApi.js";
 import { botCopy } from "./telegramBotCopy.js";
+import { getCoach } from "../statistics/coach.js";
+import { coachText, peppersOf, type Advice, type Drill } from "../statistics/coachText.js";
 
 /** What happened to the clip of the match's best moment. */
 export type ReportedClipState = "recording" | "limit" | "pick" | "none";
@@ -25,12 +27,16 @@ export const bestMomentOrder =
 
 const maxAttempts = 5;
 
+/** What Qoplon says about the match, and the drill the player is on. */
+export type MatchAdvice = Advice & { drill: Drill | null };
+
 export type ClaimedMatchReport = {
   jobId: string;
   chatId: string;
   language: AppLanguage;
   clipState: ReportedClipState;
   match: MatchReport;
+  advice: MatchAdvice | null;
 };
 
 // Only for people who get clips in Telegram, and once per match.
@@ -160,6 +166,20 @@ async function loadMatch(jobId: string): Promise<MatchReport | null> {
   };
 }
 
+async function loadAdvice(userId: string, matchId: string): Promise<MatchAdvice | null> {
+  try {
+    const { matches, drill } = await getCoach(userId);
+    if (!matches[matchId]) return null;
+    // A drill that ended in an earlier match is no news.
+    const isOver = drill?.finished && drill.results.at(-1)?.matchId !== matchId;
+    return { ...matches[matchId], drill: isOver ? null : drill };
+  } catch (error) {
+    // The report matters more than the advice under it.
+    logWorkerError("match_advice", error, "");
+    return null;
+  }
+}
+
 // A claimed report comes back by itself if this process dies or Telegram is down.
 export async function claimMatchReport(): Promise<ClaimedMatchReport | null> {
   const claimed = await pool.query<{
@@ -167,9 +187,12 @@ export async function claimMatchReport(): Promise<ClaimedMatchReport | null> {
     chat_id: string;
     language: AppLanguage;
     clip_state: ReportedClipState;
+    user_id: string;
+    match_id: string;
   }>(
     `WITH candidate AS (
-       SELECT report.highlight_job_id, telegram.provider_user_id AS chat_id
+       SELECT report.highlight_job_id, telegram.provider_user_id AS chat_id,
+              job.user_id, job.provider_match_id
        FROM telegram_match_reports report
        JOIN highlight_jobs job ON job.id = report.highlight_job_id
        JOIN telegram_notification_preferences preference
@@ -192,6 +215,7 @@ export async function claimMatchReport(): Promise<ClaimedMatchReport | null> {
      FROM candidate
      WHERE report.highlight_job_id = candidate.highlight_job_id
      RETURNING report.highlight_job_id AS job_id, candidate.chat_id, report.clip_state,
+       candidate.user_id, candidate.provider_match_id AS match_id,
        COALESCE((SELECT bot_user.language FROM telegram_bot_users bot_user
          WHERE bot_user.telegram_user_id = candidate.chat_id), 'uz') AS language`,
     [maxAttempts],
@@ -209,7 +233,19 @@ export async function claimMatchReport(): Promise<ClaimedMatchReport | null> {
     language: row.language,
     clipState: row.clip_state,
     match,
+    advice: await loadAdvice(row.user_id, row.match_id),
   };
+}
+
+function adviceLines({ praise, fault, drill }: MatchAdvice, language: AppLanguage): string[] {
+  const t = coachText[language];
+  return [
+    "",
+    `🐆 <b>${t.title}</b>`,
+    ...praise.map((item) => `✅ ${escapeTelegramHtml(t.praise(item))}`),
+    fault ? `⚠️ ${t.fault(fault)} ${t.tips[fault.kind]}` : t.noFault,
+    ...(drill ? [`🏅 ${t.progress(t.names[drill.kind], peppersOf(drill))}`] : []),
+  ];
 }
 
 export function matchReportText(
@@ -217,6 +253,7 @@ export function matchReportText(
   clipState: ReportedClipState,
   language: AppLanguage,
   withTotals = false,
+  advice: MatchAdvice | null = null,
 ): string {
   const t = botCopy[language];
   const title = [mapTitle(match.mapName) ?? "CS2", matchScore(match)].filter(Boolean).join(", ");
@@ -232,6 +269,7 @@ export function matchReportText(
           `${momentTitle(match.best.momentType, language)}, ${t.round(match.best.roundNumber)}`,
         )]
       : []),
+    ...(advice ? adviceLines(advice, language) : []),
     "",
     t.report[clipState],
   ].join("\n");
@@ -244,11 +282,15 @@ export async function sendMatchReport(
   fetcher: typeof fetch = fetch,
 ): Promise<boolean> {
   const t = botCopy[report.language];
+  const { advice } = report;
+  const offered = advice?.fault && (!advice.drill || advice.drill.finished) ? advice.fault : null;
   const common = {
     chat_id: report.chatId,
     parse_mode: "HTML",
     reply_markup: {
-      inline_keyboard: [[
+      inline_keyboard: [...(offered ? [[
+        { text: `🏅 ${coachText[report.language].start}`, callback_data: `new:drill:${offered.kind}`, style: "primary" },
+      ]] : []), [
         { text: t.buttonMoments, callback_data: "new:moments" },
         { text: t.buttonClips, callback_data: "new:clips" },
       ]],
@@ -261,7 +303,7 @@ export async function sendMatchReport(
     logWorkerError("match_report_picture", error, token);
   }
   try {
-    const text = matchReportText(report.match, report.clipState, report.language, !picture);
+    const text = matchReportText(report.match, report.clipState, report.language, !picture, advice);
     if (picture) {
       await telegramApiRequest(
         token, "sendPhoto", { ...common, caption: text }, fetcher,

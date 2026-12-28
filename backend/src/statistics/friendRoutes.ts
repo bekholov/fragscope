@@ -1,11 +1,15 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { getAchievements } from "./achievements.js";
+import { getCoach, startDrill } from "./coach.js";
+import { drillKinds } from "./coachText.js";
 import { listFriends } from "./friends.js";
 import { getInvite } from "./invites.js";
 import { renderFriendsImage } from "./friendsImage.js";
 import { getSaves } from "./saves.js";
 
+/** The drill to be on from now, or null to stop. */
+export const drillChoice = z.object({ kind: z.enum(drillKinds).nullable() });
 const pictureOf = z.object({ steamId: z.string().regex(/^\d{17}$/) });
 const pictureIn = z.object({ language: z.enum(["uz", "ru", "en"]).default("uz") });
 
@@ -17,6 +21,8 @@ export function registerFriendRoutes(
     friends?: typeof listFriends;
     invite?: typeof getInvite;
     saves?: typeof getSaves;
+    coach?: typeof getCoach;
+    startDrill?: typeof startDrill;
   },
 ): void {
   const achievements = options.achievements ?? getAchievements;
@@ -35,6 +41,21 @@ export function registerFriendRoutes(
     const userId = await options.getUserId(request);
     if (!userId) return signIn(reply);
     return reply.header("cache-control", "no-store").send(await saves(userId));
+  });
+
+  app.get("/api/player/coach", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return signIn(reply);
+    return reply.header("cache-control", "no-store")
+      .send(await (options.coach ?? getCoach)(userId));
+  });
+
+  app.post("/api/player/coach", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return signIn(reply);
+    const body = drillChoice.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: "Invalid request" });
+    return (options.startDrill ?? startDrill)(userId, body.data.kind);
   });
 
   app.get("/api/player/invite", async (request, reply) => {

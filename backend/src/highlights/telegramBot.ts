@@ -30,6 +30,7 @@ import {
 import { isTelegramLinkCode } from "./telegramLinking.js";
 import { achievementCards } from "../statistics/achievementCards.js";
 import type { Achievements } from "../statistics/achievements.js";
+import { coachText, drillKinds, peppersOf } from "../statistics/coachText.js";
 import type { FriendList } from "../statistics/friends.js";
 import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
 import {
@@ -125,7 +126,7 @@ export const finalFailures = new Set([
 // Open to people outside the channel: the language, the settings and deleting.
 const openActions = new Set([
   "lang", "language", "help", "how", "fix", "ask", "guide", "settings", "status", "notifications", "notify", "news", "paper", "passon",
-  "unlink", "sample", "drop", "dropyes", "home", "joined",
+  "unlink", "sample", "drop", "dropyes", "home", "joined", "drill",
 ]);
 const uuidPattern = /^[0-9a-f-]{36}$/;
 
@@ -886,6 +887,19 @@ export async function handleTelegramUpdate(
       await needsAccount(async (account) => {
         notice = await store.deleteClip(account.userId, id) ? t.clipDeleted : t.clipMissing;
         await open("clips");
+      });
+    } else if (action === "drill") {
+      const kind = drillKinds.find((item) => item === value);
+      if (kind) await needsAccount(async (account) => {
+        const words = coachText[language];
+        // An old report must not throw away the drill they are on.
+        const current = (await store.coach(account.userId)).drill;
+        const started = current && !current.finished
+          ? null : (await store.startDrill(account.userId, kind)).drill;
+        notice = started
+          ? `${words.started(words.names[kind])}\n\n${words.goalLine(kind, started.goal)}.`
+          : current ? words.progress(words.names[current.kind], peppersOf(current)) : words.failed;
+        alert = true;
       });
     } else if (action === "friend" && value) {
       await needsAccount(async (account) => {

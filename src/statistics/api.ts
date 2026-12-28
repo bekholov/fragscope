@@ -1,3 +1,4 @@
+import type { Coach, DrillKind } from "../../backend/src/statistics/coachText";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import type { Saves } from "../../backend/src/statistics/savesText";
 import type { AchievementKind } from "../../backend/src/brand/badgeArt";
@@ -728,6 +729,19 @@ async function readOwn(path: string): Promise<Response> {
   const response = await fetch(`${apiBaseUrl}${path}`, { credentials: "include" });
   if (!response.ok) throw new Error("STATISTICS_UNAVAILABLE");
   return response;
+}
+
+/** Undefined only reads; a drill or null also changes what the player is on. */
+export async function readCoach(kind?: DrillKind | null): Promise<Coach> {
+  if (kind === undefined) return await (await readOwn("/api/player/coach")).json() as Coach;
+  const response = await fetch(`${apiBaseUrl}/api/player/coach`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "content-type": "application/json", ...csrfHeaders() },
+    body: JSON.stringify({ kind }),
+  });
+  if (!response.ok) throw new Error("STATISTICS_UNAVAILABLE");
+  return await response.json() as Coach;
 }
 
 export const getAchievements = async () =>

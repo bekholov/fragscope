@@ -1,0 +1,131 @@
+/* The mini app and the match card reset some elements, so the rules name them. */
+:is(.coach, #app .coach, .drill, #app .drill) :is(h2, h4, h5, p, ul, li) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  list-style: none;
+}
+
+.coach {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  container-type: inline-size;
+}
+
+.coach-top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  height: 142px;
+  padding: 18px 12px 0 18px;
+  background: #1f2c66 url("/rim.svg") 0 0 / 18px 18px repeat-x;
+}
+
+.coach-top > div { align-self: center; min-width: 0; }
+:is(.coach, #app .coach) .coach-top p { color: #c4ccec; font-size: 14.5px; }
+:is(.coach, #app .coach) h4 { color: #fff; font: 800 30px/1.05 var(--display); text-wrap: balance; }
+:is(.coach, #app .coach) .coach-top img { display: block; flex: none; width: 134px; height: auto; margin: 0; }
+
+.coach-words { display: grid; gap: 16px; padding: 18px; }
+.coach-words > div { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; }
+.coach-words svg { width: 24px; height: 31px; }
+.coach-words .is-good svg { color: #58d38c; }
+.coach-words .is-fix svg { color: #ffc53d; }
+:is(.coach, #app .coach) h5 { color: var(--text); font: 650 16px/1.4 var(--body); }
+:is(.coach, #app .coach) :is(.coach-words, .coach-drill) p { color: #c6cede; font-size: 15px; line-height: 1.45; }
+
+.coach-drill {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  margin: 0 18px 18px;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel-raised);
+}
+
+:is(.coach, #app .coach) .coach-drill h5 { font: 800 24px/1.1 var(--display); }
+:is(.coach, #app .coach) .coach-drill .coach-running { color: #8ff0bb; font-weight: 600; }
+
+@container (min-width: 700px) {
+  .coach-body.has-drill { display: grid; grid-template-columns: 1fr 1fr; }
+  .coach-drill { margin: 18px 18px 18px 0; }
+}
+
+.drill-bars { display: grid; gap: 8px; }
+
+:is(.coach, #app .coach, .drill, #app .drill) .drill-bars li {
+  display: grid;
+  grid-template-columns: 78px minmax(40px, 1fr) minmax(62px, auto);
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.drill-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drill-bars i { position: relative; height: 10px; border-radius: 5px; background: #2c3448; }
+.drill-bars u { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: #ffc53d; }
+.drill-bars u.is-met { background: #58d38c; }
+.drill-bars em { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--thread); }
+.drill-bars b { font-weight: 650; }
+
+.drill {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 10px 24px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+
+.drill.is-done { background: #14382a; }
+.drill-peppers { grid-row: 1 / 3; width: 100%; }
+:is(.drill, #app .drill) header { display: grid; align-content: end; gap: 6px; margin: 0; }
+.drill-peppers circle { fill: #0b0d13; stroke: rgb(244 239 226 / 40%); stroke-width: 3; stroke-dasharray: 7 6; }
+.is-done .drill-peppers circle { stroke: var(--thread); stroke-dasharray: none; }
+.drill-hole { fill: #0b0d13; }
+.drill-empty { fill: none; stroke: #6b7488; stroke-width: 1.8; stroke-dasharray: 4 3; }
+
+.drill-main { display: grid; align-content: start; gap: 10px; }
+:is(.drill, #app .drill) h2 { font: 800 32px/1.05 var(--display); }
+:is(.drill, #app .drill) p { max-width: 62ch; color: #c6cede; font-size: 15.5px; line-height: 1.45; }
+:is(.drill, #app .drill) .drill-name { color: var(--dim); font-size: 15px; }
+.drill.is-done .drill-name { color: #b5dcc8; }
+:is(.drill, #app .drill) .drill-wait { color: var(--text); font-weight: 600; }
+.drill .drill-bars { max-width: 480px; }
+
+.drill summary { width: fit-content; padding: 6px 0; color: #a9b7ff; font-size: 15px; cursor: pointer; }
+.drill details ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; margin-top: 10px; }
+
+:is(.drill, #app .drill) button {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid #3b4560;
+  border-radius: 10px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: 400 15px/1.35 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+
+:is(.drill, #app .drill) li button { height: 100%; }
+.drill button b { display: block; font-weight: 650; }
+.drill button span { color: #b4bdd0; font-size: 14px; }
+.drill button:hover:enabled { border-color: var(--text); }
+:is(.drill, #app .drill) button:disabled { cursor: default; opacity: .6; }
+:is(.drill, #app .drill) .drill-stop { width: auto; margin-top: 10px; background: none; }
+
+@media (width < 620px) {
+  .drill { grid-template-columns: 92px minmax(0, 1fr); gap: 14px 16px; padding: 18px; }
+  .drill-peppers { grid-row: 1; }
+  :is(.drill, #app .drill) header { align-content: center; }
+  .drill-main { grid-column: 1 / -1; }
+}

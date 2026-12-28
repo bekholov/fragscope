@@ -1,3 +1,4 @@
+import type { Coach, DrillKind } from "../../backend/src/statistics/coachText";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
 import type {
@@ -104,6 +105,9 @@ export const miniApi = {
     }),
   achievements: (signal: AbortSignal) => request<Achievements>("/achievements", { signal }),
   saves: (signal: AbortSignal) => request<Saves>("/saves", { signal }),
+  coach: (kind?: DrillKind | null) => kind === undefined
+    ? request<Coach>("/coach")
+    : request<Coach>("/coach", { method: "POST", body: { kind } }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
   friends: () => request<FriendList>("/friends"),
   invite: () => request<Invite>("/invite"),

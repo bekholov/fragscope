@@ -157,6 +157,7 @@ test("saves become totals and words", () => {
 
 test("the comparison belongs to the signed-in user", async () => {
   const app = Fastify();
+  const drills: Array<string | null> = [];
   registerFriendRoutes(app, {
     getUserId: async (request) => request.headers.authorization ? "user" : null,
     achievements: async () => ({
@@ -167,16 +168,32 @@ test("the comparison belongs to the signed-in user", async () => {
     }),
     saves: async () => countSaves(1, saveRows),
     friends: async () => ({ friends: groupFriends(rows), note: null }),
+    coach: async (userId) => ({ matches: { [userId]: { praise: [], fault: null } }, drill: null, goals: {} }),
+    startDrill: async (_userId, kind) => {
+      drills.push(kind);
+      return { matches: {}, drill: null, goals: {} };
+    },
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 1, rewarded: 0 }),
   });
   const get = (url: string, signedIn = true) =>
     app.inject({ url, headers: signedIn ? { authorization: "yes" } : {} });
   try {
-    for (const url of ["achievements", "saves", "invite", "friends", `friends/${mate}/picture`]) {
+    for (const url of ["achievements", "saves", "coach", "invite", "friends", `friends/${mate}/picture`]) {
       assert.equal((await get(`/api/player/${url}`, false)).statusCode, 401);
     }
     assert.equal((await get("/api/player/friends")).json().friends.length, 2);
     assert.equal((await get("/api/player/saves")).json().saved, 2);
+    assert.deepEqual(Object.keys((await get("/api/player/coach")).json().matches), ["user"]);
+    const drill = (payload: object, signedIn = true) => app.inject({
+      method: "POST", url: "/api/player/coach", payload,
+      headers: signedIn ? { authorization: "yes" } : {},
+    });
+    assert.equal((await drill({ kind: "opening" }, false)).statusCode, 401);
+    assert.equal((await drill({ kind: "winning" })).statusCode, 400);
+    assert.equal((await drill({})).statusCode, 400);
+    assert.equal((await drill({ kind: "opening" })).statusCode, 200);
+    assert.equal((await drill({ kind: null })).statusCode, 200);
+    assert.deepEqual(drills, ["opening", null]);
     const picture = await get(`/api/player/friends/${mate}/picture?language=ru`);
     assert.equal(picture.headers["content-type"], "image/png");
     assert.equal(picture.rawPayload.subarray(1, 4).toString(), "PNG");

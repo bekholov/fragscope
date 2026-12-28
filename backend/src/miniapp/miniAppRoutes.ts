@@ -28,6 +28,7 @@ import {
 } from "../highlights/telegramBotStore.js";
 import { listUserHighlightVideos } from "../highlights/videoService.js";
 import { renderAchievementsImage, renderFriendsImage } from "../statistics/friendsImage.js";
+import { drillChoice } from "../statistics/friendRoutes.js";
 import { friendsText } from "../statistics/friendsText.js";
 import { createClipKey } from "./clipKey.js";
 
@@ -338,6 +339,19 @@ export function registerMiniAppRoutes(
     mini.get("/saves", async (request, reply) => {
       const linked = await account(request);
       return linked ? store.saves(linked.userId) : reply.code(409).send(notLinked);
+    });
+
+    mini.get("/coach", async (request, reply) => {
+      const linked = await account(request);
+      return linked ? store.coach(linked.userId) : reply.code(409).send(notLinked);
+    });
+
+    mini.post("/coach", async (request, reply) => {
+      const linked = await account(request);
+      if (!linked) return reply.code(409).send(notLinked);
+      const body = drillChoice.safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ error: "Invalid request", code: "invalid" });
+      return store.startDrill(linked.userId, body.data.kind);
     });
 
     mini.get("/friends", async (request, reply) => {

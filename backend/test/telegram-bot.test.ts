@@ -110,6 +110,7 @@ function bot(options: {
   gift?: boolean;
   createResult?: string | null;
   friends?: Friend[];
+  drill?: import("../src/statistics/coachText.js").Drill;
   member?: boolean;
   held?: number;
 } = {}) {
@@ -162,6 +163,14 @@ function bot(options: {
     }),
     friends: async () => ({ friends: options.friends ?? [], note: null }),
     saves: async () => ({ name: null, matches: 0, saved: 0, savedMe: 0, last: null, closest: null, people: [], savers: [] }),
+    coach: async () => ({ matches: {}, drill: options.drill ?? null, goals: {} }),
+    startDrill: async (_userId, kind) => {
+      events.push(["drill", kind]);
+      return {
+        matches: {}, goals: {},
+        drill: kind && { kind, goal: 25, before: 10, finished: false, results: [] },
+      };
+    },
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 2, rewarded: 1 }),
   };
   const deps = {
@@ -760,4 +769,20 @@ test("leaving the channel brings a warning and coming back brings the clips", as
   const stranger = bot({ account: null });
   await stranger.update(change("member", "left"));
   assert.equal(stranger.calls.length, 0);
+});
+
+test("a drill starts from the match report and never replaces the one in progress", async () => {
+  const fresh = bot();
+  await fresh.press("new:drill:opening");
+  assert.deepEqual(fresh.events, [["drill", "opening"]]);
+  assert.equal(fresh.last("answerCallbackQuery")?.show_alert, true);
+
+  const busy = bot({ drill: { kind: "together", goal: 25, before: 10, finished: false, results: [] } });
+  await busy.press("new:drill:opening");
+  assert.deepEqual(busy.events, []);
+  assert.equal(busy.last("answerCallbackQuery")?.show_alert, true);
+
+  const unknown = bot();
+  await unknown.press("new:drill:nothing");
+  assert.deepEqual(unknown.events, []);
 });
