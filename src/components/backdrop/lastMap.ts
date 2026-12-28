@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { mapPicture } from "../match/mapPicture";
+import { mapPicture, picturedMaps } from "../match/mapPicture";
 
 type Played = { map: string | null; at: string | null };
 
@@ -24,6 +24,14 @@ export function newestMap(matches: Played[]): string | null {
     .sort((left, right) => Date.parse(right.at!) - Date.parse(left.at!))[0]?.map ?? null;
 }
 
+/** For visitors without a match of their own: another map every day. */
+export function mapOfTheDay(now: Date): string {
+  const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60_000) / 86_400_000);
+  return picturedMaps[day % picturedMaps.length];
+}
+
+const picturedToday = mapPicture(mapOfTheDay(new Date()));
+
 /** Kept in the browser, so every page has it before the matches arrive; null forgets it. */
 export function rememberMap(map: string | null): void {
   const next = mapPicture(map);
@@ -43,4 +51,4 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export const useLastMapPicture = () => useSyncExternalStore(subscribe, () => picture, () => null);
+export const useLastMapPicture = () => useSyncExternalStore(subscribe, () => picture ?? picturedToday, () => null);

@@ -51,6 +51,7 @@ function AppShell({
   const refusal = signInRefusal(window.location.search);
   return (
     <div className="app">
+      <Backdrop />
       <Sidebar
         menu={[...menu, help]}
         active={active}
@@ -65,7 +66,6 @@ function AppShell({
       />
 
       <main className="main">
-        <Backdrop />
         <Topbar
           language={language}
           activeLabel={[...menu, help].find((item) => item.id === active)?.label ?? t.home}

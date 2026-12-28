@@ -97,7 +97,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-28) | 96/96 o'tdi |
+| Frontend test (2026-12-28) | 97/97 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
@@ -180,7 +180,8 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 ## Xarita foni va yorug'roq ranglar (2026-12-28, production'da)
 
-- Kabinet va mini app tepasida oxirgi match xaritasi turadi (`src/components/backdrop/`, rasmlar `public/maps/`). Xarita nomi brauzerda `nishon_last_map` da saqlanadi, matchlar kelganda yangilanadi, chiqishda o'chadi. Match yo'q yoki rasmi yo'q xarita bo'lsa, ko'k nur chiqadi.
+- Kabinet va mini app tepasida oxirgi match xaritasi turadi (`src/components/backdrop/`, rasmlar `public/maps/`). Xarita nomi brauzerda `nishon_last_map` da saqlanadi, matchlar kelganda yangilanadi, chiqishda o'chadi. Match yo'q, rasmi yo'q xarita yoki kirmagan odam bo'lsa, kun xaritasi chiqadi: har kuni boshqasi (`mapOfTheDay`).
+- Kun xaritasi, yon menyu ortida ham davom etadigan xarita (shisha, `App.css`; sekin telefonda va shaffoflik o'chirilganda tekis rang) va bosh sahifada o'ynayotgan namuna klipning xaritasi (`HeroMap.tsx`, `sampleClips` dagi `map`; yangi klip qo'shilsa, uni ham yozing).
 - Hamma sahifa ranglari yorug'roq: `src/index.css` dagi `--ink`, `--panel` va boshqalar. Yangi qismda qattiq yozilgan to'q rang ishlatmang.
 - Brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Admin panelining ma'lumotli sahifalari va haqiqiy Telegram ichida ko'rilmagan.
 

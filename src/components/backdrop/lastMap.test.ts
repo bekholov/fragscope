@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { newestMap } from "./lastMap";
+import { mapOfTheDay, newestMap } from "./lastMap";
 
 test("the backdrop is the newest match on a map with a picture", () => {
   expect(newestMap([
@@ -9,4 +9,10 @@ test("the backdrop is the newest match on a map with a picture", () => {
     { map: "de_dust2", at: null },
   ])).toBe("de_nuke");
   expect(newestMap([])).toBeNull();
+});
+
+test("visitors see another map every day", () => {
+  const today = mapOfTheDay(new Date(2026, 11, 28, 0, 5));
+  expect(mapOfTheDay(new Date(2026, 11, 28, 23, 55))).toBe(today);
+  expect(mapOfTheDay(new Date(2026, 11, 29, 0, 5))).not.toBe(today);
 });

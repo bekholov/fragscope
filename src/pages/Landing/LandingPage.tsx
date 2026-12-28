@@ -14,6 +14,7 @@ import { codeGuideCopy } from "../CodeGuide/codeGuideCopy";
 import { demoGuideCopy } from "../DemoGuide/demoGuideCopy";
 import { privacyCopy } from "../Privacy/privacyCopy";
 import ChatScene from "./ChatScene";
+import HeroMap from "./HeroMap";
 import { useMotion } from "./useMotion";
 import { landingCopy } from "./landingCopy";
 import "./Landing.css";
@@ -36,7 +37,8 @@ function LandingPage({ language }: { language: Language }) {
     copy.sampleMoments[0];
 
   return (
-    <div className="landing" ref={root}>
+    <div className="landing has-map" ref={root}>
+      <HeroMap map={reel.clip?.map ?? null} />
       <a className="landing-skip" href="#main">{copy.skip}</a>
 
       <div className="landing-rim" aria-hidden="true" />

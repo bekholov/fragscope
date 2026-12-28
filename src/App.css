@@ -1322,6 +1322,7 @@ select:focus-visible {
 }
 
 .app {
+  position: relative;
   min-height: 100vh;
   color: var(--text-primary);
   background: var(--surface-base);
@@ -1335,7 +1336,16 @@ select:focus-visible {
   min-height: 620px;
   padding: 28px 16px 18px;
   background: var(--surface-rail);
-  border-right: 1px solid var(--border-subtle);
+  border-right: 1px solid var(--border-strong);
+}
+
+/* The map goes on behind the side menu, as behind glass. */
+@media not (prefers-reduced-transparency: reduce) {
+  :root:not(.is-slow) .sidebar {
+    background: linear-gradient(rgb(27 32 48 / 38%), rgb(27 32 48 / 62%) 330px, var(--surface-rail) 470px);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
 }
 
 .brand {
@@ -1395,7 +1405,7 @@ select:focus-visible {
   gap: 13px;
   border: 1px solid transparent;
   border-radius: 10px;
-  color: var(--text-muted);
+  color: #e2e8f6;
   font-size: 15px;
   font-weight: 600;
   transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease;
