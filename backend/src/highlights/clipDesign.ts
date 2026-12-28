@@ -51,7 +51,7 @@ const slowAfter = 0.5;
 type Piece = { from: number; to: number; speed: number };
 
 /** The segments, with the slow part on its own. */
-function piecesOf({ segments, slow }: Pick<ClipPlan, "segments" | "slow">): Piece[] {
+export function piecesOf({ segments, slow }: Pick<ClipPlan, "segments" | "slow">): Piece[] {
   return segments.flatMap(([from, to]) =>
     slow && slow[0] >= from && slow[1] <= to
       ? [
@@ -61,6 +61,16 @@ function piecesOf({ segments, slow }: Pick<ClipPlan, "segments" | "slow">): Piec
         // A piece shorter than a frame would be empty.
       ].filter((piece) => piece.to - piece.from > 0.02)
       : [{ from, to, speed: 1 }]);
+}
+
+/** When a moment of the recording is seen in the clip. */
+export function inClip(pieces: Piece[], at: number): number {
+  let passed = 0;
+  for (const { from, to, speed } of pieces) {
+    if (at <= to) return passed + Math.max(0, at - from) / speed;
+    passed += (to - from) / speed;
+  }
+  return passed;
 }
 
 /**
@@ -98,19 +108,11 @@ export function planClip(
     Math.min(last[1], lastKill + slowAfter),
   ];
   const pieces = piecesOf({ segments, slow });
-  const inClip = (at: number) => {
-    let passed = 0;
-    for (const { from, to, speed } of pieces) {
-      if (at <= to) return passed + Math.max(0, at - from) / speed;
-      passed += (to - from) / speed;
-    }
-    return passed;
-  };
-  const play = inClip(Infinity);
+  const play = inClip(pieces, Infinity);
   return {
     segments,
     slow,
-    kills: times.map(inClip),
+    kills: times.map((at) => inClip(pieces, at)),
     play,
     total: play + closingCard,
   };
@@ -326,6 +328,8 @@ export function clipFilter(
   size: { width: number; height: number },
   hasAudio: boolean,
   vertical = false,
+  /** Voices come as the third input, already in the clip's time. */
+  hasVoices = false,
 ): string {
   const { play } = plan;
   const pieces = piecesOf(plan);
@@ -344,7 +348,14 @@ export function clipFilter(
   const inputs = pieces.map((_, index) => `[v${index}]${hasAudio ? `[a${index}]` : ""}`).join("");
   return `${cuts}${inputs}concat=n=${pieces.length}:v=1:a=${hasAudio ? 1 : 0}[cut]${hasAudio ? "[sound]" : ""};` +
     (hasAudio
-      ? `[sound]afade=out:st=${round(Math.max(0, play - 0.4))}:d=0.4,apad=pad_dur=${tail}[audio];`
+      ? `[sound]afade=out:st=${round(Math.max(0, play - 0.4))}:d=0.4,apad=pad_dur=${tail}${hasVoices ? "[game];" : "[audio];"}` +
+        (hasVoices
+          // The game steps back while somebody speaks, so shots do not drown them.
+          ? "[2:a]aresample=48000,aformat=channel_layouts=stereo,asplit[speech][key];" +
+            "[game]aformat=channel_layouts=stereo[wide];" +
+            "[wide][key]sidechaincompress=threshold=0.02:ratio=5:attack=8:release=350:knee=4[under];" +
+            "[under][speech]amix=inputs=2:duration=first:normalize=0,volume=1.4,alimiter=limit=0.94:level=0[audio];"
+          : "")
       : "") +
     (vertical
       ? `[cut]fps=${clipFps},scale=${canvasWidth}:${canvasHeight},split=3[back][middle][radar];` +

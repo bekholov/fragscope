@@ -20,18 +20,18 @@ describe("rounds of a match", () => {
       whole: null,
       grade: "restricted",
       shots: [
-        { weapon: "AK-47", headshot: true, fire: false },
-        { weapon: "AK-47", headshot: false, fire: false },
-        { weapon: "AK-47", headshot: false, fire: false },
+        { weapon: "AK-47", headshot: true, thrown: null },
+        { weapon: "AK-47", headshot: false, thrown: null },
+        { weapon: "AK-47", headshot: false, thrown: null },
       ],
     });
-    expect(rows[2].shots).toEqual([{ weapon: "AWP", headshot: false, fire: false }]);
+    expect(rows[2].shots).toEqual([{ weapon: "AWP", headshot: false, thrown: null }]);
   });
 
-  it("tells a kill by fire from the rest", () => {
+  it("tells a kill by fire or a grenade from the rest", () => {
     const fires = ["inferno", "weapon_molotov", "incgrenade", "hegrenade"].map((weapon) =>
       roundRows([step(1, { shots: [{ weapon, headshot: false }] })], [])[0].shots[0]);
-    expect(fires.map((shot) => shot.fire)).toEqual([true, true, true, false]);
+    expect(fires.map((shot) => shot.thrown)).toEqual(["fire", "fire", "fire", "blast"]);
     expect(fires[2].weapon).toBe("Molotov");
   });
 

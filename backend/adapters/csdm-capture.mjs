@@ -54,7 +54,8 @@ async function readRequest() {
     typeof request.playerSteamId !== "string" ||
     !/^\d{17}$/.test(request.playerSteamId) ||
     !Array.isArray(request.voiceSteamIds ?? []) ||
-    !(request.voiceSteamIds ?? []).every((id) => typeof id === "string" && /^\d{17}$/.test(id))
+    !(request.voiceSteamIds ?? []).every((id) => typeof id === "string" && /^\d{17}$/.test(id)) ||
+    typeof (request.voiceSound ?? true) !== "boolean"
   ) {
     throw new CaptureError("request_invalid");
   }
@@ -143,7 +144,8 @@ async function findVideo(directory) {
   return path;
 }
 
-// Leaves only the voices asked for. A demo that cannot be read is played as it
+// Leaves only the voices asked for; with voiceSound off they show who speaks but
+// stay silent, for a clip that gets its voices later. A demo that cannot be read is played as it
 // is, with the sound of all voices off: a microphone on the screen is better
 // than no clip, but nobody else may be heard.
 async function quietDemo(request, directory) {
@@ -157,7 +159,7 @@ async function quietDemo(request, directory) {
       request.endTick + quietTicksAfter,
       speakers,
     );
-    return { demoPath: changed ? copy : request.demoPath, voices: speakers.length > 0 };
+    return { demoPath: changed ? copy : request.demoPath, voices: speakers.length > 0 && request.voiceSound !== false };
   } catch {
     await rm(copy, { force: true });
     return { demoPath: request.demoPath, voices: false };

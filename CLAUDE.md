@@ -101,9 +101,9 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 281 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 286 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 25/25 o'tdi |
-| Migration 001-037, bo'sh bazada | o'tdi |
+| Migration 001-037, vaqtinchalik bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -163,6 +163,13 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Qutqarishlar kartasida kim, necha marta va oxirgi marta qaysi raundda qutqargani chiqadi (`savers`, `statistics/saves.ts`).
 - Asosiy sahifa match kodlari haqidagi javob kelguncha "Uch qadam" ni ko'rsatmaydi, o'rnida bo'sh karta turadi (`held`, `SiteSaves.tsx`). 4 soniya kechiktirilgan javob bilan brauzerda sinaldi.
 - Matnlarda: Prime Status bo'lmasa, Steam ikkinchi kodni bermaydi (foydalanuvchi sinovi, Valve hujjatida tasdiqlanmagan). Premier demosi ishlashini foydalanuvchi sinab tasdiqladi.
+
+## Tiniq sherik ovozi va granata belgisi (2026-12-28, production'da)
+
+- CS2 demoni qayta o'ynaganda sheriklar gapining bir qismini yo'qotadi, qolganini o'q ovozi bosadi. Shuning uchun ovoz demodan olinadi (`readVoices`, `backend/adapters/demoVoice.mjs`), har kishining gapi bir xil balandlikka keltiriladi va klipga qo'shiladi (`clipVoices.ts`). Kimdir gapirganda o'yin ovozi o'zi pasayadi (`clipFilter` dagi `sidechaincompress`).
+- O'yin faqat kim gapirayotganini ko'rsatadi (`voiceSound: false`). Demodan ovoz o'qilmasa, eskicha o'yinning o'zi o'ynaydi (jurnalda `clip_voices`). Raqib va o'yinchining o'z ovozi avvalgidek chiqmaydi. Sekin qismda ovoz sekinlashmaydi, kesilgan joydagi gap qo'shilmaydi.
+- Haqiqiy FACEIT demosida (Mirage, 20-raund) eski klip va noscope klipi bilan solishtirildi: eski klipda eshitilmagan gaplar yangisida bor.
+- Granata (HE) bilan kill bo'lgan raundda katak sariq hoshiyali, pastidan nur sochadi (`is-blast`, `thrownKinds`, `roundRows.ts`).
 
 ## Admin panel saytda (2026-12-26, migration 025)
 

@@ -46,6 +46,7 @@ test("CS Demo Manager adapter rejects invalid requests before using any tool", {
     { playerSteamId: undefined },
     { voiceSteamIds: "76561198000000001" },
     { voiceSteamIds: ["--config-file"] },
+    { voiceSound: "no" },
   ]) {
     const result = spawnSync(process.execPath, [adapter], {
       input: JSON.stringify({ ...request, ...change }),

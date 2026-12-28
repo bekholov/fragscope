@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
 import type { Writable } from "node:stream";
-import { lstat, readFile, rm, stat } from "node:fs/promises";
+import { lstat, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pool } from "../db/pool.js";
 import { config } from "../config.js";
 import {
   clipFilter, clipFps, planClip, writeOverlay, type ClipPlan, type ClipStory,
 } from "./clipDesign.js";
+import { loadVoices, mixVoices, voiceRate, type Phrase } from "./clipVoices.js";
 import type { KillTag } from "./demoEventModel.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
@@ -582,6 +583,7 @@ export async function composeClip(
   recording: { durationMs: number; audioCodec: string | null },
   signal: AbortSignal,
   vertical = false,
+  phrases: Phrase[] = [],
 ): Promise<ClipPlan> {
   const seconds = recording.durationMs / 1000;
   const story = {
@@ -593,6 +595,11 @@ export async function composeClip(
   const [long, short] = bitrate.full ? [1920, 1080] : [1280, 720];
   const size = vertical ? { width: short, height: long } : { width: long, height: short };
   const hasAudio = recording.audioCodec !== null;
+  const hasVoices = hasAudio && phrases.length > 0;
+  const voicePath = `${outputPath}.voices.pcm`;
+  if (hasVoices) {
+    await writeFile(voicePath, new Uint8Array(mixVoices(plan, phrases).buffer), { mode: 0o600 });
+  }
   await runProcess(
     config.FFMPEG_PATH,
     [
@@ -601,7 +608,8 @@ export async function composeClip(
       "-f", "rawvideo", "-pix_fmt", "rgba",
       "-s", `${size.width}x${size.height}`, "-r", String(clipFps),
       "-i", "pipe:0",
-      "-filter_complex", clipFilter(plan, size, hasAudio, vertical),
+      ...(hasVoices ? ["-f", "f32le", "-ar", String(voiceRate), "-ac", "1", "-i", voicePath] : []),
+      "-filter_complex", clipFilter(plan, size, hasAudio, vertical, hasVoices),
       "-map", "[video]",
       ...(hasAudio ? ["-map", "[audio]"] : []),
       ...outputArguments(bitrate, outputPath),
@@ -1065,6 +1073,31 @@ export async function processRenderJob(
       config.VIDEO_TEMP_DIR || getDefaultVideoTempRoot(),
     );
     const rawPath = resolve(tempDirectory, "capture.mp4");
+    const teammates = job.with_voices
+      ? await listTeammates(job.moment_id, job.player_steam_id)
+      : [];
+    let phrases: Phrase[] = [];
+    let voicesRead = false;
+    if (teammates.length > 0) {
+      try {
+        phrases = await loadVoices(
+          demoPath, startTick, endTick, job.tick_rate, teammates, tempDirectory,
+          (input, output) => runProcess(
+            config.FFMPEG_PATH,
+            [
+              "-nostdin", "-y", "-loglevel", "error", "-i", input,
+              "-af", "highpass=f=90", "-ac", "1", "-ar", String(voiceRate), "-f", "f32le", output,
+            ],
+            { timeoutMs: 60_000, signal: options.signal },
+          ),
+        );
+        voicesRead = true;
+      } catch (error) {
+        if (options.signal.aborted) throw error;
+        // Then the game plays them, as well as it can.
+        console.error(JSON.stringify({ stage: "clip_voices", jobId: job.id, code: "voices_unreadable" }));
+      }
+    }
     const outputPath = resolve(tempDirectory, "highlight.mp4");
     await updateRenderProgress(job.id, options.workerId, "capture", 15);
     const [adapter, adapterArguments] = resolveAdapterCommand(
@@ -1082,9 +1115,9 @@ export async function processRenderJob(
           startTick,
           endTick,
           playerSteamId: job.player_steam_id,
-          voiceSteamIds: job.with_voices
-            ? await listTeammates(job.moment_id, job.player_steam_id)
-            : [],
+          // The game shows who speaks; the voices themselves are added below.
+          voiceSteamIds: teammates,
+          voiceSound: !voicesRead,
           outputPath: rawPath,
         }),
         maxOutputBytes: 64_000,
@@ -1107,7 +1140,7 @@ export async function processRenderJob(
         job.moment_id, job.user_id, startTick, job.tick_rate,
       );
       const plan = await composeClip(
-        rawPath, outputPath, story, recording, options.signal, job.video_format === "vertical",
+        rawPath, outputPath, story, recording, options.signal, job.video_format === "vertical", phrases,
       );
       expectedMs = plan.total * 1000;
       designed = story;
@@ -1147,7 +1180,7 @@ export async function processRenderJob(
     );
     if (designed && job.video_format === "both") {
       try {
-        await composeClip(rawPath, verticalPath, designed, recording, options.signal, true);
+        await composeClip(rawPath, verticalPath, designed, recording, options.signal, true, phrases);
         await probeVideo(verticalPath, expectedMs, options.signal);
         vertical = await videoStorage.storeValidatedFile(
           job.user_id,

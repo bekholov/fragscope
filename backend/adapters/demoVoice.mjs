@@ -202,6 +202,111 @@ function quietFrame(command, tickBytes, body, keep) {
   ]);
 }
 
+/** The demo's frames from the first one on; the file has to stay open. */
+async function* demoFrames(file, size) {
+  let chunk = Buffer.alloc(0);
+  let chunkAt = 0;
+  const read = async (position, length) => {
+    if (position < chunkAt || position + length > chunkAt + chunk.length) {
+      const wanted = Buffer.allocUnsafe(Math.min(Math.max(length, 4 * 1024 * 1024), size - position));
+      const { bytesRead } = await file.read(wanted, 0, wanted.length, position);
+      chunk = wanted.subarray(0, bytesRead);
+      chunkAt = position;
+    }
+    return chunk.subarray(position - chunkAt, position - chunkAt + length);
+  };
+  for (let position = headerBytes; position < size;) {
+    const start = await read(position, Math.min(15, size - position));
+    const command = readVarint(start, 0);
+    const tick = readVarint(start, command.next);
+    const length = readVarint(start, tick.next);
+    if (length.value > maxFrameBytes) throw new Error("demo_frame_too_large");
+    const bodyAt = position + length.next;
+    const next = bodyAt + length.value;
+    yield {
+      command: command.value,
+      kind: command.value & ~compressedFlag,
+      tick: tick.value,
+      tickBytes: Buffer.from(start.subarray(command.next, tick.next)),
+      from: position,
+      to: next,
+      body: () => read(bodyAt, length.value),
+    };
+    position = next;
+  }
+}
+
+async function readHeader(file) {
+  const header = Buffer.alloc(headerBytes);
+  await file.read(header, 0, headerBytes, 0);
+  if (header.toString("latin1", 0, 8) !== "PBDEMS2\0") throw new Error("demo_header_invalid");
+  return header;
+}
+
+// Tick 4294967295 stands for everything before the match starts.
+const isOver = ({ kind, tick }, endTick) =>
+  kind === stopCommand || (tick > endTick && tick < 2 ** 32 - 1);
+
+/** The first value of every field of a message; bytes stay bytes. */
+function fieldsOf(message) {
+  const fields = {};
+  for (let at = 0; at < message.length;) {
+    const tag = readVarint(message, at);
+    const wire = tag.value & 7;
+    let value;
+    if (wire === 1 || wire === 5) {
+      at = tag.next + (wire === 1 ? 8 : 4);
+      value = message.subarray(tag.next, at);
+    } else {
+      const number = readVarint(message, tag.next);
+      at = wire === 2 ? number.next + number.value : number.next;
+      value = wire === 2 ? message.subarray(number.next, at) : number.value;
+    }
+    fields[tag.value >> 3] ??= value;
+  }
+  return fields;
+}
+
+const opusFormat = 2;
+
+/** What the given Steam IDs say between the ticks: one Opus packet each. */
+export async function readVoices(source, startTick, endTick, speakers) {
+  const wanted = new Set(speakers);
+  const voices = [];
+  const file = await open(source, "r");
+  try {
+    await readHeader(file);
+    for await (const frame of demoFrames(file, (await file.stat()).size)) {
+      if (isOver(frame, endTick)) break;
+      if (frame.tick < startTick || frame.tick > endTick || !packetCommands.has(frame.kind)) continue;
+      const body = await frame.body();
+      const { 3: data } = fieldsOf(frame.command & compressedFlag ? snappyDecompress(body) : body);
+      if (!data) continue;
+      const reader = bitReader(data);
+      while (reader.left() > 7) {
+        const type = reader.type();
+        const size = reader.varint();
+        if (size * 8 > reader.left()) throw new Error("demo_message_invalid");
+        if (type !== voiceMessage) { reader.skipBytes(size); continue; }
+        const message = Buffer.alloc(size);
+        for (let index = 0; index < size; index += 1) message[index] = reader.bits(8);
+        const speaker = speakerOf(message);
+        if (speaker === null || !wanted.has(speaker)) continue;
+        const audio = fieldsOf(fieldsOf(message)[1] ?? Buffer.alloc(0));
+        if (!audio[2]?.length) continue;
+        if (audio[1] !== opusFormat || (audio[7] ?? 1) !== 1) throw new Error("demo_voice_format_unknown");
+        // The frame may be read over by the next one, so the packet is copied.
+        voices.push({
+          speaker, tick: frame.tick, order: audio[4] ?? 0, packet: Buffer.from(audio[2]),
+        });
+      }
+    }
+  } finally {
+    await file.close();
+  }
+  return voices;
+}
+
 /**
  * Writes a copy of the demo in which only the given Steam IDs speak between the
  * ticks. Returns false, and writes nothing, when that is already so.
@@ -214,38 +319,13 @@ export async function writeQuietDemo(source, target, startTick, endTick, speaker
   let size;
   try {
     size = (await file.stat()).size;
-    header = Buffer.alloc(headerBytes);
-    await file.read(header, 0, headerBytes, 0);
-    if (header.toString("latin1", 0, 8) !== "PBDEMS2\0") throw new Error("demo_header_invalid");
-    let chunk = Buffer.alloc(0);
-    let chunkAt = 0;
-    const read = async (position, length) => {
-      if (position < chunkAt || position + length > chunkAt + chunk.length) {
-        const wanted = Buffer.allocUnsafe(Math.min(Math.max(length, 4 * 1024 * 1024), size - position));
-        const { bytesRead } = await file.read(wanted, 0, wanted.length, position);
-        chunk = wanted.subarray(0, bytesRead);
-        chunkAt = position;
+    header = await readHeader(file);
+    for await (const frame of demoFrames(file, size)) {
+      if (frame.tick >= startTick && frame.tick <= endTick && packetCommands.has(frame.kind)) {
+        const quiet = quietFrame(frame.command, frame.tickBytes, await frame.body(), keep);
+        if (quiet) replaced.push({ from: frame.from, to: frame.to, frame: quiet });
       }
-      return chunk.subarray(position - chunkAt, position - chunkAt + length);
-    };
-    for (let position = headerBytes; position < size;) {
-      const start = await read(position, Math.min(15, size - position));
-      const command = readVarint(start, 0);
-      const tick = readVarint(start, command.next);
-      const length = readVarint(start, tick.next);
-      if (length.value > maxFrameBytes) throw new Error("demo_frame_too_large");
-      const bodyAt = position + length.next;
-      const next = bodyAt + length.value;
-      const kind = command.value & ~compressedFlag;
-      const inside = tick.value >= startTick && tick.value <= endTick;
-      if (inside && packetCommands.has(kind)) {
-        const tickBytes = Buffer.from(start.subarray(command.next, tick.next));
-        const frame = quietFrame(command.value, tickBytes, await read(bodyAt, length.value), keep);
-        if (frame) replaced.push({ from: position, to: next, frame });
-      }
-      // Tick 4294967295 stands for everything before the match starts.
-      if (kind === stopCommand || (tick.value > endTick && tick.value < 2 ** 32 - 1)) break;
-      position = next;
+      if (isOver(frame, endTick)) break;
     }
   } finally {
     await file.close();

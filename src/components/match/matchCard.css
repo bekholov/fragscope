@@ -289,6 +289,19 @@
   background-image: radial-gradient(130% 78% at 50% 112%, #ff8a2b 0, #b8480f 48%, transparent 100%);
 }
 :is(.game-card, #app .game-card) .round-square.is-fire .pepper { color: #ffe08a; }
+
+/* A grenade: a flash with rays from where it lies. */
+:is(.game-card, #app .game-card) .round-square.is-blast {
+  --ray: #ffe45c;
+  border-color: var(--ray);
+  background-image:
+    radial-gradient(circle at 50% 104%, #fffbe0 0 12%, #ffe45cb0 26%, transparent 54%),
+    repeating-conic-gradient(from 9deg at 50% 104%, #ffe45c70 0 12deg, transparent 12deg 30deg);
+}
+:is(.game-card, #app .game-card) .round-square.is-blast .pepper {
+  color: #fff;
+  filter: drop-shadow(0 0 2px #10131c) drop-shadow(0 0 1px #10131c);
+}
 .pepper { flex: none; width: 14px; height: 19px; color: color-mix(in srgb, var(--grade, var(--blue)) 72%, #fff); }
 
 .round-square .medal {
@@ -315,6 +328,7 @@
 .round-key i { width: 13px; height: 13px; border-radius: 4px; background: #2b8a5c; }
 .round-key i.is-lost { background: #a4434a; }
 .round-key i.is-fire { background: #ff8a2b; }
+.round-key i.is-blast { background: #ffe45c; }
 .round-key .pepper { width: 11px; height: 15px; --grade: var(--grade-milspec); }
 
 .round-panel {
@@ -362,6 +376,16 @@
   background: #23120d radial-gradient(120% 90% at 50% 120%, #ff8a2b 0, #8a380f 50%, transparent 100%);
 }
 .round-shots .is-fire .pepper { color: #ffe08a; }
+
+:is(.game-card, #app .game-card) .round-shots li.is-blast {
+  border-color: #ffe45c;
+  background: #191a14
+    radial-gradient(circle at 50% 112%, #fffbe0 0 8%, #ffe45c90 24%, transparent 52%);
+  background-image:
+    radial-gradient(circle at 50% 112%, #fffbe0a0 0 8%, #ffe45c70 24%, transparent 52%),
+    repeating-conic-gradient(from 9deg at 50% 112%, #ffe45c38 0 12deg, transparent 12deg 30deg);
+}
+.round-shots .is-blast .pepper { color: #fff; }
 .round-shots .pepper { width: 17px; height: 24px; }
 .round-shots small { display: flex; align-items: center; gap: 4px; color: #ff9a94; font-size: 13px; }
 

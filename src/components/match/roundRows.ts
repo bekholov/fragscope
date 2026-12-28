@@ -27,8 +27,17 @@ export type RoundRow = {
   /** What was special in the round, for example a clutch. */
   special: string[];
   /** One for each kill, in order; empty when the weapons are not known. */
-  shots: { weapon: string; headshot: boolean; fire: boolean }[];
+  shots: { weapon: string; headshot: boolean; thrown: Thrown | null }[];
 };
+
+/** Kills that look different from a shot. */
+export const thrownKinds = ["fire", "blast"] as const;
+export type Thrown = (typeof thrownKinds)[number];
+
+function thrownOf(weapon: string | null): Thrown | null {
+  if (/inferno|molotov|incgrenade/i.test(weapon ?? "")) return "fire";
+  return /hegrenade/i.test(weapon ?? "") ? "blast" : null;
+}
 
 // The kills listed in the row already say this much.
 const plain: FaceitDemoMomentType[] = ["single_kill", "double_kill", "triple_kill", "quad_kill"];
@@ -51,7 +60,7 @@ export function roundRows(path: RoundStep[], moments: RoundMoment[]): RoundRow[]
       shots: (step.shots ?? []).map(({ weapon, headshot }) => ({
         weapon: formatWeaponName(weapon) || "Kill",
         headshot,
-        fire: /inferno|molotov|incgrenade/i.test(weapon ?? ""),
+        thrown: thrownOf(weapon),
       })),
     };
   });
