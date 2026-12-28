@@ -1,10 +1,7 @@
-import { clipLimitText } from "../clipLimit";
 import type { AppLanguage } from "./api";
 
 const uz = {
   matches: "Matchlar", clips: "Kliplar", achievements: "Yutuqlar", settings: "Sozlamalar", sections: "Bo‘limlar",
-  usage: (used: number, limit: number | null) =>
-    limit === null ? `Shu oyda ${used} ta klip` : `Shu oyda ${used} / ${clipLimitText(limit)} klip`,
   unknownMap: "Noma’lum xarita", newMatch: "Yangi match",
   rounds: (n: number) => `${n} raund`,
   round: (n: number) => `${n}-raund`,
@@ -52,7 +49,7 @@ const uz = {
   paper: "Haftalik gazetani olish",
   news: "Yangiliklarni olish",
   language: "Til", accountTitle: "Akkaunt",
-  codes: "Match kodlari", month: "Shu oydagi kliplar", yes: "kiritilgan", no: "kiritilmagan",
+  codes: "Match kodlari", yes: "kiritilgan", no: "kiritilmagan",
   steamNo: "ulanmagan",
   welcome: ["Siz o‘ynang.", "Klipni biz topamiz."],
   welcomeClip: "Mana shunday klip olasiz", sampleLabel: "Namuna klip",
@@ -81,8 +78,6 @@ const ruPlural = (n: number, one: string, few: string, many: string) => {
 
 const ru: Copy = {
   matches: "Матчи", clips: "Клипы", achievements: "Награды", settings: "Настройки", sections: "Разделы",
-  usage: (used, limit) =>
-    limit === null ? `Клипов за месяц: ${used}` : `Клипы за месяц: ${used} из ${clipLimitText(limit)}`,
   unknownMap: "Неизвестная карта", newMatch: "Новый матч",
   rounds: (n) => ruPlural(n, "раунд", "раунда", "раундов"),
   round: (n) => `раунд ${n}`,
@@ -130,7 +125,7 @@ const ru: Copy = {
   paper: "Получать газету недели",
   news: "Получать новости",
   language: "Язык", accountTitle: "Аккаунт",
-  codes: "Коды матчей", month: "Клипы за месяц", yes: "введены", no: "не введены",
+  codes: "Коды матчей", yes: "введены", no: "не введены",
   steamNo: "не подключён",
   welcome: ["Вы играете.", "Клип найдём мы."],
   welcomeClip: "Вот такой клип вы получите", sampleLabel: "Пример клипа",
@@ -154,8 +149,6 @@ const enPlural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 const en: Copy = {
   matches: "Matches", clips: "Clips", achievements: "Awards", settings: "Settings", sections: "Sections",
-  usage: (used, limit) =>
-    limit === null ? `${enPlural(used, "clip")} this month` : `${used} of ${clipLimitText(limit)} clips this month`,
   unknownMap: "Unknown map", newMatch: "New match",
   rounds: (n) => enPlural(n, "round"),
   round: (n) => `round ${n}`,
@@ -203,7 +196,7 @@ const en: Copy = {
   paper: "Receive the weekly paper",
   news: "Receive news",
   language: "Language", accountTitle: "Account",
-  codes: "Match codes", month: "Clips this month", yes: "entered", no: "missing",
+  codes: "Match codes", yes: "entered", no: "missing",
   steamNo: "not connected",
   welcome: ["You play.", "We find the clip."],
   welcomeClip: "This is the clip you get", sampleLabel: "Sample clip",

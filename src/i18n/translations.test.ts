@@ -66,7 +66,6 @@ const momentKeys = [
   "subscriptionError",
   "subscriptionRequired",
   "subscriptionBillingUnavailable",
-  "subscriptionUsage",
   "subscriptionStorage",
   "telegramNotificationsTitle",
   "telegramNotificationsBotUnavailable",

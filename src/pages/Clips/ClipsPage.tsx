@@ -1,6 +1,8 @@
-import { clipLimitText } from "../../clipLimit";
+import { limitText, type LimitLanguage } from "../../../backend/src/highlights/limitText";
+import { clipLimitText, clipUsage } from "../../clipLimit";
 import { ClipSteps } from "../../ClipSteps";
 import ClipsEmptyState from "../../components/clips/ClipsEmptyState";
+import StorageNote from "../../components/clips/StorageNote";
 import VideoCard from "../../components/clips/VideoCard";
 import ClipsToolbar from "../../components/clips/ClipsToolbar";
 import MapArtwork from "../../components/maps/MapArtwork";
@@ -13,6 +15,7 @@ import {
   getSubscriptionOverview,
   createHighlightClip,
   deleteHighlightVideo,
+  setHighlightVideoKept,
   setHighlightVideoShared,
   retryHighlightRender,
   requestDemoAcquisition,
@@ -34,11 +37,6 @@ import type { Translations } from "../../i18n/types";
 import { clipErrorText } from "../../statistics/clipErrors";
 import { momentTitleKey } from "../../statistics/momentLabels";
 import { formatMatchScore } from "../Matches/matchUtils";
-
-function formatGigabytes(bytes: number): string {
-  // Plans are sold in decimal gigabytes: 2 GB is 2,000,000,000 bytes.
-  return `${(bytes / 1000 ** 3).toFixed(2)} GB`;
-}
 
 type ClipsPageProps = {
   filters: ClipFilter[];
@@ -103,6 +101,10 @@ function ClipsPage({
     momentId: string;
     code: string;
   } | null>(null);
+  const language = t.languageCode.toLowerCase() as LimitLanguage;
+  const limits = limitText[language];
+  const storage = subscription?.storage ?? null;
+  const clipUse = clipUsage(subscription);
   const completedRenders = faceitMoments.filter(
     (moment) => moment.render_status === "completed",
   ).length;
@@ -345,6 +347,14 @@ function ClipsPage({
     // The moment is free again and the storage has shrunk.
     void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
     if (momentAccountId) void refreshFaceitMoments(momentAccountId).catch(() => undefined);
+  };
+
+  const keepVideo = async (videoId: string, keep: boolean) => {
+    await setHighlightVideoKept(videoId, keep);
+    setVideos((current) => current.map((item) =>
+      item.video_id === videoId ? { ...item, is_kept: keep } : item));
+    // Another clip may be the first to go now.
+    void getSubscriptionOverview().then(setSubscription).catch(() => undefined);
   };
 
   const shareVideo = async (videoId: string, open: boolean) => {
@@ -698,6 +708,15 @@ function ClipsPage({
           <p className="match-detail-error" role="alert">{t.highlightLibraryError}</p>
         ) : libraryStatus === "ready" ? (
           <>
+            {storage && subscription && videos.length > 0 ? (
+              <StorageNote
+                language={language}
+                graceUntil={storage.grace_until}
+                full={storage.full}
+                allKept={storage.next_video_id === null}
+                limitBytes={subscription.usage.max_storage_bytes}
+              />
+            ) : null}
             {filtering ? (
               <div className="library-filters">
                 <label>
@@ -804,6 +823,8 @@ function ClipsPage({
                       video={video}
                       onDelete={() => deleteVideo(video.video_id)}
                       onShare={(open) => shareVideo(video.video_id, open)}
+                      onKeep={storage ? (keep) => keepVideo(video.video_id, keep) : undefined}
+                      goesFirst={storage?.full && storage.next_video_id === video.video_id}
                     />
                   ))}
                 </div>
@@ -842,21 +863,18 @@ function ClipsPage({
             <p className="muted">{t.subscriptionBillingUnavailable}</p>
             <div className="subscription-usage">
               <span>
-                {t.subscriptionUsage}:{" "}
-                {subscription.usage.reserved_highlights +
-                  subscription.usage.completed_highlights}
+                {limits.usage(clipUse.window_days)}: {clipUse.used}
                 {" / "}
-                {subscription.usage.monthly_highlight_limit === null
-                  ? "—"
-                  : clipLimitText(subscription.usage.monthly_highlight_limit)}
+                {clipUse.limit === null ? "—" : clipLimitText(clipUse.limit)}
               </span>
+              {clipUse.next_day ? <span>{limits.next(clipUse.next_day)}</span> : null}
               <span>
                 {t.storageUsed}:{" "}
-                {formatGigabytes(subscription.usage.stored_video_bytes)}
+                {limits.size(subscription.usage.stored_video_bytes)}
                 {" / "}
                 {subscription.usage.max_storage_bytes === null
                   ? "—"
-                  : formatGigabytes(subscription.usage.max_storage_bytes)}
+                  : limits.size(subscription.usage.max_storage_bytes)}
               </span>
             </div>
           </>

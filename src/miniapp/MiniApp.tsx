@@ -1,10 +1,14 @@
 import Backdrop from "../components/backdrop/Backdrop";
 import { newestMap, rememberMap } from "../components/backdrop/lastMap";
 import { SiteNotice } from "../notice/SiteNotice";
+import { limitText } from "../../backend/src/highlights/limitText";
 import { clipLimitText } from "../clipLimit";
+import KeepVideo from "../components/clips/KeepVideo";
+import StorageNote from "../components/clips/StorageNote";
 import { ClipSteps } from "../ClipSteps";
 import {
-  Award, Check, Clapperboard, Gift, Play, Settings2, Swords, UsersRound,
+  Award, Check, Clapperboard, Gift, Pin, Play, Send, Settings2, Share2, Smartphone, Swords, Trash2,
+  UsersRound,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { friendsText } from "../../backend/src/statistics/friendsText";
@@ -21,7 +25,9 @@ import MatchCard from "../components/match/MatchCard";
 import MatchDay from "../components/match/MatchDay";
 import { matchDays } from "../components/match/matchDays";
 import MatchRounds, { MatchFacts } from "../components/match/MatchRounds";
+import GradeMark from "../components/moments/GradeMark";
 import MatchTimeline from "../components/moments/MatchTimeline";
+import { pepper } from "../components/moments/pepper";
 import { telegramBotUrl } from "../features";
 import NoMatchCode from "../components/auth/NoMatchCode";
 import SteamGuide from "../components/auth/SteamGuide";
@@ -364,10 +370,11 @@ function ShareClip({ clip, t, onChange }: { clip: Clip; t: Copy; onChange: () =>
       ) : (
         <button
           type="button"
-          className="quiet second"
+          className="tool"
           disabled={working}
           onClick={() => void change(true)}
         >
+          <Share2 size={22} aria-hidden="true" />
           {t.share}
         </button>
       )}
@@ -376,8 +383,11 @@ function ShareClip({ clip, t, onChange }: { clip: Clip; t: Copy; onChange: () =>
   );
 }
 
-function ClipPage({ clip, t, onDeleted, onShared }: {
+function ClipPage({ clip, canKeep, language, t, onDeleted, onShared }: {
   clip: Clip;
+  /** Old clips are deleted by themselves, so marking one makes sense. */
+  canKeep: boolean;
+  language: AppLanguage;
   t: Copy;
   onDeleted: () => void;
   onShared: () => void;
@@ -388,6 +398,13 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
   const [error, setError] = useState<string | null>(null);
   const [broken, setBroken] = useState(false);
   const [removal, setRemoval] = useState<"idle" | "asking" | "working">("idle");
+  const [kept, setKept] = useState(clip.kept === true);
+  const keep = async (next: boolean) => {
+    const answer = await miniApi.keepClip(clip.id, next);
+    setKept(answer.kept);
+    feel("success");
+    onShared();
+  };
   const send = async (format: "wide" | "vertical") => {
     setSending(format);
     setError(null);
@@ -415,8 +432,9 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
       feel("error");
     }
   };
+  const grade = momentGrade(clip.type, clip.kills);
   return (
-    <main className={`player grade-${momentGrade(clip.type, clip.kills)}`}>
+    <main className={`player grade-${grade}`}>
       <video
         className={clip.isVertical ? "is-tall" : undefined}
         src={mediaUrl(clip.video)}
@@ -426,13 +444,29 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
         preload="metadata"
         onError={() => setBroken(true)}
       />
+      <div className="player-rim" aria-hidden="true" />
       {broken && <p className="problem" role="alert">{t.videoError}</p>}
-      <h1>{clip.title}</h1>
-      <p>
-        {clip.map ?? t.unknownMap}, {t.round(clip.round)}
-        {clip.weapon && `, ${formatWeaponName(clip.weapon)}`}
-      </p>
-      <p>{t.kills(clip.kills, clip.headshots)}</p>
+      <header>
+        <GradeMark grade={grade} />
+        <div>
+          <h1>{clip.title}</h1>
+          <p>
+            {clip.map ?? t.unknownMap}, {t.round(clip.round)}
+            {clip.weapon && `, ${formatWeaponName(clip.weapon)}`}
+          </p>
+        </div>
+      </header>
+      <div className="kill-row">
+        {/* A pepper for every kill, red ones for headshots. */}
+        <span aria-hidden="true">
+          {Array.from({ length: clip.kills }, (_, index) => (
+            <svg key={index} viewBox="-17 -34 38 52" className={index < clip.headshots ? "is-head" : ""}>
+              <path d={pepper} fill="currentColor" fillRule="evenodd" />
+            </svg>
+          ))}
+        </span>
+        <p>{t.kills(clip.kills, clip.headshots)}</p>
+      </div>
       {lastSent && (
         <p className="done" role="status">{lastSent === "sent" ? t.sent : t.sendQueued}</p>
       )}
@@ -443,26 +477,34 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
           disabled={sending !== null}
           onClick={() => void send("wide")}
         >
+          <Send size={20} aria-hidden="true" />
           {sending === "wide" ? t.sending : clip.isVertical ? t.sendVertical : t.send}
         </button>
       )}
-      {clip.hasVertical && !sent.vertical && (
-        <button
-          type="button"
-          className="quiet second"
-          disabled={sending !== null}
-          onClick={() => void send("vertical")}
-        >
-          {sending === "vertical" ? t.sending : t.sendVertical}
-        </button>
-      )}
       {error && <p className="problem" role="alert">{error}</p>}
-      <ShareClip clip={clip} t={t} onChange={onShared} />
-      {removal === "idle" ? (
-        <button type="button" className="remove" onClick={() => setRemoval("asking")}>
-          {t.remove}
-        </button>
-      ) : (
+      <div className="tools">
+        {clip.hasVertical && !sent.vertical && (
+          <button
+            type="button"
+            className="tool"
+            disabled={sending !== null}
+            onClick={() => void send("vertical")}
+          >
+            <Smartphone size={22} aria-hidden="true" />
+            {sending === "vertical" ? t.sending : t.sendVertical}
+          </button>
+        )}
+        {canKeep && <KeepVideo language={language} kept={kept} onKeep={keep} />}
+        <ShareClip clip={clip} t={t} onChange={onShared} />
+        {removal === "idle" && (
+          <button type="button" className="tool remove" onClick={() => setRemoval("asking")}>
+            <Trash2 size={22} aria-hidden="true" />
+            {t.remove}
+          </button>
+        )}
+      </div>
+      {canKeep && <p className="tools-note">{limitText[language].keepNote}</p>}
+      {removal !== "idle" && (
         <div className="note">
           <p>{t.removeAsk}</p>
           <div className="choices">
@@ -489,8 +531,10 @@ function ClipPage({ clip, t, onDeleted, onShared }: {
   );
 }
 
-function ClipList({ clips, t, language, onWatch, onMatches }: {
+function ClipList({ clips, firstToGo, t, language, onWatch, onMatches }: {
   clips: Clip[];
+  /** The clip a new one replaces, when there is no room left. */
+  firstToGo: string | null;
   t: Copy;
   language: AppLanguage;
   onWatch: (id: string) => void;
@@ -513,13 +557,25 @@ function ClipList({ clips, t, language, onWatch, onMatches }: {
           <button type="button" onClick={() => onWatch(clip.id)}>
             <span className="picture">
               {clip.picture && <img src={mediaUrl(clip.picture)} alt="" loading="lazy" />}
-              <Play size={26} aria-hidden="true" />
+              <span className="shelf-time" aria-label={t.seconds(clip.seconds)}>
+                <Play size={14} aria-hidden="true" />
+                {`${Math.floor(clip.seconds / 60)}:${String(Math.round(clip.seconds) % 60).padStart(2, "0")}`}
+              </span>
+              {clip.kept && (
+                <span className="shelf-pin" role="img" aria-label={limitText[language].kept}>
+                  <Pin size={16} aria-hidden="true" />
+                </span>
+              )}
+              <span className="shelf-title">
+                <GradeMark grade={momentGrade(clip.type, clip.kills)} />
+                <strong>{clip.title}</strong>
+              </span>
             </span>
-            <strong>{clip.title}</strong>
             <span>
               {clip.map ?? t.unknownMap}, {t.round(clip.round)}
             </span>
-            <span>{t.seconds(clip.seconds)}, {dayText(clip.createdAt, language)}</span>
+            <span>{dayText(clip.createdAt, language)}</span>
+            {clip.id === firstToGo && <span className="shelf-first">{limitText[language].goesFirst}</span>}
           </button>
         </li>
       ))}
@@ -616,7 +672,7 @@ function SettingsPage({ me, account, t, onSave }: {
         <div><dt>Steam</dt><dd>{account.steamLinked ? account.steamName ?? "Steam" : t.steamNo}</dd></div>
         <div><dt>{t.codes}</dt><dd>{account.matchCodesSaved ? t.yes : t.no}</dd></div>
         <div>
-          <dt>{t.month}</dt>
+          <dt>{limitText[me.language].usage(account.clipDays ?? null)}</dt>
           <dd>{account.clipsUsed}{account.clipLimit !== null && ` / ${clipLimitText(account.clipLimit)}`}</dd>
         </div>
       </dl>
@@ -802,6 +858,8 @@ function Home({ me, account, t, reloadMe }: {
           <ClipPage
             key={clipId}
             clip={opened}
+            canKeep={Boolean(account.storage)}
+            language={me.language}
             t={t}
             onShared={refresh}
             onDeleted={() => {
@@ -835,7 +893,20 @@ function Home({ me, account, t, reloadMe }: {
         <main aria-busy={loading}>
           <SiteNotice language={me.language} />
           <h1>{tab === "matches" ? t.matches : t.clips}</h1>
-          <p className="usage">{t.usage(account.clipsUsed, account.clipLimit)}</p>
+          <p className="usage">
+            {limitText[me.language].usage(account.clipDays ?? null)}: {account.clipsUsed}
+            {account.clipLimit !== null && ` / ${clipLimitText(account.clipLimit)}`}
+            {account.nextClipDay && `. ${limitText[me.language].next(account.nextClipDay).replace("-", "-\u2060")}`}
+          </p>
+          {tab === "clips" && account.storage && (data?.clips.length ?? 0) > 0 && (
+            <StorageNote
+              language={me.language}
+              graceUntil={account.storage.graceUntil}
+              full={account.storage.full}
+              allKept={account.storage.nextVideoId === null}
+              limitBytes={account.storage.limitBytes}
+            />
+          )}
           {error && <Failure code={error} t={t} onRetry={refresh} />}
           {tab === "matches" && !ready && (
             <>
@@ -852,6 +923,7 @@ function Home({ me, account, t, reloadMe }: {
               <ClipList
                 clips={data.clips}
                 t={t}
+                firstToGo={account.storage?.full ? account.storage.nextVideoId : null}
                 language={me.language}
                 onWatch={watch}
                 onMatches={() => setTab("matches")}

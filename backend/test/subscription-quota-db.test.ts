@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import test from "node:test";
 import {
   lockActiveSubscriptionPlan,
-  reserveMonthlyHighlight,
+  reserveClips,
 } from "../src/highlights/subscriptions.js";
 import { pool } from "../src/db/pool.js";
 
@@ -38,8 +38,8 @@ test("PostgreSQL monthly reservations serialize and enforce the configured limit
     await client.query("BEGIN");
     const activePlan = await lockActiveSubscriptionPlan(client, userId);
     assert.equal(activePlan?.monthlyHighlightLimit, 1);
-    assert.ok("periodStart" in await reserveMonthlyHighlight(client, userId, 1));
-    assert.deepEqual(await reserveMonthlyHighlight(client, userId, 1), { code: "monthly_highlight_limit_reached" });
+    assert.ok("periodStart" in await reserveClips(client, userId, activePlan!));
+    assert.deepEqual(await reserveClips(client, userId, activePlan!), { code: "monthly_highlight_limit_reached" });
     await client.query("ROLLBACK");
   } finally {
     client.release();

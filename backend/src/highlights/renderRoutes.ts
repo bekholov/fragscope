@@ -4,9 +4,10 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { pool } from "../db/pool.js";
 import { takeWelcomeClip } from "../db/welcomeClips.js";
+import { hasRoomForClips } from "./clipStorage.js";
 import {
   lockActiveSubscriptionPlan,
-  reserveMonthlyHighlight,
+  reserveClips,
 } from "./subscriptions.js";
 
 export const roundParams = z.object({
@@ -137,16 +138,15 @@ export async function createUserClipJob(
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "rendering_disabled" };
     }
+    if (!(await hasRoomForClips(client, userId, plan, cost))) {
+      await client.query("ROLLBACK");
+      return { ok: false, statusCode: 409, code: "video_storage_limit_reached" };
+    }
     if (gift && !(await takeWelcomeClip(client, userId))) {
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "welcome_clip_taken" };
     }
-    const reserved = await reserveMonthlyHighlight(
-      client,
-      userId,
-      plan.monthlyHighlightLimit,
-      cost,
-    );
+    const reserved = await reserveClips(client, userId, plan, cost);
     if ("code" in reserved) {
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: reserved.code };
@@ -156,8 +156,8 @@ export async function createUserClipJob(
       `INSERT INTO highlight_render_jobs
          (highlight_job_id, moment_id, parse_id, user_id, status, stage,
           entitlement_reserved, quota_period_start, source_provider, is_automatic, with_voices,
-          video_format, clip_cost)
-       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6, $7, $8, $9, $10)
+          video_format, clip_cost, quota_day, bonus_clips)
+       VALUES ($1, $2, $3, $4, 'queued', 'capture', TRUE, $5, $6, $7, $8, $9, $10, $11, $12)
        ON CONFLICT (moment_id) DO NOTHING
        RETURNING id`,
       [
@@ -171,6 +171,8 @@ export async function createUserClipJob(
         voices,
         format,
         cost,
+        reserved.day,
+        reserved.bonus,
       ],
     );
     if (!inserted.rowCount) {
@@ -271,12 +273,11 @@ export async function retryUserRenderJob(
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: "rendering_disabled" };
     }
-    const reserved = await reserveMonthlyHighlight(
-      client,
-      userId,
-      plan.monthlyHighlightLimit,
-      job.clip_cost,
-    );
+    if (!(await hasRoomForClips(client, userId, plan, job.clip_cost))) {
+      await client.query("ROLLBACK");
+      return { ok: false, statusCode: 409, code: "video_storage_limit_reached" };
+    }
+    const reserved = await reserveClips(client, userId, plan, job.clip_cost);
     if ("code" in reserved) {
       await client.query("ROLLBACK");
       return { ok: false, statusCode: 409, code: reserved.code };
@@ -287,12 +288,12 @@ export async function retryUserRenderJob(
        SET status = 'queued', stage = 'capture', progress = 0,
            attempts = 0, next_run_at = NOW(), error_code = NULL,
            entitlement_error_code = NULL, entitlement_reserved = TRUE,
-           quota_period_start = $2, locked_at = NULL,
+           quota_period_start = $2, quota_day = $4, bonus_clips = $5, locked_at = NULL,
            lease_expires_at = NULL, locked_by = NULL,
            completed_at = NULL, updated_at = NOW(),
            is_automatic = FALSE, failure_notified_at = NULL
        WHERE id = $1 AND user_id = $3`,
-      [renderJobId, reserved.periodStart, userId],
+      [renderJobId, reserved.periodStart, userId, reserved.day, reserved.bonus],
     );
     await client.query(
       `UPDATE highlight_jobs

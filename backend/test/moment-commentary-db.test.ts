@@ -308,10 +308,13 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
     assert.ok((days.at(-1)?.users ?? 0) >= 2 && (days.at(-1)?.matches ?? 0) >= 1);
     // Names, both ids and wildcards typed as plain letters.
     for (const search of [steamId, telegramId]) {
-      assert.deepEqual((await adminPanelStore.users(search, 5, 0)).map((item) => item.id), [userId]);
+      assert.deepEqual((await adminPanelStore.users(search, "all", 5, 0)).map((item) => item.id), [userId]);
     }
-    assert.ok((await adminPanelStore.users("aLi", 100, 0)).some((item) => item.id === userId));
-    assert.ok(!(await adminPanelStore.users("%", 100, 0)).some((item) => item.id === userId));
+    assert.ok((await adminPanelStore.users("aLi", "all", 100, 0)).some((item) => item.id === userId));
+    assert.ok(!(await adminPanelStore.users("%", "all", 100, 0)).some((item) => item.id === userId));
+    assert.deepEqual(await adminPanelStore.countUsers(steamId), { all: 1, played: 1, waiting: 0, blocked: 0 });
+    assert.equal((await adminPanelStore.users(steamId, "played", 5, 0)).length, 1);
+    assert.equal((await adminPanelStore.users(steamId, "waiting", 5, 0)).length, 0);
     const person = await adminPanelStore.user(userId);
     assert.equal(person?.steamId, steamId);
     assert.equal(person?.clipLimit, 5);
@@ -354,6 +357,9 @@ test("PostgreSQL commentary is cached, limited and private; the bot sees the sam
       notificationsEnabled: true,
       clipsUsed: 1,
       clipLimit: 5,
+      clipDays: null,
+      nextClipDay: null,
+      storage: null,
       matches: 1,
       moments: 1,
     });

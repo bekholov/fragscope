@@ -54,8 +54,9 @@ export function Failure({ code, onRetry }: { code: string; onRetry: () => void }
   );
 }
 
-export function Page({ title, loading, reload, children }: {
+export function Page({ title, count, loading, reload, children }: {
   title: string;
+  count?: number;
   loading: boolean;
   reload: () => void;
   children: ReactNode;
@@ -63,7 +64,7 @@ export function Page({ title, loading, reload, children }: {
   return (
     <main aria-busy={loading}>
       <div className="page-title">
-        <h1>{title}</h1>
+        <h1>{title}{count !== undefined && <span className="title-count"> {count}</span>}</h1>
         <button type="button" className="reload" onClick={reload} aria-label="Yangilash">
           <RefreshCw size={20} className={loading ? "is-turning" : ""} aria-hidden="true" />
         </button>

@@ -381,3 +381,10 @@ summary.connection-head:focus-visible {
     padding-left: 16px;
   }
 }
+
+.passport-usage small {
+  display: block;
+  margin-top: 8px;
+  color: var(--dim);
+  font-size: 14px;
+}

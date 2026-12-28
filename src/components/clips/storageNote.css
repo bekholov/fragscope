@@ -1,0 +1,10 @@
+.storage-note {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  border-left: 3px solid var(--grade-rare);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--grade-rare) 12%, var(--panel));
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.5;
+}

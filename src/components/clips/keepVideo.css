@@ -1,0 +1,38 @@
+.clip-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clip-keep:hover {
+  background: var(--line);
+  color: var(--text);
+}
+
+.clip-keep.is-kept {
+  color: var(--grade-rare);
+}
+
+.clip-keep.is-kept svg {
+  fill: currentColor;
+}
+
+.clip-keep-error {
+  flex-basis: 100%;
+  order: 2;
+  margin: 0;
+  padding: 0 8px 6px 0;
+  color: #ff9a94;
+  font-size: 14px;
+  line-height: 1.4;
+}

@@ -321,3 +321,13 @@
 .clip-share-panel button span {
   color: inherit;
 }
+
+.clip-goes-first {
+  flex-basis: 100%;
+  order: 2;
+  margin: 0;
+  padding: 0 8px 6px 0;
+  color: #ff9a94;
+  font-size: 14px;
+  line-height: 1.4;
+}

@@ -15,6 +15,8 @@ test("subscription overview is authenticated and scoped to the session user", as
         billingConfigured: false,
         subscription: null,
         plans: [],
+        clips: { used: 0, limit: null, window_days: null, next_day: null },
+        storage: null,
         usage: {
           reserved_highlights: 0,
           completed_highlights: 0,

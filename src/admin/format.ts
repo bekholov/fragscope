@@ -53,6 +53,8 @@ const errorNames: Record<string, string> = {
   demo_expired: "Demo eskirgan, undan endi klip yozib bo‘lmaydi.",
   retry_limit_exceeded: "Hamma urinishlar muvaffaqiyatsiz tugadi.",
   monthly_highlight_limit_reached: "Foydalanuvchining oylik limiti tugagan.",
+  clip_day_limit_reached: "Foydalanuvchining kunlik limiti tugagan.",
+  clip_two_day_limit_reached: "Foydalanuvchining 2 kunlik limiti tugagan.",
   monthly_highlight_limit_short: "Ikkita video uchun limiti yetmaydi.",
   subscription_required: "Foydalanuvchida faol tarif yo‘q.",
   clip_boundaries_unavailable: "Bu momentning klip chegarasi yo‘q.",
@@ -137,6 +139,10 @@ export const switchNames: Record<SwitchName, { title: string; off: string }> = {
   match_search: {
     title: "Steamdan yangi match qidirish",
     off: "O‘chirilsa, yangi matchlar qidirilmaydi. Yoqilganda qolganlari topiladi.",
+  },
+  plus: {
+    title: "Plus tarifi va yangi limitlar",
+    off: "Yoqilsa, bepul tarif 2 kunda 1 klip va 500 MB, Plus kuniga 10 klip va 15 GB bo‘ladi. O‘chirilsa, hammada oylik limit qoladi.",
   },
 };
 

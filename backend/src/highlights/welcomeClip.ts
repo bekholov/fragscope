@@ -47,9 +47,9 @@ export async function queueWelcomeClip(highlightJobId: string): Promise<Reported
     const result = await createUserMomentClip(moment.user_id, moment.moment_id, { gift: true });
     if (result.ok || result.code === "clip_already_requested") return "recording";
   }
-  const { usage } = await getSubscriptionOverview(moment.user_id);
-  const used = usage.reserved_highlights + usage.completed_highlights;
-  return usage.monthly_highlight_limit !== null && used >= usage.monthly_highlight_limit
+  const { clips } = await getSubscriptionOverview(moment.user_id);
+  // "limit" speaks of the month; a limit of days is over before the demo is.
+  return clips.window_days === null && clips.limit !== null && clips.used >= clips.limit
     ? "limit"
     : "pick";
 }

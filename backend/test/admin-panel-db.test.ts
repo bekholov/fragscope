@@ -8,7 +8,7 @@ import { clipRefusal, isSwitchedOn } from "../src/admin/siteSwitches.js";
 import { takeServiceAlerts } from "../src/background/ownerAlerts.js";
 import { findOrCreateProviderUser, SignInRefused } from "../src/db/identity.js";
 import { pool } from "../src/db/pool.js";
-import { getSubscriptionOverview, reserveMonthlyHighlight } from "../src/highlights/subscriptions.js";
+import { getSubscriptionOverview, reserveClips } from "../src/highlights/subscriptions.js";
 import { telegramBotStore } from "../src/highlights/telegramBotStore.js";
 
 const skip = process.env.RUN_DATABASE_TESTS === "true"
@@ -43,7 +43,7 @@ test("the owner's actions change the real rows", { skip }, async () => {
     const client = await pool.connect();
     try {
       let taken = 0;
-      while (taken < 20 && "periodStart" in await reserveMonthlyHighlight(client, userId, 5)) taken += 1;
+      while (taken < 20 && "periodStart" in await reserveClips(client, userId, { monthlyHighlightLimit: 5, window: null })) taken += 1;
       assert.equal(taken, 7);
     } finally {
       client.release();

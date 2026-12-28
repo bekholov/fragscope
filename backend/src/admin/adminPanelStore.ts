@@ -81,10 +81,15 @@ export type AdminUser = {
   clips: number;
   lastMatchAt: Date | null;
   blocked: boolean;
+  avatar: string | null;
+  codesSaved: boolean;
 };
 
+/** Which people the list shows: all, those with a match, without one, blocked. */
+export const userGroups = ["all", "played", "waiting", "blocked"] as const;
+export type UserGroup = (typeof userGroups)[number];
+
 export type AdminUserDetail = AdminUser & {
-  codesSaved: boolean;
   lastSyncedAt: Date | null;
   syncError: string | null;
   plan: string | null;
@@ -117,13 +122,14 @@ export type AdminPanelStore = {
   log(before: string | null, limit: number): Promise<AdminLogEntry[]>;
   record(adminId: string, action: string, subject: string | null): Promise<void>;
   userName(userId: string): Promise<string | null>;
-  users(search: string, limit: number, offset: number): Promise<AdminUser[]>;
+  users(search: string, group: UserGroup, limit: number, offset: number): Promise<AdminUser[]>;
+  countUsers(search: string): Promise<Record<UserGroup, number>>;
   user(userId: string): Promise<AdminUserDetail | null>;
 };
 
 const linkedAccounts = `
   LEFT JOIN LATERAL (
-    SELECT id, display_name, provider_user_id FROM provider_accounts
+    SELECT id, display_name, provider_user_id, avatar_url FROM provider_accounts
     WHERE user_id = u.id AND provider = 'steam'
       AND (linkage_status = 'verified' OR verified_at IS NOT NULL)
     LIMIT 1
@@ -140,7 +146,19 @@ const userColumns = `u.id, u.created_at AS "createdAt",
   (SELECT COUNT(*) FROM faceit_demo_parses parsed WHERE parsed.user_id = u.id)::int AS "matches",
   (SELECT COUNT(*) FROM highlight_videos video WHERE video.user_id = u.id)::int AS "clips",
   (SELECT MAX(parsed_at) FROM faceit_demo_parses parsed WHERE parsed.user_id = u.id) AS "lastMatchAt",
-  u.blocked_at IS NOT NULL AS "blocked"`;
+  u.blocked_at IS NOT NULL AS "blocked", steam.avatar_url AS "avatar",
+  EXISTS (SELECT 1 FROM steam_match_credentials codes WHERE codes.provider_account_id = steam.id) AS "codesSaved"`;
+
+const hasMatch = "EXISTS (SELECT 1 FROM faceit_demo_parses parsed WHERE parsed.user_id = u.id)";
+
+// $1 is what was typed, $2 the same with the signs of LIKE escaped.
+const foundUsers = `($1::text = ''
+  OR steam.display_name ILIKE '%' || $2::text || '%'
+  OR telegram.display_name ILIKE '%' || $2::text || '%'
+  OR steam.provider_user_id = $1::text
+  OR telegram.provider_user_id = $1::text)`;
+
+const likeText = (search: string) => search.replace(/[\\%_]/g, "\\$&");
 
 // R2 is asked at most once a minute.
 let backupCheck: { at: number; result: Promise<Pick<AdminSystem, "lastBackupAt" | "clipFiles">> } | null = null;
@@ -306,30 +324,43 @@ export const adminPanelStore: AdminPanelStore = {
     return result.rows[0]?.name ?? null;
   },
 
-  async users(search, limit, offset) {
+  async users(search, group, limit, offset) {
     const result = await pool.query<AdminUser>(
       `SELECT ${userColumns}
        FROM users u ${linkedAccounts}
-       WHERE $1::text = ''
-          OR steam.display_name ILIKE '%' || $2::text || '%'
-          OR telegram.display_name ILIKE '%' || $2::text || '%'
-          OR steam.provider_user_id = $1::text
-          OR telegram.provider_user_id = $1::text
+       WHERE ${foundUsers}
+         AND CASE $5::text
+           WHEN 'played' THEN ${hasMatch}
+           WHEN 'waiting' THEN NOT ${hasMatch}
+           WHEN 'blocked' THEN u.blocked_at IS NOT NULL
+           ELSE TRUE
+         END
        ORDER BY u.created_at DESC, u.id
        LIMIT $3 OFFSET $4`,
-      [search, search.replace(/[\\%_]/g, "\\$&"), limit, offset],
+      [search, likeText(search), limit, offset, group],
     );
     return result.rows;
   },
 
+  async countUsers(search) {
+    const result = await pool.query<Record<UserGroup, number>>(
+      `SELECT COUNT(*)::int AS "all",
+              (COUNT(*) FILTER (WHERE ${hasMatch}))::int AS "played",
+              (COUNT(*) FILTER (WHERE NOT ${hasMatch}))::int AS "waiting",
+              (COUNT(*) FILTER (WHERE u.blocked_at IS NOT NULL))::int AS "blocked"
+       FROM users u ${linkedAccounts}
+       WHERE ${foundUsers}`,
+      [search, likeText(search)],
+    );
+    return result.rows[0];
+  },
+
   async user(userId) {
     const result = await pool.query<AdminUser & {
-      codesSaved: boolean;
       lastSyncedAt: Date | null;
       syncError: string | null;
     }>(
       `SELECT ${userColumns},
-              credentials.provider_account_id IS NOT NULL AS "codesSaved",
               credentials.last_synced_at AS "lastSyncedAt",
               credentials.sync_error_code AS "syncError"
        FROM users u ${linkedAccounts}
@@ -341,16 +372,18 @@ export const adminPanelStore: AdminPanelStore = {
     const row = result.rows[0];
     if (!row) return null;
     const problems = await adminPanelStore.problems(userId);
-    const { subscription, usage, plans } = await getSubscriptionOverview(userId);
+    const { subscription, usage, clips, plans } = await getSubscriptionOverview(userId);
     return {
       ...row,
       plan: subscription?.display_name ?? null,
       planCode: subscription?.plan_code ?? null,
       plans: plans.map((plan) => ({
-        code: plan.plan_code, name: plan.display_name, clips: plan.monthly_highlight_limit,
+        code: plan.plan_code, name: plan.display_name, 
+        clips: plan.window_clips ?? plan.monthly_highlight_limit, days: plan.window_days,
       })),
-      clipsUsed: usage.reserved_highlights + usage.completed_highlights,
-      clipLimit: usage.monthly_highlight_limit,
+      clipsUsed: clips.used,
+      clipLimit: clips.limit,
+      clipDays: clips.window_days,
       storageBytes: usage.stored_video_bytes,
       problems,
     };

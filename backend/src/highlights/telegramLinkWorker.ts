@@ -21,6 +21,8 @@ import {
 } from "./telegramBot.js";
 import { rewardInvites, tellInviters } from "../statistics/invites.js";
 import { sendWeeklyPapers } from "../statistics/weeklyPaper.js";
+import { trimStorage, warnAboutStorage } from "./clipStorage.js";
+import { closeEndedPlans } from "./subscriptions.js";
 import { updateProgressMessages } from "./telegramProgress.js";
 import { forgetOldSupport, supportStore } from "./supportStore.js";
 import { telegramBotStore } from "./telegramBotStore.js";
@@ -154,6 +156,13 @@ export async function runTelegramLinkWorker(settings: {
             await tellInviters(call, onSendError);
           } catch (error) {
             logWorkerError("telegram_link_worker_invites", error, options.token);
+          }
+          try {
+            await closeEndedPlans();
+            await warnAboutStorage(call, onSendError, siteUrl);
+            await trimStorage();
+          } catch (error) {
+            logWorkerError("telegram_link_worker_storage", error, options.token);
           }
           try {
             await sendWeeklyPapers(call, onSendError);

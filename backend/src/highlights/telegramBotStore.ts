@@ -13,6 +13,7 @@ import type { AppLanguage } from "./momentText.js";
 import { retryUserRenderJob, type ClipChoices } from "./renderRoutes.js";
 import { faceitDemoPrefix } from "./steamDemoImport.js";
 import { createUserMomentClip, createUserRoundClip } from "./roundClip.js";
+import { keepClip } from "./clipStorage.js";
 import { shareClip, unshareClip } from "./clipSharing.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { getSubscriptionOverview } from "./subscriptions.js";
@@ -38,6 +39,12 @@ export type BotAccount = {
   notificationsEnabled: boolean;
   clipsUsed: number;
   clipLimit: number | null;
+  /** Null while the limit is a monthly one. */
+  clipDays: number | null;
+  /** The day the next clip comes, when none is left now. */
+  nextClipDay: string | null;
+  /** Null while a full storage simply takes no more clips. */
+  storage: { graceUntil: string | null; nextVideoId: string | null; full: boolean; limitBytes: number } | null;
   matches: number;
   moments: number;
 };
@@ -96,6 +103,7 @@ export type TelegramBotStore = {
   clip(userId: string, videoId: string): Promise<BotClip | null>;
   queueClip(userId: string, videoId: string, vertical: boolean): Promise<boolean>;
   deleteClip(userId: string, videoId: string): Promise<boolean>;
+  keepClip(userId: string, videoId: string, keep: boolean): Promise<boolean>;
   shareClip(userId: string, videoId: string): Promise<string | null>;
   unshareClip(userId: string, videoId: string): Promise<boolean>;
   setNotifications(userId: string, enabled: boolean): Promise<void>;
@@ -218,15 +226,23 @@ export const telegramBotStore: TelegramBotStore = {
     );
     const row = result.rows[0];
     if (!row) return null;
-    const { usage } = await getSubscriptionOverview(row.user_id);
+    const { clips, storage, usage } = await getSubscriptionOverview(row.user_id);
     return {
       userId: row.user_id,
       steamName: row.steam_name,
       steamLinked: row.steam_linked,
       matchCodesSaved: row.codes_saved,
       notificationsEnabled: row.notifications,
-      clipsUsed: usage.reserved_highlights + usage.completed_highlights,
-      clipLimit: usage.monthly_highlight_limit,
+      clipsUsed: clips.used,
+      clipLimit: clips.limit,
+      clipDays: clips.window_days,
+      nextClipDay: clips.next_day,
+      storage: storage && {
+        graceUntil: storage.grace_until?.toISOString() ?? null,
+        nextVideoId: storage.next_video_id,
+        full: storage.full,
+        limitBytes: usage.max_storage_bytes ?? 0,
+      },
       matches: row.matches,
       moments: row.moments,
     };
@@ -369,6 +385,7 @@ export const telegramBotStore: TelegramBotStore = {
   },
 
   deleteClip: (userId, videoId) => deleteUserHighlightVideo(userId, videoId),
+  keepClip,
   shareClip,
   unshareClip,
 

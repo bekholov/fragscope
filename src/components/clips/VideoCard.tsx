@@ -1,5 +1,6 @@
 import { Download, Play } from "lucide-react";
 import { useId, useState } from "react";
+import { limitText, type LimitLanguage } from "../../../backend/src/highlights/limitText";
 import type { Translations } from "../../i18n/types";
 import type { HighlightVideo } from "../../statistics/api";
 import { momentGrade } from "../../statistics/momentGrade";
@@ -9,6 +10,7 @@ import { formatMapName } from "../maps/mapName";
 import GradeMark from "../moments/GradeMark";
 import "../moments/moments.css";
 import DeleteVideo from "./DeleteVideo";
+import KeepVideo from "./KeepVideo";
 import ShareVideo from "./ShareVideo";
 import "./videoCard.css";
 
@@ -17,6 +19,10 @@ type VideoCardProps = {
   video: HighlightVideo;
   onDelete: () => Promise<void>;
   onShare: (open: boolean) => Promise<void>;
+  /** Missing while nothing is deleted by itself. */
+  onKeep?: (keep: boolean) => Promise<void>;
+  /** The next clip takes its place. */
+  goesFirst?: boolean;
 };
 
 function formatDuration(durationMs: number): string {
@@ -69,9 +75,10 @@ function DownloadMenu({ t, video }: Pick<VideoCardProps, "t" | "video">) {
   );
 }
 
-function VideoCard({ t, video, onDelete, onShare }: VideoCardProps) {
+function VideoCard({ t, video, onDelete, onShare, onKeep, goesFirst = false }: VideoCardProps) {
   const [playing, setPlaying] = useState(false);
   const title = t[momentTitleKey[video.moment_type]];
+  const language = t.languageCode.toLowerCase() as LimitLanguage;
   const grade = momentGrade(video.moment_type, video.kill_count);
 
   return (
@@ -121,8 +128,12 @@ function VideoCard({ t, video, onDelete, onShare }: VideoCardProps) {
           <div><dt>{t.highlightScore}</dt><dd>{video.score ?? "—"}</dd></div>
         </dl>
         <DownloadMenu t={t} video={video} />
+        {onKeep ? (
+          <KeepVideo language={language} kept={video.is_kept === true} onKeep={onKeep} />
+        ) : null}
         <ShareVideo t={t} path={video.share_path} onShare={onShare} />
         <DeleteVideo t={t} onDelete={onDelete} />
+        {goesFirst ? <p className="clip-goes-first">{limitText[language].goesFirst}</p> : null}
       </footer>
     </article>
   );

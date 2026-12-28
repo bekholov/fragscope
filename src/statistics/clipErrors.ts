@@ -6,6 +6,9 @@ export function clipErrorText(error: unknown, t: Translations): string {
   const known: Record<string, string> = {
     capture_adapter_not_configured: t.clipErrorUnavailable,
     monthly_highlight_limit_reached: t.clipErrorMonthlyLimit,
+    clip_day_limit_reached: t.clipErrorDayLimit,
+    clip_two_day_limit_reached: t.clipErrorTwoDayLimit,
+    video_storage_limit_reached: t.clipErrorAllKept,
     monthly_highlight_limit_short: t.clipErrorLimitShort,
     subscription_required: t.subscriptionRequired,
     clips_paused: t.clipErrorPaused,

@@ -10,10 +10,16 @@ import {
 } from "./clipDesign.js";
 import { loadVoices, mixVoices, voiceRate, type Phrase } from "./clipVoices.js";
 import type { KillTag } from "./demoEventModel.js";
+import { todayInTashkent } from "./clipProgress.js";
+import { makeRoom } from "./clipStorage.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { createVideoStorage } from "./r2VideoStorage.js";
 import type { ClipFormat } from "./renderRoutes.js";
 import { LocalPrivateDemoStorage } from "./storage.js";
+import {
+  closeEndedPlans, lockActiveSubscriptionPlan, settleClips, type ClipQuota,
+} from "./subscriptions.js";
+import { removeClipFiles, type RemovedClip } from "./videoDeletion.js";
 import {
   getDefaultVideoTempRoot,
   LocalPrivateVideoStorage,
@@ -37,6 +43,8 @@ type RenderJob = {
   tick_rate: number | null;
   player_steam_id: string;
   quota_period_start: string;
+  quota_day: string | null;
+  bonus_clips: number;
   entitlement_reserved: boolean;
   attempts: number;
   max_attempts: number;
@@ -72,11 +80,8 @@ async function recoverExhaustedRenderJobs(): Promise<void> {
   let expired: Array<{
     id: string;
     highlight_job_id: string;
-    user_id: string;
-    quota_period_start: string;
     entitlement_reserved: boolean;
-    clip_cost: number;
-  }>;
+  } & ClipQuota>;
   try {
     await client.query("BEGIN");
     const result = await client.query(
@@ -88,18 +93,12 @@ async function recoverExhaustedRenderJobs(): Promise<void> {
          AND (lease_expires_at IS NULL OR lease_expires_at <= NOW())
          AND attempts >= max_attempts
        RETURNING id, highlight_job_id, user_id, quota_period_start::text,
-                 entitlement_reserved, clip_cost`,
+                 quota_day::text, bonus_clips, entitlement_reserved, clip_cost`,
     );
     expired = result.rows;
     for (const row of expired) {
       if (row.entitlement_reserved) {
-        await client.query(
-          `UPDATE user_monthly_usage
-           SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
-               updated_at = NOW()
-           WHERE user_id = $1 AND period_start = $2`,
-          [row.user_id, row.quota_period_start, row.clip_cost],
-        );
+        await settleClips(client, row);
         await client.query(
           `UPDATE highlight_render_jobs SET entitlement_reserved = FALSE
            WHERE id = $1 AND status = 'failed'
@@ -126,11 +125,8 @@ async function blockUnrunnableRenderJobs(): Promise<void> {
   let blocked: Array<{
     id: string;
     highlight_job_id: string;
-    user_id: string;
-    quota_period_start: string;
     entitlement_reserved: boolean;
-    clip_cost: number;
-  }>;
+  } & ClipQuota>;
   try {
     await client.query("BEGIN");
     const result = await client.query(
@@ -179,18 +175,10 @@ async function blockUnrunnableRenderJobs(): Promise<void> {
          ))
        RETURNING render.id, render.highlight_job_id, render.user_id,
                  render.quota_period_start::text, TRUE AS entitlement_reserved,
-                 render.clip_cost`,
+                 render.quota_day::text, render.bonus_clips, render.clip_cost`,
     );
     blocked = result.rows;
-    for (const row of blocked) {
-      await client.query(
-        `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
-             updated_at = NOW()
-         WHERE user_id = $1 AND period_start = $2`,
-        [row.user_id, row.quota_period_start, row.clip_cost],
-      );
-    }
+    for (const row of blocked) await settleClips(client, row);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -247,6 +235,8 @@ export async function claimNextRenderJob(
   leaseSeconds: number,
 ): Promise<RenderJob | null> {
   await recoverExhaustedRenderJobs();
+  // A clip still in the queue goes on under the free plan.
+  await closeEndedPlans();
   await blockUnrunnableRenderJobs();
   const client = await pool.connect();
   try {
@@ -275,8 +265,14 @@ export async function claimNextRenderJob(
              AND active_render.status = 'processing'
              AND active_render.lease_expires_at > NOW()
          )
-       -- Whoever has waited longest goes first, as the queue shown to people says.
-       ORDER BY waiting.next_run_at, waiting.created_at,
+       -- Whoever got fewer clips today goes first once plans count by the day,
+       -- then whoever has waited longest. clipProgress.ts shows the same order.
+       ORDER BY (
+           SELECT COUNT(*) FROM highlight_render_jobs made
+           JOIN site_switches sale ON sale.name = 'plus' AND sale.enabled
+           WHERE made.user_id = subscription.user_id AND made.status = 'completed'
+             AND made.completed_at >= ${todayInTashkent}
+         ), waiting.next_run_at, waiting.created_at,
          subscription.period_start DESC, subscription.created_at DESC
        FOR UPDATE OF subscription, plan SKIP LOCKED
        LIMIT 1`,
@@ -322,7 +318,7 @@ export async function claimNextRenderJob(
        acquisition.sha256 AS demo_sha256,
        moment.clip_start_tick, moment.clip_end_tick, moment.clip_start_ms,
        moment.clip_end_ms, moment.player_steam_id, parsed.tick_rate,
-       render.quota_period_start::text,
+       render.quota_period_start::text, render.quota_day::text, render.bonus_clips,
        render.entitlement_reserved, render.attempts, render.max_attempts,
        render.with_voices, render.video_format, render.clip_cost`,
       [renderId, leaseSeconds, workerId, userId],
@@ -800,7 +796,8 @@ async function publishValidatedVideo(
   vertical: StoredVideo | null,
   metadata: Awaited<ReturnType<typeof probeVideo>>,
 ): Promise<{ verticalKept: boolean }> {
-  let verticalKept = vertical !== null;
+  let verticalKept: boolean;
+  let removed: RemovedClip[];
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -813,47 +810,16 @@ async function publishValidatedVideo(
     );
     if (!current.rowCount) throw new RenderError("render_lease_lost", false);
 
-    const plan = await client.query<{
-      max_storage_bytes: string | number;
-    }>(
-      `SELECT plan.max_storage_bytes
-       FROM user_subscriptions subscription
-       JOIN subscription_plans plan
-         ON plan.id = subscription.plan_id
-        AND plan.is_active = TRUE
-       WHERE subscription.user_id = $1
-         AND subscription.status IN ('active', 'trialing')
-         AND subscription.period_start <= NOW()
-         AND (subscription.period_end IS NULL OR subscription.period_end > NOW())
-       ORDER BY subscription.period_start DESC
-       LIMIT 1
-       FOR UPDATE OF subscription, plan`,
-      [job.user_id],
-    );
-    if (!plan.rowCount) throw new RenderError("subscription_required", false);
-    await client.query(
-      `INSERT INTO user_video_storage_usage (user_id)
-       VALUES ($1) ON CONFLICT (user_id) DO NOTHING`,
-      [job.user_id],
-    );
-    const storageUsage = await client.query<{ stored_video_bytes: string | number }>(
-      `SELECT stored_video_bytes
-       FROM user_video_storage_usage WHERE user_id = $1 FOR UPDATE`,
-      [job.user_id],
-    );
-    const currentBytes = Number(storageUsage.rows[0]?.stored_video_bytes ?? 0);
-    if (
-      currentBytes + stored.byteSize + thumbnail.byteSize >
-      Number(plan.rows[0].max_storage_bytes)
-    ) {
-      throw new RenderError("video_storage_limit_reached", false);
-    }
+    const plan = await lockActiveSubscriptionPlan(client, job.user_id);
+    if (!plan) throw new RenderError("subscription_required", false);
     // The clip itself matters more than its second copy.
-    if (
-      vertical &&
-      currentBytes + stored.byteSize + thumbnail.byteSize + vertical.byteSize >
-        Number(plan.rows[0].max_storage_bytes)
-    ) verticalKept = false;
+    const own = stored.byteSize + thumbnail.byteSize;
+    const room = await makeRoom(
+      client, job.user_id, plan, vertical ? [own + vertical.byteSize, own] : [own],
+    );
+    if (!room) throw new RenderError("video_storage_limit_reached", false);
+    verticalKept = vertical !== null && room.size > own;
+    removed = room.removed;
     const phone = verticalKept ? vertical : null;
 
     const storedVideo = await client.query<{ id: string }>(
@@ -909,18 +875,8 @@ async function publishValidatedVideo(
        WHERE user_id = $1`,
       [job.user_id, stored.byteSize + thumbnail.byteSize + (phone?.byteSize ?? 0)],
     );
-    await client.query(
-      `UPDATE user_monthly_usage
-       SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
-           completed_highlights = completed_highlights + $4,
-           updated_at = NOW()
-       WHERE user_id = $1 AND period_start = $2`,
-      // Both were paid for, but only one could be kept: the other goes back.
-      [
-        job.user_id, job.quota_period_start, job.clip_cost,
-        verticalKept ? job.clip_cost : 1,
-      ],
-    );
+    // Both were paid for, but only one could be kept: the other goes back.
+    await settleClips(client, job, verticalKept ? job.clip_cost : 1);
     await client.query(
       `UPDATE highlight_render_jobs
        SET status = 'completed', stage = 'publishing', progress = 100,
@@ -937,6 +893,7 @@ async function publishValidatedVideo(
   } finally {
     client.release();
   }
+  for (const clip of removed) await removeClipFiles(job.user_id, clip, videoStorage);
   try {
     await refreshParentJobState(job.highlight_job_id);
   } catch {
@@ -980,9 +937,8 @@ export async function recordRenderFailure(
     await client.query("BEGIN");
     const current = await client.query<{
       entitlement_reserved: boolean;
-      quota_period_start: string;
     }>(
-      `SELECT entitlement_reserved, quota_period_start::text
+      `SELECT entitlement_reserved
        FROM highlight_render_jobs
        WHERE id = $1 AND locked_by = $2 AND status = 'processing'
        FOR UPDATE`,
@@ -1008,13 +964,7 @@ export async function recordRenderFailure(
       [job.id, status, details.code.slice(0, 64), waitSeconds, computerBusy],
     );
     if (!retry && current.rows[0].entitlement_reserved) {
-      await client.query(
-        `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - $3),
-             updated_at = NOW()
-         WHERE user_id = $1 AND period_start = $2`,
-        [job.user_id, current.rows[0].quota_period_start, job.clip_cost],
-      );
+      await settleClips(client, job);
     }
     await client.query("COMMIT");
   } catch (error) {

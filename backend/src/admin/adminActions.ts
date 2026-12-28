@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { pool } from "../db/pool.js";
 import { retryUserRenderJob } from "../highlights/renderRoutes.js";
+import { settleClips, storageGraceDays, type ClipQuota } from "../highlights/subscriptions.js";
 import { refreshParentJobState } from "../highlights/renderWorker.js";
 
 export const problemKinds = ["clip", "analysis", "download", "delivery", "sync", "upload"] as const;
@@ -99,26 +100,16 @@ export async function cancelQueuedClip(id: string): Promise<string | null> {
   const parentId = await inTransaction(async (client) => {
     const removed = await client.query<{
       highlight_job_id: string;
-      user_id: string;
-      quota_period_start: string;
       entitlement_reserved: boolean;
-      clip_cost: number;
-    }>(
+    } & ClipQuota>(
       `DELETE FROM highlight_render_jobs WHERE id = $1 AND status = 'queued'
        RETURNING highlight_job_id, user_id, quota_period_start::text,
-                 entitlement_reserved, clip_cost`,
+                 quota_day::text, bonus_clips, entitlement_reserved, clip_cost`,
       [id],
     );
     const clip = removed.rows[0];
     if (!clip) return null;
-    if (clip.entitlement_reserved) {
-      await client.query(
-        `UPDATE user_monthly_usage
-         SET reserved_highlights = GREATEST(0, reserved_highlights - $3), updated_at = NOW()
-         WHERE user_id = $1 AND period_start = $2`,
-        [clip.user_id, clip.quota_period_start, clip.clip_cost],
-      );
-    }
+    if (clip.entitlement_reserved) await settleClips(client, clip);
     return clip.highlight_job_id;
   });
   if (!parentId) return "clip_already_started";
@@ -154,25 +145,39 @@ export async function setUserBlocked(
   });
 }
 
-/** The new plan starts now and stays until it is changed again. */
+/** The new plan starts now. Plus lasts a month, others until they are changed again. */
 export async function setUserPlan(userId: string, planCode: string): Promise<string | null> {
   return inTransaction(async (client) => {
     const user = await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE", [userId]);
     if (!user.rowCount) return "user_not_found";
     const plan = await client.query<{ id: string }>(
-      "SELECT id FROM subscription_plans WHERE plan_code = $1 AND is_active = TRUE",
+      `SELECT id FROM subscription_plans
+       WHERE plan_code = $1 AND is_active = TRUE
+         AND (plan_code <> 'plus' OR EXISTS (
+           SELECT 1 FROM site_switches WHERE name = 'plus' AND enabled))`,
       [planCode],
     );
     if (!plan.rows[0]) return "plan_not_found";
-    await client.query(
-      `UPDATE user_subscriptions SET status = 'expired', updated_at = NOW()
-       WHERE user_id = $1 AND status IN ('active', 'trialing')`,
+    const before = await client.query<{ plan_code: string }>(
+      `UPDATE user_subscriptions subscription SET status = 'expired', updated_at = NOW()
+       FROM subscription_plans plan
+       WHERE subscription.user_id = $1 AND subscription.status IN ('active', 'trialing')
+         AND plan.id = subscription.plan_id
+       RETURNING plan.plan_code`,
       [userId],
     );
     await client.query(
-      `INSERT INTO user_subscriptions (user_id, plan_id, status, period_start)
-       VALUES ($1, $2, 'active', NOW())`,
-      [userId, plan.rows[0].id],
+      `INSERT INTO user_subscriptions
+         (user_id, plan_id, status, period_start, period_end, storage_grace_until)
+       VALUES ($1, $2, 'active', NOW(),
+         CASE WHEN $3::boolean THEN NOW() + INTERVAL '30 days' END,
+         CASE WHEN $4::boolean THEN NOW() + ($5::int * INTERVAL '1 day') END)`,
+      // Clips above the free storage stay for a while, as when Plus ends by itself.
+      [
+        userId, plan.rows[0].id, planCode === "plus",
+        planCode !== "plus" && before.rows.some((row) => row.plan_code === "plus"),
+        storageGraceDays,
+      ],
     );
     return null;
   });

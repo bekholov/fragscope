@@ -238,7 +238,6 @@ export type Translations = {
   subscriptionError: string;
   subscriptionRequired: string;
   subscriptionBillingUnavailable: string;
-  subscriptionUsage: string;
   subscriptionStorage: string;
   clipsFilterAll: string;
   clipsFilterBest: string;
@@ -294,6 +293,9 @@ export type Translations = {
   clipReady: string;
   clipErrorUnavailable: string;
   clipErrorMonthlyLimit: string;
+  clipErrorDayLimit: string;
+  clipErrorTwoDayLimit: string;
+  clipErrorAllKept: string;
   clipErrorLimitShort: string;
   creatingClip: string;
   clipCreateError: string;

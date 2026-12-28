@@ -3,6 +3,7 @@ import { unlimitedClips } from "./subscriptions.js";
 import { fileURLToPath } from "node:url";
 import { handleAdminInput, type AdminDependencies } from "./telegramAdmin.js";
 import { channelName, channelScreen, isChannelMember, isInside } from "./channelMembership.js";
+import { limitText } from "./limitText.js";
 import type { ClipProgress, ClipStep } from "./clipProgress.js";
 import type { TelegramApiMethod, TelegramUpload } from "./telegramApi.js";
 import {
@@ -142,7 +143,10 @@ const failurePictures = {
   failed: assetFile("../../assets/bot/failed.jpg"),
   limit: assetFile("../../assets/bot/limit.jpg"),
 };
-const limitFailures = new Set(["monthly_highlight_limit_reached", "video_storage_limit_reached"]);
+const limitFailures = new Set([
+  "monthly_highlight_limit_reached", "clip_day_limit_reached", "clip_two_day_limit_reached",
+  "video_storage_limit_reached",
+]);
 
 /** Qoplon's picture for a clip that could not be made. */
 export function failurePicture(code: string | null): string {
@@ -340,6 +344,7 @@ export async function handleTelegramUpdate(
     ? [{ text: t.buttonApp, web_app: { url: `${siteUrl}/app.html` }, ...(style ? { style } : {}) }]
     : [];
   const menuButton = (): Button => ({ text: t.buttonMenu, callback_data: "home" });
+  const limits = limitText[language];
   const clipsUsed = (account: BotAccount) => account.clipLimit === null
     ? String(account.clipsUsed)
     : `${account.clipsUsed} / ${account.clipLimit >= unlimitedClips ? "∞" : account.clipLimit}`;
@@ -388,7 +393,8 @@ export async function handleTelegramUpdate(
         "",
         `${t.matches}: <b>${account.matches}</b>`,
         `${t.moments}: <b>${account.moments}</b>`,
-        `${t.month}: <b>${clipsUsed(account)}</b>`,
+        `${limits.usage(account.clipDays)}: <b>${clipsUsed(account)}</b>`,
+        ...(account.nextClipDay ? [limits.next(account.nextClipDay)] : []),
       ].join("\n"),
       buttons: [
         missing ? siteButton(t.buttonProfile, "success") : [],
@@ -422,7 +428,7 @@ export async function handleTelegramUpdate(
         ? [
             `Steam: ${account.steamLinked ? escapeTelegramHtml(account.steamName ?? t.yes) : t.no}`,
             `${t.codes}: ${account.matchCodesSaved ? t.yes : t.no}`,
-            `${t.month}: ${clipsUsed(account)}`,
+            `${limits.usage(account.clipDays)}: ${clipsUsed(account)}`,
           ]
         : [t.notLinked]),
     ].join("\n"),
@@ -460,7 +466,10 @@ export async function handleTelegramUpdate(
     const failed = moment.renderStatus === "failed" || moment.renderStatus === "blocked";
     const state = failed
       ? `⚠️ ${failureReason(moment.renderError, language)}`
-      : t.momentLimit(clipsUsed(account));
+      : [
+          `${limits.usage(account.clipDays)}: ${clipsUsed(account)}`,
+          ...(account.nextClipDay ? [limits.next(account.nextClipDay)] : []),
+        ].join("\n");
     // A failed clip is made again the way it was first asked for.
     const { format } = chosen;
     const voices = chosen.voices && moment.hasVoices;

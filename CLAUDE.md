@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-037 va 039 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-037, 039 va 040 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-037 va 039, hammasi production'da qo'llangan (034-037 va 039: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-037, 039 va 040, hammasi production'da qo'llangan (034-037, 039 va 040: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -102,8 +102,8 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
 | Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 293 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 26/26 o'tdi |
-| Migration 001-037 va 039, vaqtinchalik bazada | o'tdi |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 33/33 o'tdi |
+| Migration 001-037, 039 va 040, vaqtinchalik bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -170,6 +170,21 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - O'yin faqat kim gapirayotganini ko'rsatadi (`voiceSound: false`). Demodan ovoz o'qilmasa, eskicha o'yinning o'zi o'ynaydi (jurnalda `clip_voices`). Raqib va o'yinchining o'z ovozi avvalgidek chiqmaydi. Sekin qismda ovoz sekinlashmaydi, kesilgan joydagi gap qo'shilmaydi.
 - Haqiqiy FACEIT demosida (Mirage, 20-raund) eski klip va noscope klipi bilan solishtirildi: eski klipda eshitilmagan gaplar yangisida bor.
 - Granata (HE) bilan kill bo'lgan raundda katak sariq hoshiyali, pastidan nur sochadi (`is-blast`, `thrownKinds`, `roundRows.ts`).
+
+## Nishon Plus, 1-bosqich: tarif va limitlar (2026-12-28, migration 040, production'da, sotuv o'chiq)
+
+- Kelishilgan tarif: bepul 2 kunda 1 klip, 500 MB; Plus (27 000 so'm / 30 kun) kuniga 10 klip, 15 GB. Paneldagi `plus` kaliti o'chiq turadi: o'chiq paytda hamma uchun eski qoida (oyiga 5 klip, 2 GB), Plus hech qayerda ko'rinmaydi. Kalitni sotuv boshlanadigan kuni foydalanuvchi yoqadi.
+- Limit kalendar kun bo'yicha (Toshkent): `reserveClips` va `settleClips` (`subscriptions.ts`), sanoq `user_clip_days` da. Avval tarif klipi, keyin sovg'a va taklif kliplari (`bonus_highlights`) sarflanadi. Chiqmagan klip qaytadi.
+- Joy to'lsa eng eski klip o'chadi, "Saqlab qo'yish" belgilangani qoladi (`clipStorage.ts`, `highlight_videos.is_kept`). Hammasi belgilangan bo'lsa, yangi klip boshlanmaydi. Kalit yoqilganda ham, Plus tugaganda ham 30 kun hech narsa o'chmaydi, bot oldindan ogohlantiradi.
+- Navbatda bugun kamroq klip olgan odam oldin (`claimNextRenderJob`, `clipProgress.ts` dagi tartib bir xil qolsin). Matnlar `limitText.ts` da, sayt ham import qiladi: Node kodi qo'shmang.
+- Botda "Saqlab qo'yish" tugmasi yo'q, ogohlantirish mini app'ni ochadi. Boshqa matnlardagi "oylik limit" (bosh sahifa, Savollar, bot) 3-bosqichda yangilanadi.
+- Test bazasida va o'ylab topilgan ma'lumot bilan brauzerda (sayt 390 va 1280, mini app 390; kalit yoqiq va o'chiq) sinaldi. Haqiqiy Telegram va haqiqiy klip bilan hali yo'q. Keyingi bosqichlar: Plus tahlili, tariflar sahifasi va rozilik katagi, Payme va Click.
+
+## Admin odamlari va mini app kliplari (2026-12-28, production'da)
+
+- Paneldagi Odamlar: jami soni sarlavhada, guruhlar (hammasi, matchi bor, matchi yo'q, bloklangan) soni bilan (`countUsers`, `userGroups`), Steam rasmi, match yo'q bo'lsa odam qaysi qadamda to'xtagani (`missingStep`). Qidirilganda sonlar topilganlarniki.
+- Mini app'dagi Kliplar: tik kadrlar ikki ustunda, pasti do'ppi hoshiyasidek, rangi moment darajasidan (`.shelf`). Klip sahifasida har kill bitta qalampir, qizili headshot, amallar belgili tugmalarda (`.tools`). Saytdagi klip kartasi ("Afisha") o'zgarmadi.
+- O'ylab topilgan ma'lumot bilan lokal brauzerda (panel 390 va 1280, mini app 360 va 390) ko'rildi. Haqiqiy Telegram ichida hali yo'q.
 
 ## Qoplon maslahati (2026-12-28, migration 039, production'da)
 

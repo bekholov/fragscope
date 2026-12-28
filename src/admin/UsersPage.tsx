@@ -1,16 +1,44 @@
+import { ChevronRight, Search } from "lucide-react";
 import { useCallback, useDeferredValue, useState } from "react";
+import { limitText } from "../../backend/src/highlights/limitText";
 import { clipLimitText } from "../clipLimit";
 import { useLoad } from "../useLoad";
-import { adminApi, type User, type UserDetail } from "./api";
-import { agoFrom, errorName, gigabytes } from "./format";
+import { adminApi, type User, type UserDetail, type UserGroup } from "./api";
+import { agoFrom, errorName } from "./format";
 import { ConfirmButton, Failure, Page } from "./parts";
 import { ProblemList } from "./ProblemList";
 import { useAction } from "./useAction";
 
 const userName = (user: User) => user.steamName ?? user.telegramName ?? "Ismsiz foydalanuvchi";
 
+const groups: Array<{ id: UserGroup; label: string }> = [
+  { id: "all", label: "Hammasi" },
+  { id: "played", label: "Matchi bor" },
+  { id: "waiting", label: "Matchi yo‘q" },
+  { id: "blocked", label: "Bloklangan" },
+];
+
+/** What the person still has to do before a match can appear. */
+function missingStep(user: User): string {
+  if (!user.steamId) return "Steam ulanmagan";
+  if (!user.codesSaved) return "Match kodlari kiritilmagan";
+  return "Kodlari bor, match hali topilmagan";
+}
+
+function Avatar({ user }: { user: User }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span className="avatar" aria-hidden="true">
+      {user.avatar && !broken
+        ? <img src={user.avatar} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} />
+        : (userName(user).match(/[\p{L}\p{N}]/u)?.[0] ?? "?").toUpperCase()}
+    </span>
+  );
+}
+
 export function UsersPage({ onOpen }: { onOpen: (id: string) => void }) {
   const [search, setSearch] = useState("");
+  const [group, setGroup] = useState<UserGroup>("all");
   const [page, setPage] = useState(0);
   const query = useDeferredValue(search.trim());
   const load = useCallback(
@@ -18,24 +46,46 @@ export function UsersPage({ onOpen }: { onOpen: (id: string) => void }) {
       // Waits until typing stops; every new letter cancels the previous wait.
       await new Promise((resolve) => setTimeout(resolve, query ? 300 : 0));
       signal.throwIfAborted();
-      return adminApi.users(query, page, signal);
+      return adminApi.users(query, group, page, signal);
     },
-    [query, page],
+    [query, group, page],
   );
   const { data, error, loading, reload } = useLoad(load);
   return (
-    <Page title="Odamlar" loading={loading} reload={reload}>
-      <input
-        type="search"
-        value={search}
-        maxLength={100}
-        placeholder="Ism yoki Steam ID"
-        aria-label="Ism yoki Steam ID bo‘yicha qidirish"
-        onChange={(event) => {
-          setSearch(event.target.value);
-          setPage(0);
-        }}
-      />
+    <Page title="Odamlar" count={data?.counts?.all} loading={loading} reload={reload}>
+      <div className="search">
+        <Search size={20} aria-hidden="true" />
+        <input
+          type="search"
+          value={search}
+          maxLength={100}
+          placeholder="Ism yoki Steam ID"
+          aria-label="Ism yoki Steam ID bo‘yicha qidirish"
+          onChange={(event) => {
+            setSearch(event.target.value);
+            setPage(0);
+          }}
+        />
+      </div>
+      {data?.counts && (
+        <div className="groups" role="group" aria-label="Kimlar ko‘rinsin">
+          {groups
+            .filter(({ id }) => id !== "blocked" || group === id || data.counts!.blocked > 0)
+            .map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={group === id}
+                onClick={() => {
+                  setGroup(id);
+                  setPage(0);
+                }}
+              >
+                {label} <b>{data.counts![id]}</b>
+              </button>
+            ))}
+        </div>
+      )}
       {error && <Failure code={error} onRetry={reload} />}
       {data && (data.users.length > 0
         ? (
@@ -43,22 +93,29 @@ export function UsersPage({ onOpen }: { onOpen: (id: string) => void }) {
             {data.users.map((user) => (
               <li key={user.id}>
                 <button type="button" onClick={() => onOpen(user.id)}>
-                  <strong>{userName(user)}</strong>
-                  <span>
-                    {user.blocked && <b>Bloklangan, </b>}
-                    {user.matches} match, {user.clips} klip
+                  <Avatar user={user} />
+                  <span className="user-name">
+                    <strong>{userName(user)}</strong>
+                    <span>
+                      {user.blocked && <b>Bloklangan. </b>}
+                      {user.lastMatchAt
+                        ? `Oxirgi match ${agoFrom(user.lastMatchAt)}`
+                        : missingStep(user)}
+                    </span>
+                    <span>
+                      Qo‘shilgan: {agoFrom(user.createdAt)}
+                      {!user.telegramLinked && ", Telegramsiz"}
+                    </span>
                   </span>
-                  <span>
-                    {user.lastMatchAt
-                      ? `Oxirgi match ${agoFrom(user.lastMatchAt)}`
-                      : `Match yo‘q, qo‘shilgan: ${agoFrom(user.createdAt)}`}
-                  </span>
+                  <span className={`user-count${user.matches ? "" : " is-none"}`}><b>{user.matches}</b> match</span>
+                  <span className={`user-count${user.clips ? "" : " is-none"}`}><b>{user.clips}</b> klip</span>
+                  <ChevronRight size={20} aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
         )
-        : <p className="empty">{query ? "Hech kim topilmadi." : "Hali hech kim yo‘q."}</p>)}
+        : <p className="empty">{query || group !== "all" ? "Hech kim topilmadi." : "Hali hech kim yo‘q."}</p>)}
       {data && (page > 0 || data.hasNext) && (
         <div className="pages">
           <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>Oldingi</button>
@@ -101,7 +158,8 @@ function UserActions({ user, onChange }: { user: UserDetail; onChange: () => voi
               {!user.planCode && <option value="">tanlanmagan</option>}
               {user.plans.map((item) => (
                 <option key={item.code} value={item.code}>
-                  {item.name}, oyiga {clipLimitText(item.clips)} klip
+                  {item.name}, {!item.days ? "oyiga" : item.days === 1 ? "kuniga" : `${item.days} kunda`}{" "}
+                  {clipLimitText(item.clips)} klip
                 </option>
               ))}
             </select>
@@ -167,12 +225,12 @@ export function UserPage({ id }: { id: string }) {
             </div>
             <div><dt>Tarif</dt><dd>{user.plan ?? "yo‘q"}</dd></div>
             <div>
-              <dt>Shu oydagi kliplar</dt>
+              <dt>{limitText.uz.usage(user.clipDays ?? null)}</dt>
               <dd>{user.clipsUsed}{user.clipLimit !== null && ` / ${clipLimitText(user.clipLimit)}`}</dd>
             </div>
             <div><dt>Matchlar</dt><dd>{user.matches}</dd></div>
             <div><dt>Kliplar</dt><dd>{user.clips}</dd></div>
-            <div><dt>Videolar hajmi</dt><dd>{gigabytes(user.storageBytes)}</dd></div>
+            <div><dt>Videolar hajmi</dt><dd>{limitText.uz.size(user.storageBytes)}</dd></div>
           </dl>
           {user.syncError && (
             <p className="health has-problem">Match topishda xato. {errorName(user.syncError)}</p>

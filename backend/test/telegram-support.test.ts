@@ -8,7 +8,7 @@ import type { BotAccount, TelegramBotStore } from "../src/highlights/telegramBot
 
 const account: BotAccount = {
   userId: "user-1", steamName: "<b>Ali</b>", steamLinked: true, matchCodesSaved: false,
-  notificationsEnabled: true, clipsUsed: 2, clipLimit: 5, matches: 3, moments: 9,
+  notificationsEnabled: true, clipsUsed: 2, clipLimit: 5, clipDays: null, nextClipDay: null, storage: null, matches: 3, moments: 9,
 };
 const facts: SupportFacts = {
   lastMatchAt: null, syncError: null, clip: null, finding: true, recording: true,

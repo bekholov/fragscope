@@ -44,6 +44,7 @@ const migrationNames = [
   "036_clip_formats.sql",
   "037_demo_links.sql",
   "039_coach.sql",
+  "040_plus_plan.sql",
 ];
 
 type Scenario = {

@@ -1,7 +1,7 @@
 import { pool } from "../db/pool.js";
 
 export const siteSwitches = [
-  "sign_ups", "clips", "auto_clips", "demo_uploads", "match_search",
+  "sign_ups", "clips", "auto_clips", "demo_uploads", "match_search", "plus",
 ] as const;
 export type SiteSwitch = (typeof siteSwitches)[number];
 

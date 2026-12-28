@@ -57,6 +57,9 @@ const account: BotAccount = {
   notificationsEnabled: true,
   clipsUsed: 2,
   clipLimit: 5,
+  clipDays: null,
+  nextClipDay: null,
+  storage: null,
   matches: 3,
   moments: 9,
 };
@@ -150,6 +153,7 @@ function bot(options: {
     },
     queueClip: async (...args) => { events.push(["queue", ...args]); return true; },
     deleteClip: async (...args) => { events.push(["delete", ...args]); return true; },
+    keepClip: async () => false,
     shareClip: async () => null,
     unshareClip: async () => false,
     setNotifications: async (...args) => { events.push(["notify", ...args]); },

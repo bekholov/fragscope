@@ -1,5 +1,6 @@
 // Help inside the bot: the likely reason first, then a person. Questions go to
 // the owner's private group, and an answer is a reply to the question there.
+import { limitText } from "./limitText.js";
 import { escapeTelegramHtml, type AppLanguage } from "./momentText.js";
 import type { SupportFacts, SupportStore } from "./supportStore.js";
 import { supportCopy } from "./supportCopy.js";
@@ -136,7 +137,7 @@ export function personFacts(account: BotAccount | null, facts: SupportFacts | nu
     mark(account.matchCodesSaved, "Match kodlari bor", "Match kodi yo‘q"),
     ...(facts.syncError ? [`⚠️ Match topish: <code>${escapeTelegramHtml(facts.syncError)}</code>`] : []),
     `⚡ Matchlar: ${account.matches}${facts.lastMatchAt ? `, oxirgisi ${dayOf(facts.lastMatchAt)}` : ""}`,
-    `🎬 Shu oydagi kliplar: ${account.clipsUsed}${account.clipLimit === null || account.clipLimit >= 1_000_000 ? "" : ` / ${account.clipLimit}`}`,
+    `🎬 ${limitText.uz.usage(account.clipDays)}: ${account.clipsUsed}${account.clipLimit === null || account.clipLimit >= 1_000_000 ? "" : ` / ${account.clipLimit}`}`,
     ...(clip && (clip.status === "failed" || clip.status === "blocked")
       ? [`⚠️ Oxirgi klip: <code>${escapeTelegramHtml(clip.error ?? clip.status)}</code>`]
       : []),

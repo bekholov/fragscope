@@ -56,6 +56,7 @@ function panel(
       events.push(["users", ...args]);
       return Array.from({ length: 21 }, (_, index) => ({ id: String(index) }));
     },
+    countUsers: async (search: string) => ({ all: search ? 21 : 60, played: 20, waiting: 1, blocked: 0 }),
     user: async () => null,
   } as unknown as AdminPanelStore;
   const app = Fastify();
@@ -123,15 +124,17 @@ test("the owner reads numbers, searches people and retries a clip", async () => 
     const overview = await app.inject({ url: "/api/admin/overview", headers });
     assert.equal(overview.statusCode, 200);
     assert.equal(overview.headers["cache-control"], "no-store");
-    const users = await app.inject({ url: "/api/admin/users?search=%20Ali%20&page=2", headers });
+    const users = await app.inject({ url: "/api/admin/users?search=%20Ali%20&group=played&page=2", headers });
     assert.equal(users.json().users.length, 20);
     assert.equal(users.json().hasNext, true);
+    assert.equal(users.json().counts.all, 21);
+    assert.equal((await app.inject({ url: "/api/admin/users?group=x", headers })).statusCode, 400);
     const retry = await app.inject({
       method: "POST", url: `/api/admin/problems/clip/${clipId}/retry`, headers,
     });
     assert.equal(retry.statusCode, 200);
     assert.deepEqual(events, [
-      ["overview"], ["users", "Ali", 21, 40],
+      ["overview"], ["users", "Ali", "played", 21, 40],
       ["retry", "clip", clipId], ["record", "42", "problem_retried", "clip"],
     ]);
     assert.equal((await app.inject({

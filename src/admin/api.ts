@@ -65,20 +65,23 @@ export type User = {
   clips: number;
   lastMatchAt: string | null;
   blocked: boolean;
-};
-export type UserDetail = User & {
+  avatar?: string | null;
   codesSaved: boolean;
+};
+export type UserGroup = "all" | "played" | "waiting" | "blocked";
+export type UserDetail = User & {
   lastSyncedAt: string | null;
   syncError: string | null;
   plan: string | null;
   planCode: string | null;
-  plans: Array<{ code: string; name: string; clips: number }>;
+  plans: Array<{ code: string; name: string; clips: number; days?: number | null }>;
   clipsUsed: number;
   clipLimit: number | null;
+  clipDays?: number | null;
   storageBytes: number;
   problems: Problem[];
 };
-export type SwitchName = "sign_ups" | "clips" | "auto_clips" | "demo_uploads" | "match_search";
+export type SwitchName = "sign_ups" | "clips" | "auto_clips" | "demo_uploads" | "match_search" | "plus";
 export type Notice = { enabled: boolean; uz: string; ru: string; en: string };
 export type Settings = { switches: Record<SwitchName, boolean>; notice: Notice };
 export type LogEntry = {
@@ -101,9 +104,9 @@ export const adminApi = {
     ),
   problems: (signal: AbortSignal) =>
     request<{ problems: Problem[]; queue: QueuedClip[] }>("/problems", { signal }),
-  users: (search: string, page: number, signal: AbortSignal) =>
-    request<{ users: User[]; hasNext: boolean }>(
-      `/users?${new URLSearchParams({ search, page: String(page) })}`, { signal },
+  users: (search: string, group: UserGroup, page: number, signal: AbortSignal) =>
+    request<{ users: User[]; hasNext: boolean; counts?: Record<UserGroup, number> }>(
+      `/users?${new URLSearchParams({ search, group, page: String(page) })}`, { signal },
     ),
   user: (id: string, signal: AbortSignal) =>
     request<{ user: UserDetail }>(`/users/${id}`, { signal }),

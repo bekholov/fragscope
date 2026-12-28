@@ -1,5 +1,9 @@
 import { pool } from "../db/pool.js";
 
+/** Midnight in Tashkent, when the limits of a day start again. */
+export const todayInTashkent =
+  "date_trunc('day', NOW() AT TIME ZONE 'Asia/Tashkent') AT TIME ZONE 'Asia/Tashkent'";
+
 export type ClipStep = "queue" | "record" | "design" | "finish";
 export type ClipProgress = {
   step: ClipStep;
@@ -64,26 +68,43 @@ export async function listClipProgress(
          WHERE status = 'completed' AND started_at IS NOT NULL
          ORDER BY completed_at DESC LIMIT 20
        ) recent
+     ),
+     -- The order claimNextRenderJob takes clips in: with plans that count by the
+     -- day, everyone's next clip comes after those of people who got fewer.
+     line AS (
+       SELECT waiting.id, waiting.status, waiting.started_at, waiting.locked_at,
+         waiting.next_run_at, waiting.created_at,
+         CASE WHEN sale.enabled THEN (
+           SELECT COUNT(*) FROM highlight_render_jobs made
+           WHERE made.user_id = waiting.user_id AND made.status = 'completed'
+             AND made.completed_at >= ${todayInTashkent}
+         ) + ROW_NUMBER() OVER (
+           PARTITION BY waiting.user_id
+           ORDER BY waiting.status = 'processing' DESC, waiting.next_run_at, waiting.created_at, waiting.id
+         ) ELSE 0 END AS turn
+       FROM highlight_render_jobs waiting
+       LEFT JOIN site_switches sale ON sale.name = 'plus' AND sale.enabled
+       WHERE waiting.entitlement_reserved AND waiting.status IN ('queued', 'processing')
      )
      SELECT mine.moment_id, mine.status, mine.stage, usual.seconds AS usual_seconds,
        COALESCE(EXTRACT(EPOCH FROM NOW() - COALESCE(mine.started_at, mine.locked_at)), 0)::float8
          AS running_seconds,
        EXTRACT(EPOCH FROM NOW() - mine.next_run_at)::float8 AS waited_seconds,
-       line.ahead, line.front_seconds
+       front.ahead, front.front_seconds
      FROM highlight_render_jobs mine
      CROSS JOIN usual
+     LEFT JOIN line own ON own.id = mine.id
      CROSS JOIN LATERAL (
        SELECT COUNT(*)::int AS ahead,
          (MAX(EXTRACT(EPOCH FROM NOW() - COALESCE(other.started_at, other.locked_at)))
            FILTER (WHERE other.status = 'processing'))::float8 AS front_seconds
-       FROM highlight_render_jobs other
+       FROM line other
        WHERE mine.status = 'queued' AND other.id <> mine.id
-         AND other.entitlement_reserved
          AND (other.status = 'processing'
            OR (other.status = 'queued'
-             AND (other.next_run_at, other.created_at, other.id)
-               < (mine.next_run_at, mine.created_at, mine.id)))
-     ) line
+             AND (other.turn, other.next_run_at, other.created_at, other.id)
+               < (COALESCE(own.turn, 0), mine.next_run_at, mine.created_at, mine.id)))
+     ) front
      WHERE mine.user_id = $1
        AND mine.status IN ('queued', 'processing')
        AND ($2::uuid IS NULL OR mine.moment_id = $2::uuid)`,

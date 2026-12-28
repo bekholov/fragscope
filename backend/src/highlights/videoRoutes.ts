@@ -1,6 +1,7 @@
 import { createReadStream } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { keepClip } from "./clipStorage.js";
 import { deleteUserHighlightVideo } from "./videoDeletion.js";
 import { findUserHighlightVideo, listUserHighlightVideos } from "./videoService.js";
 import { createVideoStorage, type R2VideoStorage } from "./r2VideoStorage.js";
@@ -142,6 +143,7 @@ export function registerHighlightVideoRoutes(
     listVideos?: typeof listUserHighlightVideos;
     findVideo?: typeof findUserHighlightVideo;
     deleteVideo?: typeof deleteUserHighlightVideo;
+    keepVideo?: typeof keepClip;
     storage?: ClipFiles;
   },
 ): void {
@@ -163,6 +165,23 @@ export function registerHighlightVideoRoutes(
     if (!deleted) return reply.code(404).send({ error: "Video not found" });
     return reply.send({ status: "deleted" });
   });
+
+  // POST marks the clip, DELETE takes the mark off.
+  for (const [method, keep] of [["POST", true], ["DELETE", false]] as const) {
+    app.route({
+      method,
+      url: "/api/player/highlights/videos/:videoId/keep",
+      handler: async (request, reply) => {
+        const userId = await options.getUserId(request);
+        if (!userId) return reply.code(401).send({ error: "Authentication required" });
+        const params = z.object({ videoId: z.string().uuid() }).safeParse(request.params);
+        const changed = params.success &&
+          await (options.keepVideo ?? keepClip)(userId, params.data.videoId, keep);
+        if (!changed) return reply.code(404).send({ error: "Video not found" });
+        return reply.send({ is_kept: keep });
+      },
+    });
+  }
 
   app.get("/api/player/highlights/videos/:videoId/thumbnail", async (request, reply) => {
     const userId = await options.getUserId(request);

@@ -6,7 +6,7 @@ import { pool } from "../src/db/pool.js";
 import {
   getSubscriptionOverview,
   lockActiveSubscriptionPlan,
-  reserveMonthlyHighlight,
+  reserveClips,
 } from "../src/highlights/subscriptions.js";
 
 after(() => pool.end());
@@ -33,10 +33,10 @@ test("PostgreSQL sign-in gives each user one free plan with five clips a month",
     const plan = await lockActiveSubscriptionPlan(client, userId);
     assert.equal(plan?.maxConcurrentRenders, 1);
     for (let clip = 0; clip < 5; clip += 1) {
-      assert.ok("periodStart" in await reserveMonthlyHighlight(client, userId, plan!.monthlyHighlightLimit));
+      assert.ok("periodStart" in await reserveClips(client, userId, plan!));
     }
     assert.deepEqual(
-      await reserveMonthlyHighlight(client, userId, plan!.monthlyHighlightLimit),
+      await reserveClips(client, userId, plan!),
       { code: "monthly_highlight_limit_reached" },
     );
     await client.query("ROLLBACK");

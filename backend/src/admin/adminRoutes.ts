@@ -4,7 +4,7 @@ import { telegramUserFromHeader } from "../auth/telegram.js";
 import { getMutationSecurityError } from "../auth/requestSecurity.js";
 import { problemKinds } from "./adminActions.js";
 import { siteSwitches } from "./siteSwitches.js";
-import { adminPanelStore, type AdminPanelStore } from "./adminPanelStore.js";
+import { adminPanelStore, userGroups, type AdminPanelStore } from "./adminPanelStore.js";
 
 // Telegram signs new data each time the panel is opened.
 const maxAgeSeconds = 60 * 60;
@@ -202,15 +202,16 @@ export function registerAdminRoutes(
     admin.get("/users", async (request, reply) => {
       const query = z.object({
         search: z.string().trim().max(100).default(""),
+        group: z.enum(userGroups).default("all"),
         page: z.coerce.number().int().min(0).max(10_000).default(0),
       }).safeParse(request.query);
       if (!query.success) return reply.code(400).send({ error: "Invalid search" });
-      const users = await store.users(
-        query.data.search,
-        pageSize + 1,
-        query.data.page * pageSize,
-      );
-      return { users: users.slice(0, pageSize), hasNext: users.length > pageSize };
+      const { search, group, page } = query.data;
+      const [users, counts] = await Promise.all([
+        store.users(search, group, pageSize + 1, page * pageSize),
+        store.countUsers(search),
+      ]);
+      return { users: users.slice(0, pageSize), hasNext: users.length > pageSize, counts };
     });
 
     admin.get("/users/:id", async (request, reply) => {

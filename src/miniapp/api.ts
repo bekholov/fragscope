@@ -20,6 +20,14 @@ export type Account = {
   delivery: boolean;
   clipsUsed: number;
   clipLimit: number | null;
+  /** Null while the limit is a monthly one. */
+  clipDays?: number | null;
+  /** The day the next clip comes, when none is left now. */
+  nextClipDay?: string | null;
+  /** Null while a full storage simply takes no more clips. */
+  storage?: {
+    graceUntil: string | null; nextVideoId: string | null; full: boolean; limitBytes: number;
+  } | null;
 };
 export type Me = { language: AppLanguage; newsEnabled: boolean; paperEnabled: boolean; account: Account | null };
 export type Settings = {
@@ -77,6 +85,8 @@ export type Clip = {
   picture: string | null;
   /** Path of the page anyone may open, null while the clip is private. */
   sharePath: string | null;
+  /** Marked by the owner, so it is never deleted to make room. */
+  kept?: boolean;
 };
 
 const request = telegramRequest("/api/app");
@@ -99,6 +109,8 @@ export const miniApi = {
     }),
   deleteClip: (clipId: string) =>
     request<{ status: string }>(`/clips/${clipId}/delete`, { method: "POST" }),
+  keepClip: (clipId: string, keep: boolean) =>
+    request<{ kept: boolean }>(`/clips/${clipId}/keep`, { method: "POST", body: { keep } }),
   shareClip: (clipId: string, open: boolean) =>
     request<{ sharePath: string | null }>(`/clips/${clipId}/share`, {
       method: "POST", body: { open },

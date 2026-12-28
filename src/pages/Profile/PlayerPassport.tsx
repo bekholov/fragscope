@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { clipLimitText } from "../../clipLimit";
+import { limitText, type LimitLanguage } from "../../../backend/src/highlights/limitText";
+import { clipLimitText, clipUsage } from "../../clipLimit";
 import { pepper } from "../../components/moments/pepper";
 import type { Translations } from "../../i18n/types";
 import { getSubscriptionOverview, type SubscriptionOverview } from "../../statistics/api";
@@ -26,10 +27,8 @@ function PlayerPassport({ t, name, avatar, steam, codes, telegram }: PlayerPassp
   }, []);
 
   const plan = overview?.subscription;
-  const limit = overview?.usage.monthly_highlight_limit ?? null;
-  const used = overview
-    ? overview.usage.reserved_highlights + overview.usage.completed_highlights
-    : 0;
+  const { limit, used, window_days: days, next_day: nextDay } = clipUsage(overview);
+  const limits = limitText[t.languageCode.toLowerCase() as LimitLanguage];
   const marks = [
     { name: "Steam", linked: steam, color: "#7d93ff" },
     { name: t.profileCodes, linked: codes, color: "var(--grade-rare)" },
@@ -57,10 +56,11 @@ function PlayerPassport({ t, name, avatar, steam, codes, telegram }: PlayerPassp
       </div>
       {limit !== null ? (
         <div className="passport-usage">
-          <p><span>{t.subscriptionUsage}</span><b>{used} / {clipLimitText(limit)}</b></p>
+          <p><span>{limits.usage(days)}</span><b>{used} / {clipLimitText(limit)}</b></p>
           <div aria-hidden="true">
             <i style={{ width: `${Math.min(100, (used / Math.max(limit, 1)) * 100)}%` }} />
           </div>
+          {nextDay ? <small>{limits.next(nextDay)}</small> : null}
         </div>
       ) : null}
       <ul>

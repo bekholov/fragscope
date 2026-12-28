@@ -157,6 +157,9 @@ export type SubscriptionOverview = {
     plan_code: string;
     display_name: string;
     monthly_highlight_limit: number;
+    /** Null while the plan counts by the month. */
+    window_days?: number | null;
+    window_clips?: number | null;
     max_storage_bytes: number;
     max_concurrent_renders: number;
   }>;
@@ -167,6 +170,21 @@ export type SubscriptionOverview = {
     monthly_highlight_limit: number | null;
     max_storage_bytes: number | null;
   };
+  /** What the person may still make now; a server older than the site has none. */
+  clips?: {
+    used: number;
+    limit: number | null;
+    /** Null while the limit is a monthly one. */
+    window_days: number | null;
+    /** The day the next clip comes, when none is left now. */
+    next_day: string | null;
+  };
+  /** Null while a full storage simply takes no more clips. */
+  storage?: {
+    grace_until: string | null;
+    next_video_id: string | null;
+    full: boolean;
+  } | null;
 };
 
 export type TelegramNotificationSettings = {
@@ -209,6 +227,8 @@ export type HighlightVideo = {
   thumbnail_url: string | null;
   /** Path of the page anyone may open, null while the clip is private. */
   share_path: string | null;
+  /** The owner marked it, so it is never deleted to make room. */
+  is_kept?: boolean;
 };
 
 export type FaceitMatchDetail = {
@@ -805,6 +825,19 @@ export async function deleteHighlightVideo(videoId: string): Promise<void> {
   );
   // A clip already deleted elsewhere is gone just the same.
   if (!response.ok && response.status !== 404) throw new Error("VIDEO_DELETE_FAILED");
+}
+
+/** Marks the clip so that it stays when old ones are deleted, or takes the mark off. */
+export async function setHighlightVideoKept(videoId: string, keep: boolean): Promise<void> {
+  const response = await fetch(
+    `${apiBaseUrl}/api/player/highlights/videos/${encodeURIComponent(videoId)}/keep`,
+    {
+      method: keep ? "POST" : "DELETE",
+      credentials: "include",
+      headers: csrfHeaders(),
+    },
+  );
+  if (!response.ok) throw new Error("VIDEO_KEEP_FAILED");
 }
 
 /** Opens or closes the clip's public page and returns its path. */
