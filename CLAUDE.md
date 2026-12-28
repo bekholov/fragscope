@@ -97,7 +97,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-28) | 95/95 o'tdi |
+| Frontend test (2026-12-28) | 96/96 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
@@ -177,6 +177,12 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - 5 ta mashq: sherik yonida, birinchi bo'lib yiqilma, boshga ol, ko'proq zarar, har raundda foyda. Maqsad odamning oxirgi 30 matchidagi odatdagi natijasidan olinadi. Maqsad bajarilgan har match bitta qalampir, 4 tasi yig'ilsa do'ppi tayyor. 10 raunddan qisqa match hisobga kirmaydi.
 - Bir vaqtda bitta mashq (`coach_drills`). Bot match hisoboti ostida maslahatni yozadi va "Mashqni boshlash" tugmasini beradi (`new:drill:<tur>`), u boshlangan mashqni almashtirmaydi.
 - O'ylab topilgan matchlar bilan brauzerda (390, 1280 piksel, mini app) sinaldi. Haqiqiy Telegram va haqiqiy matchlar bilan hali yo'q.
+
+## Xarita foni va yorug'roq ranglar (2026-12-28, production'da)
+
+- Kabinet va mini app tepasida oxirgi match xaritasi turadi (`src/components/backdrop/`, rasmlar `public/maps/`). Xarita nomi brauzerda `nishon_last_map` da saqlanadi, matchlar kelganda yangilanadi, chiqishda o'chadi. Match yo'q yoki rasmi yo'q xarita bo'lsa, ko'k nur chiqadi.
+- Hamma sahifa ranglari yorug'roq: `src/index.css` dagi `--ink`, `--panel` va boshqalar. Yangi qismda qattiq yozilgan to'q rang ishlatmang.
+- Brauzerda o'ylab topilgan ma'lumot bilan sinaldi. Admin panelining ma'lumotli sahifalari va haqiqiy Telegram ichida ko'rilmagan.
 
 ## Admin panel saytda (2026-12-26, migration 025)
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { newestMap, rememberMap } from "../components/backdrop/lastMap";
 import {
   getFaceitDemoMoments,
   type FaceitDemoMoment,
@@ -28,7 +29,11 @@ export function useMoments(authenticated: boolean): MomentsState & { reload: () 
     if (!authenticated) return;
     let active = true;
     void getFaceitDemoMoments().then((result) => {
-      if (active) setState({ status: "ready", ...result });
+      if (!active) return;
+      setState({ status: "ready", ...result });
+      rememberMap(newestMap(result.processing.filter((match) => match.parsed_at).map((match) => ({
+        map: match.map_name, at: match.played_at ?? match.found_at ?? match.parsed_at,
+      }))));
     }).catch(() => {
       // A list already on the screen stays there.
       if (active) {

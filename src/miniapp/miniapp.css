@@ -1,5 +1,6 @@
 body {
-  background: var(--ink);
+  /* The colour is on the page itself, under the picture of the map. */
+  background: none;
   font-size: 16px;
   line-height: 1.45;
 }

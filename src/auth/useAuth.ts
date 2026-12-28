@@ -1,3 +1,4 @@
+import { rememberMap } from "../components/backdrop/lastMap";
 import { useEffect, useState } from "react";
 import { WebApp } from "../telegramWebApp";
 import { forgetSessionCookie } from "./signedIn";
@@ -79,6 +80,7 @@ export function useAuth() {
   const logOut = async () => {
     try {
       await logout();
+      rememberMap(null);
       setSession({ authenticated: false });
       setStatus("disconnected");
       setError(null);
@@ -95,6 +97,7 @@ export function useAuth() {
 
   // The account is gone, so there is no session left to end.
   const forget = () => {
+    rememberMap(null);
     setSession({ authenticated: false });
     setStatus("disconnected");
     setError(null);

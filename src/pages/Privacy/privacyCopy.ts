@@ -55,7 +55,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Cookie",
         items: [
           "Faqat kirish uchun kerakli cookie’lar bor: sessiya va uni himoya qiluvchi kod. Ular 7 kun turadi.",
-          "Brauzeringizda tanlagan til va «bu mening kompyuterim» degan javobingiz saqlanadi. Taklif havolasi bilan kelsangiz, uning kodi 30 kungacha yoki siz kirguningizcha turadi.",
+          "Brauzeringizda tanlagan til, «bu mening kompyuterim» degan javobingiz va orqa fon uchun oxirgi match xaritasining nomi saqlanadi. Taklif havolasi bilan kelsangiz, uning kodi 30 kungacha yoki siz kirguningizcha turadi.",
         ],
       },
       {
@@ -118,7 +118,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Cookie",
         items: [
           "Есть только cookie, нужные для входа: сессия и защищающий её код. Они живут 7 дней.",
-          "В браузере сохраняются выбранный язык и ваш ответ «это мой компьютер». Если вы пришли по приглашению, его код хранится до входа, но не дольше 30 дней.",
+          "В браузере сохраняются выбранный язык, ваш ответ «это мой компьютер» и название карты последнего матча для фона. Если вы пришли по приглашению, его код хранится до входа, но не дольше 30 дней.",
         ],
       },
       {
@@ -181,7 +181,7 @@ export const privacyCopy: Record<Language, PrivacyCopy> = {
         title: "Cookies",
         items: [
           "There are only the cookies sign-in needs: the session and the code that protects it. They last 7 days.",
-          "Your browser keeps your chosen language and your \"this is my computer\" answer. If you came by an invite link, its code is kept until you sign in, 30 days at most.",
+          "Your browser keeps your chosen language, your \"this is my computer\" answer and the name of your last match's map for the background. If you came by an invite link, its code is kept until you sign in, 30 days at most.",
         ],
       },
       {

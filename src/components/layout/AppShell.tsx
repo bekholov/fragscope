@@ -11,6 +11,7 @@ import { languagePaths } from "../../i18n/language";
 import { signInRefusal } from "../../signInRefusal";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import Backdrop from "../backdrop/Backdrop";
 
 type AppShellProps = {
   menu: NavigationItem[];
@@ -64,6 +65,7 @@ function AppShell({
       />
 
       <main className="main">
+        <Backdrop />
         <Topbar
           language={language}
           activeLabel={[...menu, help].find((item) => item.id === active)?.label ?? t.home}

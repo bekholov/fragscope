@@ -14,8 +14,8 @@ WebApp.ready();
 sendDemosThroughTelegram(WebApp.initData);
 WebApp.expand();
 if (WebApp.isVersionAtLeast("6.1")) {
-  WebApp.setHeaderColor("#0b0d13");
-  WebApp.setBackgroundColor("#0b0d13");
+  WebApp.setHeaderColor("#1b2030");
+  WebApp.setBackgroundColor("#1b2030");
 }
 
 createRoot(document.getElementById("app")!).render(

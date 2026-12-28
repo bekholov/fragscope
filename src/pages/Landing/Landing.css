@@ -656,7 +656,7 @@
   margin: 4px 0;
   padding: 4px 14px;
   border-radius: 14px;
-  background: #0b0d13;
+  background: var(--ink);
   font-size: 14px;
 }
 

@@ -1,3 +1,5 @@
+import Backdrop from "../components/backdrop/Backdrop";
+import { newestMap, rememberMap } from "../components/backdrop/lastMap";
 import { SiteNotice } from "../notice/SiteNotice";
 import { clipLimitText } from "../clipLimit";
 import { ClipSteps } from "../ClipSteps";
@@ -725,6 +727,9 @@ function Home({ me, account, t, reloadMe }: {
       const [{ matches }, { clips }] = await Promise.all([
         miniApi.matches(signal), miniApi.clips(signal),
       ]);
+      rememberMap(newestMap(matches.filter((match) => match.state === "ready").map((match) => ({
+        map: match.map, at: match.playedAt ?? match.foundAt,
+      }))));
       // Titles come from the server in the person's language.
       return { matches, clips, language: me.language };
     },
@@ -891,6 +896,7 @@ function Home({ me, account, t, reloadMe }: {
             ))}</>)}
         </main>
       )}
+      <Backdrop />
       <nav className="glass-menu" aria-label={t.sections}>
         {tabs.map(({ id, label, icon: Icon }) => (
           <button

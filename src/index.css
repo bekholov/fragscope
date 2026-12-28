@@ -2,14 +2,14 @@
 @import "@fontsource-variable/sofia-sans-extra-condensed";
 
 :root {
-  --ink: #0b0d13;
-  --panel: #121620;
-  --panel-raised: #181d2a;
-  --line: #262c3b;
+  --ink: #1b2030;
+  --panel: #262d42;
+  --panel-raised: #313950;
+  --line: #454f6b;
   --text: #eef1f7;
-  --dim: #9aa4b8;
+  --dim: #bfc7d9;
   --blue: #4b69ff;
-  --blue-text: #94a6ff;
+  --blue-text: #a9b7ff;
   --ok: #65d69a;
 
   /* CS2 item grades, used only to rate moments. */
