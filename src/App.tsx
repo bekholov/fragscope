@@ -31,6 +31,7 @@ import ProfilePage from "./pages/Profile/ProfilePage";
 import HelpPage from "./pages/Help/HelpPage";
 import LandingPage from "./pages/Landing/LandingPage";
 import CodeGuidePage from "./pages/CodeGuide/CodeGuidePage";
+import DemoGuidePage from "./pages/DemoGuide/DemoGuidePage";
 import PrivacyPage from "./pages/Privacy/PrivacyPage";
 import type { ClipFilter } from "./types/clips";
 import type { Language } from "./types/language";
@@ -38,6 +39,7 @@ import type { NavigationId, NavigationItem } from "./types/navigation";
 import {
   initialLandingLanguage,
   isCodeGuidePath,
+  isDemoGuidePath,
   isPrivacyPath,
   languageFromPath,
   loadLanguage,
@@ -321,6 +323,9 @@ function App() {
     }
     if (isCodeGuidePath(window.location.pathname)) {
       return <CodeGuidePage language={initialLandingLanguage()} />;
+    }
+    if (isDemoGuidePath(window.location.pathname)) {
+      return <DemoGuidePage language={initialLandingLanguage()} />;
     }
     return <LandingPage language={initialLandingLanguage()} />;
   }

@@ -1,9 +1,11 @@
 import { renderToString } from "react-dom/server";
-import { codeGuidePaths, languagePaths, privacyPaths } from "../../i18n/language";
+import { codeGuidePaths, demoGuidePaths, languagePaths, privacyPaths } from "../../i18n/language";
 import { siteUrl, telegramBotUrl } from "../../features";
 import type { Language } from "../../types/language";
 import CodeGuidePage from "../CodeGuide/CodeGuidePage";
 import { codeGuideCopy, steamFilm } from "../CodeGuide/codeGuideCopy";
+import DemoGuidePage from "../DemoGuide/DemoGuidePage";
+import { demoGuideCopy } from "../DemoGuide/demoGuideCopy";
 import PrivacyPage from "../Privacy/PrivacyPage";
 import { privacyCopy } from "../Privacy/privacyCopy";
 import LandingPage from "./LandingPage";
@@ -26,7 +28,7 @@ function escapeHtml(value: string): string {
 
 export type PrerenderedPage = {
   // Pages of one group are translations of each other.
-  group: "landing" | "privacy" | "code-guide";
+  group: "landing" | "privacy" | "code-guide" | "demo-guide";
   file: string;
   url: string;
   lang: string;
@@ -54,9 +56,15 @@ function renderPrivacyHead(language: Language): string {
   ].join("\n    ");
 }
 
-function renderCodeGuideHead(language: Language): string {
-  const copy = codeGuideCopy[language];
-  const url = `${siteUrl}${codeGuidePaths[language]}`;
+type GuideCopy = { metaTitle: string; metaDescription: string; title: string };
+
+function renderGuideHead(
+  language: Language,
+  paths: Record<Language, string>,
+  copy: GuideCopy,
+  film: object,
+): string {
+  const url = `${siteUrl}${paths[language]}`;
   const lang = language.toLowerCase();
   const title = escapeHtml(copy.metaTitle);
   const description = escapeHtml(copy.metaDescription);
@@ -65,13 +73,9 @@ function renderCodeGuideHead(language: Language): string {
     "@graph": [
       {
         "@type": "VideoObject",
-        name: copy.title,
         description: copy.metaDescription,
-        thumbnailUrl: `${siteUrl}/media/steam-ulash-${lang}.jpg`,
-        contentUrl: `${siteUrl}/media/steam-ulash-${lang}.mp4`,
-        uploadDate: `${steamFilm.published}T00:00:00+05:00`,
-        duration: steamFilm.duration[language],
         inLanguage: lang,
+        ...film,
       },
       {
         "@type": "BreadcrumbList",
@@ -87,9 +91,9 @@ function renderCodeGuideHead(language: Language): string {
     `<meta name="description" content="${description}" />`,
     `<link rel="canonical" href="${url}" />`,
     ...languages.map((item) =>
-      `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${codeGuidePaths[item]}" />`
+      `<link rel="alternate" hreflang="${item.toLowerCase()}" href="${siteUrl}${paths[item]}" />`
     ),
-    `<link rel="alternate" hreflang="x-default" href="${siteUrl}${codeGuidePaths.EN}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${siteUrl}${paths.EN}" />`,
     `<meta property="og:type" content="article" />`,
     `<meta property="og:site_name" content="Nishon" />`,
     `<meta property="og:title" content="${title}" />`,
@@ -100,6 +104,13 @@ function renderCodeGuideHead(language: Language): string {
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<script type="application/ld+json">${JSON.stringify(structuredData).replaceAll("<", "\\u003c")}</script>`,
   ].join("\n    ");
+}
+
+function filmAddress(name: string) {
+  return {
+    thumbnailUrl: `${siteUrl}/media/${name}.jpg`,
+    contentUrl: `${siteUrl}/media/${name}.mp4`,
+  };
 }
 
 export function renderHead(language: Language): string {
@@ -193,8 +204,28 @@ export function renderPages(): PrerenderedPage[] {
     lang: language.toLowerCase(),
     language,
     isDefault: language === "EN",
-    head: renderCodeGuideHead(language),
+    head: renderGuideHead(language, codeGuidePaths, codeGuideCopy[language], {
+      name: codeGuideCopy[language].title,
+      ...filmAddress(`steam-ulash-${language.toLowerCase()}`),
+      uploadDate: `${steamFilm.published}T00:00:00+05:00`,
+      duration: steamFilm.duration[language],
+    }),
     body: renderToString(<CodeGuidePage language={language} />),
   }));
-  return [...landing, ...codeGuide, ...privacy];
+  const demoGuide = languages.map((language) => ({
+    group: "demo-guide" as const,
+    file: `${demoGuidePaths[language].slice(1)}/index.html`,
+    url: `${siteUrl}${demoGuidePaths[language]}`,
+    lang: language.toLowerCase(),
+    language,
+    isDefault: language === "EN",
+    head: renderGuideHead(language, demoGuidePaths, demoGuideCopy[language], {
+      name: demoGuideCopy[language].filmTitle,
+      description: demoGuideCopy[language].filmTitle,
+      ...filmAddress(`klip-namuna-${language.toLowerCase()}`),
+      uploadDate: "2026-12-27T00:00:00+05:00",
+    }),
+    body: renderToString(<DemoGuidePage language={language} />),
+  }));
+  return [...landing, ...codeGuide, ...demoGuide, ...privacy];
 }

@@ -21,6 +21,16 @@ export const codeGuidePaths: Record<Language, string> = {
   EN: "/en/cs2-match-code",
 };
 
+export const demoGuidePaths: Record<Language, string> = {
+  UZ: "/faceit-demo-yuklash",
+  RU: "/ru/kak-skachat-demo-faceit",
+  EN: "/en/download-faceit-demo",
+};
+
+export function isDemoGuidePath(pathname: string): boolean {
+  return Object.values(demoGuidePaths).includes(pathname.replace(/\/$/, ""));
+}
+
 export function isCodeGuidePath(pathname: string): boolean {
   return Object.values(codeGuidePaths).includes(pathname.replace(/\/$/, ""));
 }

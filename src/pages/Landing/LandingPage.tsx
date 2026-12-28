@@ -8,9 +8,10 @@ import MatchTimeline from "../../components/moments/MatchTimeline";
 import { useSignedIn } from "../../auth/signedIn";
 import InviteNotice from "../../components/invite/InviteNotice";
 import { telegramBotUrl } from "../../features";
-import { codeGuidePaths, languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
+import { codeGuidePaths, demoGuidePaths, languagePaths, privacyPaths, saveLanguage } from "../../i18n/language";
 import type { Language } from "../../types/language";
 import { codeGuideCopy } from "../CodeGuide/codeGuideCopy";
+import { demoGuideCopy } from "../DemoGuide/demoGuideCopy";
 import { privacyCopy } from "../Privacy/privacyCopy";
 import ChatScene from "./ChatScene";
 import { useMotion } from "./useMotion";
@@ -280,6 +281,7 @@ function LandingPage({ language }: { language: Language }) {
         <span>© 2026 Nishon</span>
         <p>{copy.footerNote}</p>
         <a href={codeGuidePaths[language]}>{codeGuideCopy[language].linkText}</a>
+        <a href={demoGuidePaths[language]}>{demoGuideCopy[language].linkText}</a>
         <a href={privacyPaths[language]}>{privacyCopy[language].title}</a>
         <a href={telegramBotUrl} target="_blank" rel="noreferrer">{copy.botOpen}</a>
       </footer>

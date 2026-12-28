@@ -1,10 +1,11 @@
 import type { MouseEvent } from "react";
 import { Film, KeyRound, Search, Send, Users } from "lucide-react";
 import { adminUrl, telegramBotUrl } from "../../features";
-import { codeGuidePaths } from "../../i18n/language";
+import { codeGuidePaths, demoGuidePaths } from "../../i18n/language";
 import type { Language } from "../../types/language";
 import { pepper } from "../../components/moments/pepper";
 import { codeGuideCopy } from "../CodeGuide/codeGuideCopy";
+import { demoGuideCopy } from "../DemoGuide/demoGuideCopy";
 import { faqCopy, helpCopy } from "./helpCopy";
 import "./help.css";
 
@@ -61,6 +62,11 @@ function HelpList({ language, onAdmin }: {
               <span>{item.question}</span>
             </summary>
             <p>{item.answer}</p>
+            {item.question.includes("FACEIT") ? (
+              <a href={demoGuidePaths[language]} target="_blank" rel="noreferrer">
+                {demoGuideCopy[language].linkText}
+              </a>
+            ) : null}
           </details>
         ))}
       </section>

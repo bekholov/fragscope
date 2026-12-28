@@ -1,11 +1,11 @@
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { codeGuidePaths, languagePaths, saveLanguage } from "../../i18n/language";
+import GuideTop from "../../components/GuideTop";
+import { codeGuidePaths, demoGuidePaths, languagePaths } from "../../i18n/language";
 import type { Language } from "../../types/language";
+import { demoGuideCopy } from "../DemoGuide/demoGuideCopy";
 import { codeGuideCopy, steamCodesUrl } from "./codeGuideCopy";
 import "../Landing/Landing.css";
 import "./codeGuide.css";
-
-const languages: Language[] = ["UZ", "RU", "EN"];
 
 /** A public page people find by searching for the two Steam codes. */
 function CodeGuidePage({ language }: { language: Language }) {
@@ -13,26 +13,7 @@ function CodeGuidePage({ language }: { language: Language }) {
   const film = `/media/steam-ulash-${language.toLowerCase()}`;
   return (
     <div className="landing">
-      <header className="landing-top">
-        <a className="landing-brand" href={languagePaths[language]}>
-          <img src="/favicon.svg" alt="" width={30} height={30} />
-          NISHON
-        </a>
-        <nav className="landing-languages" aria-label={copy.title}>
-          {languages.map((item) => (
-            <a
-              key={item}
-              href={codeGuidePaths[item]}
-              onClick={() => saveLanguage(item)}
-              hrefLang={item.toLowerCase()}
-              lang={item.toLowerCase()}
-              aria-current={item === language ? "page" : undefined}
-            >
-              {item}
-            </a>
-          ))}
-        </nav>
-      </header>
+      <GuideTop language={language} paths={codeGuidePaths} title={copy.title} />
       <main className="code-guide">
         <h1>{copy.title}</h1>
         <p className="code-guide-intro">{copy.intro}</p>
@@ -93,7 +74,10 @@ function CodeGuidePage({ language }: { language: Language }) {
             {copy.cta}<ArrowRight size={18} aria-hidden="true" />
           </a>
         </section>
-        <a href={languagePaths[language]}>{copy.home}</a>
+        <nav className="code-guide-links">
+          <a href={languagePaths[language]}>{copy.home}</a>
+          <a href={demoGuidePaths[language]}>{demoGuideCopy[language].linkText}</a>
+        </nav>
       </main>
     </div>
   );

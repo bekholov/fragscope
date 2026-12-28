@@ -152,6 +152,10 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Ruxsat berilgan server nomi `demoLinkHosts` da, ochiq manbadan olingan (imzosiz so'rovga 401 beradi). Noutbukning IPv6 aloqasi beqaror, shuning uchun avval IPv4 olinadi (`resolvePublicDemoAddress`). FACEIT boshqa server ishlatsa, jurnalga `unknown_faceit_host` va faqat server nomi yoziladi: uni tekshirib qo'shing. Havola faylni ochadigan kalit, shuning uchun jurnalga yozilmaydi va ish tugagach bazadan o'chiriladi (`source_url`).
 - Testlar va lokal brauzerda (390, 1280 piksel, o'ylab topilgan ma'lumot) sinaldi. Haqiqiy yuklash havolasi, mini app'dan katta fayl yuborish va haqiqiy Telegram ichida hali sinalmagan.
 
+## FACEIT qo'llanmasi (2026-12-28, production'da)
+
+- FACEIT demosini yuklash qo'llanmasi (`src/pages/DemoGuide/`): `/faceit-demo-yuklash`, `/ru/kak-skachat-demo-faceit`, `/en/download-faceit-demo`. Match kodi sahifasi bilan bitta ko'rinish (`GuideTop.tsx`, `codeGuide.css`). Endi 12 ta sahifa HTML qilib yoziladi.
+
 ## Admin panel saytda (2026-12-26, migration 025)
 
 - Manzil `/admin.html`: saytda ham, Telegram ichida ham bitta panel (`src/admin/`, server `backend/src/admin/`). Saytda kirish: Steam yoki Telegram bilan kirgan akkauntga ulangan Telegram ID `TELEGRAM_ADMIN_IDS` da bo'lsa ochiladi (`siteAdmin.ts`), alohida parol yo'q. Havola yon menyu va profilda faqat egaga ko'rinadi. Shu env API'da ham bo'lishi shart.
