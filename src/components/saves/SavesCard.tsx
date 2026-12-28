@@ -12,6 +12,9 @@ function SavesCard({ data, language }: { data: Saves; language: AppLanguage }) {
     (best, person) => person.saved > (best?.saved ?? 0) ? person : best, null,
   );
 
+  // The site can be newer than the server for a few minutes.
+  const savers = data.savers ?? [];
+
   return (
     <div className="saves">
       <section className="saves-card">
@@ -24,25 +27,37 @@ function SavesCard({ data, language }: { data: Saves; language: AppLanguage }) {
           <p>{data.last ? lastSaveText(data.last, language) : t.none}</p>
           <img src="/qoplon-wave.svg" alt="" width={215} height={188} />
         </div>
-        {data.saved + data.savedMe > 0 ? (
+        {most ? (
           <dl className="saves-facts">
-            {most ? (
-              <div>
-                <dt>{t.most.replace("{n}", String(most.saved))}</dt>
-                <dd>{most.name ?? t.mate}</dd>
-              </div>
-            ) : null}
+            <div>
+              <dt>{t.most.replace("{n}", String(most.saved))}</dt>
+              <dd>{most.name ?? t.mate}</dd>
+            </div>
             {data.closest === null ? null : (
               <div>
                 <dt>{t.closest}</dt>
                 <dd>{t.health.replace("{n}", String(data.closest))}</dd>
               </div>
             )}
-            <div>
-              <dt>{t.savedMe}</dt>
-              <dd>{t.count.replace("{n}", String(data.savedMe))}</dd>
-            </div>
           </dl>
+        ) : null}
+        {data.savedMe > 0 ? (
+          <div className="savers">
+            <h3>{t.savedMe.replace("{n}", String(data.savedMe))}</h3>
+            <ul>
+              {savers.map((saver, index) => (
+                <li key={index}>
+                  <b>{saver.name ?? t.mate}</b>
+                  <strong>{t.count.replace("{n}", String(saver.count))}</strong>
+                  <span>
+                    {t.lastTime.replace("{place}", [
+                      saver.map, t.round.replace("{n}", String(saver.round)),
+                    ].filter(Boolean).join(", "))}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </section>
 

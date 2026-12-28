@@ -27,7 +27,7 @@ export type RoundRow = {
   /** What was special in the round, for example a clutch. */
   special: string[];
   /** One for each kill, in order; empty when the weapons are not known. */
-  shots: { weapon: string; headshot: boolean }[];
+  shots: { weapon: string; headshot: boolean; fire: boolean }[];
 };
 
 // The kills listed in the row already say this much.
@@ -49,7 +49,9 @@ export function roundRows(path: RoundStep[], moments: RoundMoment[]): RoundRow[]
         .filter((moment) => !plain.includes(moment.type) && !moment.type.endsWith("_multi_kill"))
         .map((moment) => moment.title))],
       shots: (step.shots ?? []).map(({ weapon, headshot }) => ({
-        weapon: formatWeaponName(weapon) || "Kill", headshot,
+        weapon: formatWeaponName(weapon) || "Kill",
+        headshot,
+        fire: /inferno|molotov|incgrenade/i.test(weapon ?? ""),
       })),
     };
   });

@@ -20,12 +20,19 @@ describe("rounds of a match", () => {
       whole: null,
       grade: "restricted",
       shots: [
-        { weapon: "AK-47", headshot: true },
-        { weapon: "AK-47", headshot: false },
-        { weapon: "AK-47", headshot: false },
+        { weapon: "AK-47", headshot: true, fire: false },
+        { weapon: "AK-47", headshot: false, fire: false },
+        { weapon: "AK-47", headshot: false, fire: false },
       ],
     });
-    expect(rows[2].shots).toEqual([{ weapon: "AWP", headshot: false }]);
+    expect(rows[2].shots).toEqual([{ weapon: "AWP", headshot: false, fire: false }]);
+  });
+
+  it("tells a kill by fire from the rest", () => {
+    const fires = ["inferno", "weapon_molotov", "incgrenade", "hegrenade"].map((weapon) =>
+      roundRows([step(1, { shots: [{ weapon, headshot: false }] })], [])[0].shots[0]);
+    expect(fires.map((shot) => shot.fire)).toEqual([true, true, true, false]);
+    expect(fires[2].weapon).toBe("Molotov");
   });
 
   it("uses the moment that shows every kill and keeps clips of a part apart", () => {

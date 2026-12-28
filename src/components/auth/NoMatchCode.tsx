@@ -16,7 +16,7 @@ const copy: Record<SampleLanguage, Copy> = {
     steps: [
       { head: "Prime bor", text: "Premier yoki Competitive matchni oxirigacha o‘ynab, Steam sahifasini yangilang." },
       { head: "Baribir chiqmadi", text: "CS2’da Watch → Your Matches’ni oching. Match ko‘rinsa, “Copy match sharing code”ni bosing." },
-      { head: "Prime yo‘q", text: "Steam bu kodni odatda bermaydi, Competitive o‘ynagan bo‘lsangiz ham. Kodsiz davom eting: birga o‘ynagan do‘stingizdan match demosini olib, yuklang. FACEIT’da o‘ynay olsangiz, uning demosi ham bo‘ladi. Natija, momentlar va kliplar shu matchdan chiqadi." },
+      { head: "Prime yo‘q", text: "Steam bu kodni bermaydi, Competitive o‘ynagan bo‘lsangiz ham. Kodsiz davom eting: birga o‘ynagan do‘stingizdan match demosini olib, yuklang. FACEIT’da o‘ynay olsangiz, uning demosi ham bo‘ladi. Natija, momentlar va kliplar shu matchdan chiqadi." },
     ],
     upload: "Demo yuklashga o‘tish",
   },
@@ -26,7 +26,7 @@ const copy: Record<SampleLanguage, Copy> = {
     steps: [
       { head: "Prime есть", text: "Доиграйте матч в Премьере или соревновательном режиме и обновите страницу Steam." },
       { head: "Код всё равно не появился", text: "В CS2 откройте Watch → Your Matches. Если матч там есть, нажмите «Copy match sharing code»." },
-      { head: "Prime нет", text: "Обычно Steam не даёт этот код, даже после соревновательного матча. Продолжайте без него: возьмите демо матча у друга, с которым играли, и загрузите его. Если вам доступен FACEIT, подойдёт и его демо. Результат, моменты и клипы будут из этого матча." },
+      { head: "Prime нет", text: "Steam не даёт этот код, даже после соревновательного матча. Продолжайте без него: возьмите демо матча у друга, с которым играли, и загрузите его. Если вам доступен FACEIT, подойдёт и его демо. Результат, моменты и клипы будут из этого матча." },
     ],
     upload: "Перейти к загрузке демо",
   },
@@ -36,7 +36,7 @@ const copy: Record<SampleLanguage, Copy> = {
     steps: [
       { head: "You have Prime", text: "Finish a Premier or Competitive match, then refresh the Steam page." },
       { head: "Still no code", text: "In CS2, open Watch → Your Matches. If the match is there, press “Copy match sharing code”." },
-      { head: "You don’t have Prime", text: "Steam usually gives no code, even after a Competitive match. Go on without it: get the match demo from a friend you played with and upload it. If you can play on FACEIT, its demo works too. The result, moments and clips come from that match." },
+      { head: "You don’t have Prime", text: "Steam gives no code, even after a Competitive match. Go on without it: get the match demo from a friend you played with and upload it. If you can play on FACEIT, its demo works too. The result, moments and clips come from that match." },
     ],
     upload: "Go to demo upload",
   },

@@ -19,10 +19,16 @@ export type SaveRow = {
 /** Rows come with the latest first. */
 export function countSaves(matches: number, rows: SaveRow[]): Saves {
   const people = new Map<string, SavedMate>();
+  const savers = new Map<string, Saves["savers"][number]>();
   for (const row of rows) {
     const mate = people.get(row.mate) ?? { name: row.name, saved: 0, savedMe: 0 };
     mate[row.mine ? "saved" : "savedMe"] += 1;
     people.set(row.mate, mate);
+    if (row.mine) continue;
+    const saver = savers.get(row.mate) ??
+      { name: row.name, count: 0, map: mapTitle(row.map_name), round: row.round_number };
+    saver.count += 1;
+    savers.set(row.mate, saver);
   }
   const mine = rows.filter((row) => row.mine);
   const last = mine[0];
@@ -39,6 +45,9 @@ export function countSaves(matches: number, rows: SaveRow[]): Saves {
     people: [...people.values()]
       .sort((left, right) =>
         right.saved + right.savedMe - left.saved - left.savedMe || right.saved - left.saved)
+      .slice(0, mostPeople),
+    savers: [...savers.values()]
+      .sort((left, right) => right.count - left.count)
       .slice(0, mostPeople),
   };
 }

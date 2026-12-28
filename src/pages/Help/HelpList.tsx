@@ -41,6 +41,13 @@ function HelpList({ language, onAdmin }: {
                   <span>{item.question}</span>
                 </summary>
                 <p>{item.answer}</p>
+                {item.cases ? (
+                  <dl>
+                    {item.cases.map(({ head, text }) => (
+                      <div key={head}><dt>{head}</dt><dd>{text}</dd></div>
+                    ))}
+                  </dl>
+                ) : null}
                 {Icon === KeyRound ? (
                   <a href={codeGuidePaths[language]} target="_blank" rel="noreferrer">
                     {codeGuideCopy[language].linkText}

@@ -116,6 +116,7 @@ test("achievements and friends are counted from the user's own matches", async (
       name: "Me", matches: 2, saved: 2, savedMe: 2, closest: 20,
       last: { name: "Mate 4", map: "Ancient", round: 1, health: 40, reactionMs: 400 },
       people: [{ name: "Mate 4", saved: 2, savedMe: 2 }],
+      savers: [{ name: "Mate 4", count: 2, map: "Ancient", round: 2 }],
     });
     assert.equal((await getSaves(randomUUID())).matches, 0);
     const friends = await teammates(userId);

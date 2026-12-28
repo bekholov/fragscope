@@ -22,6 +22,8 @@ export type Saves = {
   /** The least health a saved teammate had. */
   closest: number | null;
   people: SavedMate[];
+  /** Who saved the player, the most often first, with the latest time. */
+  savers: { name: string | null; count: number; map: string | null; round: number }[];
 };
 
 const uz = {
@@ -33,7 +35,9 @@ const uz = {
   health: "{n} jon",
   closest: "eng qaltis qutqarish",
   count: "{n} marta",
-  savedMe: "sizni ham qutqarishgan",
+  savedMe: "Sizni ham qutqarishgan: {n} marta",
+  lastTime: "oxirgisi: {place}",
+  round: "{n}-raund",
   mate: "Sherigingiz",
   ruleTitle: "Qutqarish qanday sanaladi",
   ruleSteps: [
@@ -53,8 +57,10 @@ const ru: SavesText = {
   most: "чаще всего спасали вы, раз: {n}",
   health: "{n} HP",
   closest: "самое рискованное спасение",
-  count: "{n}",
-  savedMe: "раз спасали и вас",
+  count: "×{n}",
+  savedMe: "Вас тоже спасали, раз: {n}",
+  lastTime: "последний раз: {place}",
+  round: "раунд {n}",
   mate: "Тиммейт",
   ruleTitle: "Как считается спасение",
   ruleSteps: [
@@ -72,8 +78,10 @@ const en: SavesText = {
   most: "saved by you most, ×{n}",
   health: "{n} HP",
   closest: "closest call",
-  count: "{n}",
-  savedMe: "times you were saved too",
+  count: "×{n}",
+  savedMe: "Teammates saved you too: ×{n}",
+  lastTime: "latest: {place}",
+  round: "round {n}",
   mate: "Teammate",
   ruleTitle: "How a save is counted",
   ruleSteps: [

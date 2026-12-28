@@ -44,15 +44,16 @@ function SteamHomePage({
   const steam = accounts.find((account) => account.provider === "steam");
   const telegram = accounts.some((account) => account.provider === "telegram");
   const { status, moments, processing, aiCaster } = useMoments(authenticated);
-  const [codesSaved, setCodesSaved] = useState<boolean | null>(null);
+  // Nothing is said about the codes until the server answers.
+  const [codes, setCodes] = useState<"loading" | "saved" | "missing" | "unknown">("loading");
 
   useEffect(() => {
     if (!authenticated) return;
     let active = true;
     void getSteamMatchHistoryCredentialStatus().then((result) => {
-      if (active) setCodesSaved(result.configured);
+      if (active) setCodes(result.configured ? "saved" : "missing");
     }).catch(() => {
-      if (active) setCodesSaved(null);
+      if (active) setCodes("unknown");
     });
     return () => { active = false; };
   }, [authenticated]);
@@ -85,9 +86,11 @@ function SteamHomePage({
   ];
   const steps = [
     { title: t.setupSteam, text: t.setupSteamText, done: Boolean(steam) },
-    { title: t.setupCodes, text: t.setupCodesText, done: codesSaved === true },
+    { title: t.setupCodes, text: t.setupCodesText, done: codes !== "missing" },
     { title: t.setupTelegram, text: t.setupTelegramText, done: telegram },
   ];
+
+  const settingUp = authenticated && codes !== "loading" && steps.some((step) => !step.done);
 
   return (
     <div className="dash">
@@ -107,7 +110,7 @@ function SteamHomePage({
         />
       ) : null}
 
-      {authenticated && steps.some((step) => !step.done) ? (
+      {settingUp ? (
         <section className="dash-section">
           <h2>{t.setupTitle}</h2>
           <ol className="setup">
@@ -134,7 +137,7 @@ function SteamHomePage({
         </section>
       ) : null}
 
-      {steam ? <SiteSaves language={t.languageCode} /> : null}
+      {steam ? <SiteSaves language={t.languageCode} held={codes === "loading"} quiet={settingUp} /> : null}
 
       {authenticated ? (
         <dl className="dash-stats">

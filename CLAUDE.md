@@ -97,7 +97,7 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-28) | 94/94 o'tdi |
+| Frontend test (2026-12-28) | 95/95 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
@@ -155,6 +155,14 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 ## FACEIT qo'llanmasi (2026-12-28, production'da)
 
 - FACEIT demosini yuklash qo'llanmasi (`src/pages/DemoGuide/`): `/faceit-demo-yuklash`, `/ru/kak-skachat-demo-faceit`, `/en/download-faceit-demo`. Match kodi sahifasi bilan bitta ko'rinish (`GuideTop.tsx`, `codeGuide.css`). Endi 12 ta sahifa HTML qilib yoziladi.
+
+## Raund kataklari, qutqarganlar va Prime matni (2026-12-28, production'da)
+
+- Katakda 1 yoki 2 kill qalampir bilan, 3 tadan boshlab moment darajasi belgisi bilan (`GradeMark`): 3 Restricted, 4 Classified, 5 Covert, clutchda yuqoriroq bo'lishi mumkin. Ma'nosi kataklar ostida.
+- Olov (molotov, incendiary) bilan kill bo'lgan raundda katakning pasti yonadi, tepasi yutilgan yoki yutqazilganini ko'rsatadi (`fire`, `roundRows.ts`).
+- Qutqarishlar kartasida kim, necha marta va oxirgi marta qaysi raundda qutqargani chiqadi (`savers`, `statistics/saves.ts`).
+- Asosiy sahifa match kodlari haqidagi javob kelguncha "Uch qadam" ni ko'rsatmaydi, o'rnida bo'sh karta turadi (`held`, `SiteSaves.tsx`). 4 soniya kechiktirilgan javob bilan brauzerda sinaldi.
+- Matnlarda: Prime Status bo'lmasa, Steam ikkinchi kodni bermaydi (foydalanuvchi sinovi, Valve hujjatida tasdiqlanmagan). Premier demosi ishlashini foydalanuvchi sinab tasdiqladi.
 
 ## Admin panel saytda (2026-12-26, migration 025)
 
@@ -416,7 +424,7 @@ Valve sahifasi: https://developer.valvesoftware.com/wiki/Counter-Strike:_Global_
 
 ## Noma'lum
 
-- Premier demo (sinalgani Competitive edi).
+- Hozircha yo'q.
 
 ## Tavsiya etilgan tartib
 

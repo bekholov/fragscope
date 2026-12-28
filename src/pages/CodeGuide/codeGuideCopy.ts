@@ -56,7 +56,7 @@ export const codeGuideCopy: Record<Language, CodeGuideCopy> = {
     missingTitle: "Match kodi chiqmayaptimi?",
     missing: [
       "Kod faqat tugagan matchdan keyin paydo bo‘ladi. Premier yoki Competitive matchni oxirigacha o‘ynab, sahifani yangilang.",
-      "Prime yo‘q akkauntda Steam uni ko‘rsatmasligi mumkin. Unda match demosini do‘stingizdan olib, Nishon’ga fayl qilib yuklang.",
+      "Prime Status yo‘q bo‘lsa, Steam bu kodni bermaydi. Unda match demosini do‘stingizdan olib, Nishon’ga fayl qilib yuklang.",
     ],
     safeTitle: "Bu xavfsizmi?",
     safe: [
@@ -93,7 +93,7 @@ export const codeGuideCopy: Record<Language, CodeGuideCopy> = {
     missingTitle: "Нет кода матча?",
     missing: [
       "Код появляется только после завершённого матча. Доиграйте матч в Премьере или соревновательном режиме и обновите страницу.",
-      "Без Prime Steam может его не показывать. Тогда возьмите демо матча у друга и загрузите файл в Nishon.",
+      "Без Prime Status Steam этот код не даёт. Тогда возьмите демо матча у друга и загрузите файл в Nishon.",
     ],
     safeTitle: "Это безопасно?",
     safe: [
@@ -130,7 +130,7 @@ export const codeGuideCopy: Record<Language, CodeGuideCopy> = {
     missingTitle: "No match code there?",
     missing: [
       "The code appears only after a finished match. Play a Premier or Competitive match to the end and refresh the page.",
-      "Without Prime, Steam may not show it. In that case get the match demo from a friend and upload the file to Nishon.",
+      "Without Prime Status, Steam gives no such code. In that case get the match demo from a friend and upload the file to Nishon.",
     ],
     safeTitle: "Is it safe?",
     safe: [

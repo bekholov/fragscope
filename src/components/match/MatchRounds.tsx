@@ -3,6 +3,7 @@ import { ClipSteps } from "../../ClipSteps";
 import type { AppLanguage } from "../../miniapp/api";
 import type { RoundStep } from "../../statistics/api";
 import type { MatchResult } from "../../statistics/matchResult";
+import { momentGrade } from "../../statistics/momentGrade";
 import GradeMark from "../moments/GradeMark";
 import { pepper } from "../moments/pepper";
 import { matchText, type MatchText } from "./matchText";
@@ -94,8 +95,8 @@ function Shots({ row, t }: { row: RoundRow; t: MatchText }) {
   if (row.shots.length === 0) return null;
   return (
     <ul className="round-shots">
-      {row.shots.map(({ weapon, headshot }, index) => (
-        <li key={index} className={headshot ? "is-headshot" : undefined}>
+      {row.shots.map(({ weapon, headshot, fire }, index) => (
+        <li key={index} className={fire ? "is-fire" : headshot ? "is-headshot" : undefined}>
           <Pepper />
           {weapon}
           {headshot ? (
@@ -165,9 +166,11 @@ function MatchRounds({ path, moments, language, demoAvailable, ...actions }: Pro
               {rows.slice(half.from, half.to).map((item) => {
                 const { step, round } = item;
                 const place = best.indexOf(item) + 1;
+                const fire = item.shots.some((shot) => shot.fire);
                 const label = [
                   t.round(round),
                   t.kills(step.kills),
+                  fire ? t.key.fire : "",
                   step.won === null ? "" : step.won ? t.won : t.lost,
                   step.died ? t.died : t.survived,
                 ].filter(Boolean).join(", ");
@@ -179,6 +182,7 @@ function MatchRounds({ path, moments, language, demoAvailable, ...actions }: Pro
                         "round-square", `grade-${item.grade}`,
                         step.won === null ? "" : step.won ? "is-won" : "is-lost",
                         step.kills === 0 ? "is-quiet" : "",
+                        fire ? "is-fire" : "",
                       ].filter(Boolean).join(" ")}
                       aria-label={label}
                       aria-pressed={chosen === round}
@@ -189,8 +193,8 @@ function MatchRounds({ path, moments, language, demoAvailable, ...actions }: Pro
                     >
                       {round}
                       <span>
-                        {step.kills > 3
-                          ? <><b>{step.kills}</b><Pepper /></>
+                        {step.kills > 2
+                          ? <GradeMark grade={item.grade} />
                           : Array.from({ length: step.kills }, (_, kill) => <Pepper key={kill} />)}
                       </span>
                       {place > 0 ? <i className={`medal is-${place}`}>{place}</i> : null}
@@ -205,6 +209,14 @@ function MatchRounds({ path, moments, language, demoAvailable, ...actions }: Pro
           <li><i className="is-won" />{t.key.won}</li>
           <li><i className="is-lost" />{t.key.lost}</li>
           <li><Pepper />{t.key.kill}</li>
+          {[3, 4, 5].filter((kills) => path.some((step) => step.kills === kills)).map((kills) => (
+            <li key={kills} className={`grade-${momentGrade("", kills)}`}>
+              <GradeMark grade={momentGrade("", kills)} />{t.kills(kills)}
+            </li>
+          ))}
+          {rows.some((item) => item.shots.some((shot) => shot.fire))
+            ? <li><i className="is-fire" />{t.key.fire}</li>
+            : null}
         </ul>
         {row ? (
           <div className={`round-panel grade-${row.grade}`} ref={panel} aria-live="polite">

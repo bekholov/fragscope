@@ -2,7 +2,7 @@ const weaponNames: Record<string, string> = {
   ak47: "AK-47", awp: "AWP", aug: "AUG", bizon: "PP-Bizon", cz75a: "CZ75-Auto",
   deagle: "Desert Eagle", elite: "Dual Berettas", famas: "FAMAS",
   fiveseven: "Five-SeveN", g3sg1: "G3SG1", galilar: "Galil AR", glock: "Glock-18",
-  hegrenade: "HE", hkp2000: "P2000", inferno: "Molotov", m249: "M249",
+  hegrenade: "HE", hkp2000: "P2000", incgrenade: "Molotov", inferno: "Molotov", m249: "M249",
   m4a1: "M4A4", m4a1_silencer: "M4A1-S", mac10: "MAC-10", mag7: "MAG-7",
   molotov: "Molotov", mp5sd: "MP5-SD", mp7: "MP7", mp9: "MP9", negev: "Negev",
   nova: "Nova", p250: "P250", p90: "P90", revolver: "R8 Revolver",

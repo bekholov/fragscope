@@ -280,7 +280,15 @@
 :is(.game-card, #app .game-card) .round-square[aria-pressed="true"] { border-color: #fff; }
 
 .round-square > span { display: flex; align-items: center; gap: 1px; }
-.round-square > span b { color: #fff; font: 800 20px/1 var(--display); }
+.round-square .grade-mark { width: 38px; height: 38px; margin: -7px 0 -5px; color: color-mix(in srgb, var(--grade) 78%, #fff); }
+.round-key .grade-mark { width: 24px; height: 24px; margin: -3px; color: color-mix(in srgb, var(--grade) 78%, #fff); }
+
+/* A kill by fire: flames rise in the square, its top still says won or lost. */
+:is(.game-card, #app .game-card) .round-square.is-fire {
+  border-color: #ff9a3d;
+  background-image: radial-gradient(130% 78% at 50% 112%, #ff8a2b 0, #b8480f 48%, transparent 100%);
+}
+:is(.game-card, #app .game-card) .round-square.is-fire .pepper { color: #ffe08a; }
 .pepper { flex: none; width: 14px; height: 19px; color: color-mix(in srgb, var(--grade, var(--blue)) 72%, #fff); }
 
 .round-square .medal {
@@ -306,6 +314,7 @@
 :is(.game-card, #app .game-card) .round-key li { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; }
 .round-key i { width: 13px; height: 13px; border-radius: 4px; background: #2b8a5c; }
 .round-key i.is-lost { background: #a4434a; }
+.round-key i.is-fire { background: #ff8a2b; }
 .round-key .pepper { width: 11px; height: 15px; --grade: var(--grade-milspec); }
 
 .round-panel {
@@ -348,6 +357,11 @@
 }
 
 :is(.game-card, #app .game-card) .round-shots li.is-headshot { border-color: #8f3b3b; }
+:is(.game-card, #app .game-card) .round-shots li.is-fire {
+  border-color: #ff9a3d;
+  background: #23120d radial-gradient(120% 90% at 50% 120%, #ff8a2b 0, #8a380f 50%, transparent 100%);
+}
+.round-shots .is-fire .pepper { color: #ffe08a; }
 .round-shots .pepper { width: 17px; height: 24px; }
 .round-shots small { display: flex; align-items: center; gap: 4px; color: #ff9a94; font-size: 13px; }
 

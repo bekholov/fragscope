@@ -161,7 +161,7 @@ function bot(options: {
       },
     }),
     friends: async () => ({ friends: options.friends ?? [], note: null }),
-    saves: async () => ({ name: null, matches: 0, saved: 0, savedMe: 0, last: null, closest: null, people: [] }),
+    saves: async () => ({ name: null, matches: 0, saved: 0, savedMe: 0, last: null, closest: null, people: [], savers: [] }),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 2, rewarded: 1 }),
   };
   const deps = {

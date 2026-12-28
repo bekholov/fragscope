@@ -102,6 +102,46 @@
   white-space: nowrap;
 }
 
+.savers {
+  padding: 16px 20px 18px;
+  border-top: 1px solid var(--line);
+}
+
+.savers h3 {
+  margin: 0 0 12px;
+  color: #b4bdd0;
+  font: 600 16px/1.35 var(--body);
+}
+
+.savers ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.savers li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--panel-raised);
+}
+
+.savers b {
+  overflow: hidden;
+  font: 800 25px/1.1 var(--display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.savers strong { color: var(--grade-rare); font-size: 15px; }
+.savers li span { grid-column: 1 / -1; color: var(--dim); font-size: 14px; }
+
 .saves-rule {
   padding: 18px 20px 20px;
   background: var(--panel);
@@ -197,6 +237,10 @@
     border-left: 1px solid var(--line);
   }
 
+  .savers {
+    padding: 18px 34px 22px;
+  }
+
   .saves-rule {
     padding: 22px 34px 24px;
   }
@@ -205,3 +249,15 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Keeps the place of the card while the page loads. */
+.saves-place {
+  height: 340px;
+  border-radius: 20px;
+  background: linear-gradient(100deg, var(--panel) 35%, var(--panel-raised) 50%, var(--panel) 65%) 0 0 / 300% 100%;
+  animation: saves-place 1.4s linear infinite;
+}
+
+@keyframes saves-place { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) { .saves-place { animation: none; } }

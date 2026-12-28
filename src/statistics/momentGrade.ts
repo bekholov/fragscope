@@ -1,5 +1,3 @@
-import type { FaceitDemoMomentType } from "./api";
-
 export const momentGrades = [
   "milspec",
   "restricted",
@@ -10,7 +8,7 @@ export const momentGrades = [
 
 export type MomentGrade = (typeof momentGrades)[number];
 
-const gradeByType: Partial<Record<FaceitDemoMomentType, MomentGrade>> = {
+const gradeByType: Partial<Record<string, MomentGrade>> = {
   ace: "covert",
   clutch_1v1: "restricted",
   clutch_1v2: "classified",
@@ -21,7 +19,7 @@ const gradeByType: Partial<Record<FaceitDemoMomentType, MomentGrade>> = {
 
 // Every other moment is a multi-kill, graded by how many players fell.
 export function momentGrade(
-  type: FaceitDemoMomentType,
+  type: string,
   killCount: number,
 ): MomentGrade {
   const fixed = gradeByType[type];

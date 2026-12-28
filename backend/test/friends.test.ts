@@ -145,12 +145,13 @@ test("saves become totals and words", () => {
     name: "Ali", matches: 4, saved: 2, savedMe: 1, closest: 3,
     last: { name: "Olim", map: "Inferno", round: 13, health: 57, reactionMs: 700 },
     people: [{ name: "Olim", saved: 2, savedMe: 0 }, { name: null, saved: 0, savedMe: 1 }],
+    savers: [{ name: null, count: 1, map: "Inferno", round: 4 }],
   });
   assert.match(lastSaveText(saves.last!, "uz"), /^Oxirgisi: Inferno, 13-raund\. Olim: 57 jon .* 0,7 soniyada/);
   assert.deepEqual([1, 2, 5, 11, 22].map((count) => timesText(count, "ru").split(" ")[0]),
     ["раз", "раза", "раз", "раз", "раза"]);
   assert.deepEqual(countSaves(1, []), {
-    name: null, matches: 1, saved: 0, savedMe: 0, last: null, closest: null, people: [],
+    name: null, matches: 1, saved: 0, savedMe: 0, last: null, closest: null, people: [], savers: [],
   });
 });
 
