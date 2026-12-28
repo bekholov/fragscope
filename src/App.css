@@ -1342,7 +1342,7 @@ select:focus-visible {
 /* The map goes on behind the side menu, as behind glass. */
 @media not (prefers-reduced-transparency: reduce) {
   :root:not(.is-slow) .sidebar {
-    background: linear-gradient(rgb(27 32 48 / 38%), rgb(27 32 48 / 62%) 330px, var(--surface-rail) 470px);
+    background: linear-gradient(rgb(27 32 48 / 38%), rgb(27 32 48 / 62%) 330px);
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
   }
@@ -1573,6 +1573,7 @@ select:focus-visible {
 .content {
   width: min(100%, 1580px);
   max-width: 1580px;
+  margin: 0 auto;
   padding: clamp(24px, 3.2vw, 48px) clamp(20px, 4vw, 58px) 48px;
 }
 

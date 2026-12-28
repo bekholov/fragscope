@@ -1,6 +1,6 @@
 import { renderToString } from "react-dom/server";
 import { codeGuidePaths, demoGuidePaths, languagePaths, privacyPaths } from "../../i18n/language";
-import { siteUrl, telegramBotUrl } from "../../features";
+import { siteUrl, telegramBotUrl, telegramChannelUrl } from "../../features";
 import type { Language } from "../../types/language";
 import CodeGuidePage from "../CodeGuide/CodeGuidePage";
 import { codeGuideCopy, steamFilm } from "../CodeGuide/codeGuideCopy";
@@ -128,7 +128,7 @@ export function renderHead(language: Language): string {
         alternateName: "NishonCS",
         url: siteUrl,
         logo: `${siteUrl}/icon-512.png`,
-        sameAs: [telegramBotUrl, "https://t.me/nishoncs2"],
+        sameAs: [telegramBotUrl, telegramChannelUrl],
       },
       {
         "@type": "WebSite",

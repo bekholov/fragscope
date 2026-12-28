@@ -196,7 +196,7 @@ function SteamHomePage({
           onConnectSteam={onConnectSteam}
         />
       ) : null}
-      <Footer t={t} />
+      {authenticated ? <Footer t={t} /> : null}
     </div>
   );
 }

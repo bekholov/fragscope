@@ -11,6 +11,7 @@ import { languagePaths } from "../../i18n/language";
 import { signInRefusal } from "../../signInRefusal";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
+import VisitorFooter from "./VisitorFooter";
 import Backdrop from "../backdrop/Backdrop";
 
 type AppShellProps = {
@@ -20,6 +21,8 @@ type AppShellProps = {
   active: NavigationId;
   language: Language;
   session: AuthSessionResponse;
+  /** Known not to be signed in, not just still being checked. */
+  visitor: boolean;
   // Signing out or reading the account again did not work.
   authFailed: boolean;
   isOwner: boolean;
@@ -38,6 +41,7 @@ function AppShell({
   active,
   language,
   session,
+  visitor,
   authFailed,
   isOwner,
   problemCount,
@@ -65,7 +69,7 @@ function AppShell({
         onNavigate={onNavigate}
       />
 
-      <main className="main">
+      <main className={visitor ? "main is-visitor" : "main"}>
         <Topbar
           language={language}
           activeLabel={[...menu, help].find((item) => item.id === active)?.label ?? t.home}
@@ -107,6 +111,7 @@ function AppShell({
           ) : null}
           {children}
         </section>
+        {visitor ? <VisitorFooter language={t.languageCode} /> : null}
       </main>
     </div>
   );

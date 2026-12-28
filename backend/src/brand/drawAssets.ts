@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
-import { doppiRim, nishonMark, smallMark } from "./brandArt.js";
+import { bareMark, doppiRim, nishonMark } from "./brandArt.js";
 import { nishoncha, qoplon, qoplonHead, type QoplonMood } from "./mascots.js";
 
 const path = (relative: string) => fileURLToPath(new URL(`../../../${relative}`, import.meta.url));
@@ -34,7 +34,7 @@ function save(file: string, content: string, width?: number): void {
 const display = (x: number, y: number, size: number, text: string, fill = "#fff") =>
   `<text x="${x}" y="${y}" font-family="Sofia Sans Extra Condensed" font-weight="800" font-size="${size}" fill="${fill}">${text}</text>`;
 
-const icon = svg("-100 -100 200 200", `<rect x="-100" y="-100" width="200" height="200" rx="44" fill="#0b0d13"/>${smallMark(0, 0, 176)}`);
+const icon = svg("-94 -94 188 188", bareMark(0, 0, 200));
 save("public/favicon.svg", icon);
 const appIcon = svg("-120 -120 240 240", `<rect x="-120" y="-120" width="240" height="240" fill="#0b0d13"/>${nishonMark(0, 0, 200)}`);
 save("public/apple-touch-icon.png", appIcon, 180);

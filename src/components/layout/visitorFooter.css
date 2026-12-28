@@ -1,0 +1,102 @@
+/* Keeps the footer at the bottom of a short page. */
+.main.is-visitor {
+  display: flex;
+  flex-direction: column;
+}
+
+.visitor-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: auto;
+  padding: 46px clamp(20px, 4vw, 58px) 0;
+  border: 0;
+  background: url("/rim.svg") repeat-x left top / 22px 22px, linear-gradient(#22307e, #1a2358);
+  color: #cfd7f5;
+  font-size: 15px;
+}
+
+.visitor-footer > div {
+  padding-bottom: 24px;
+}
+
+.visitor-footer h2 {
+  margin: 0 0 6px;
+  color: #fff;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.visitor-footer p {
+  margin: 0 0 18px;
+}
+
+.visitor-footer nav {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.visitor-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 13%);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.visitor-footer a:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+.visitor-footer small {
+  font-size: 13px;
+}
+
+.visitor-footer img {
+  flex: none;
+  width: 190px;
+  height: auto;
+}
+
+@media (max-width: 700px) {
+  /* The footer goes on behind the floating menu. */
+  .main.is-visitor {
+    min-height: 100vh;
+    padding-bottom: 0;
+  }
+
+  .visitor-footer {
+    padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .visitor-footer > div {
+    padding-bottom: 0;
+  }
+
+  .visitor-footer h2 {
+    max-width: 62%;
+    font-size: 29px;
+  }
+
+  .visitor-footer p {
+    max-width: 62%;
+  }
+
+  .visitor-footer img {
+    position: absolute;
+    top: 34px;
+    right: 14px;
+    width: 116px;
+  }
+}

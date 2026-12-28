@@ -46,6 +46,12 @@ export function smallMark(x: number, y: number, size: number): string {
   }`);
 }
 
+/** Only the four peppers, with nothing behind them: the website's own logo. */
+export function bareMark(x: number, y: number, size: number): string {
+  return placed(x, y, size, cross(61, (color, transform) =>
+    `<path transform="${transform} scale(1.7)" d="${outer}${inner}" fill="${color}" fill-rule="evenodd"/>`));
+}
+
 /** The arches around a do'ppi's rim, from the left edge, 44 high at scale 1. */
 export function doppiRim(width: number, scale = 1, color = thread): string {
   const count = Math.ceil(width / (44 * scale));

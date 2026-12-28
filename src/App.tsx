@@ -173,6 +173,7 @@ function DashboardApp() {
       active={active}
       language={language}
       session={auth.session}
+      visitor={!auth.session.authenticated && !signingIn && !signInFailed}
       authFailed={auth.error !== null}
       isOwner={isOwner}
       problemCount={problemCount}
