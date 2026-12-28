@@ -146,7 +146,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     statuses: [
       { name: "Steam orqali kirish", state: "live", label: "Ishlaydi", text: "Rasmiy Steam sahifasi orqali." },
       { name: "Match tahlili va kliplar", state: "beta", label: "Yopiq beta", text: "Competitive demolarda sinalyapti. O‘rinlar bosqichma-bosqich ochiladi." },
-      { name: "FACEIT", state: "beta", label: "Sinovda", text: "Demoni saytga fayl qilib yuklaysiz. Avtomatik qo‘shish hali yo‘q." },
+      { name: "FACEIT", state: "beta", label: "Sinovda", text: "Match havolasi yoki demo faylini tashlaysiz. Avtomatik qo‘shish hali yo‘q." },
     ],
     priceTitle: "Hozircha bitta tarif: bepul",
     priceText: "Beta davrida hech narsa to‘lamaysiz.",
@@ -235,7 +235,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     statuses: [
       { name: "Вход через Steam", state: "live", label: "Работает", text: "Через официальную страницу Steam." },
       { name: "Разбор матчей и клипы", state: "beta", label: "Закрытая бета", text: "Проверяем на демо Competitive. Места открываем постепенно." },
-      { name: "FACEIT", state: "beta", label: "Тест", text: "Вы загружаете демо на сайт файлом. Автоматического добавления пока нет." },
+      { name: "FACEIT", state: "beta", label: "Тест", text: "Вы вставляете ссылку на матч или загружаете демо. Автоматического добавления пока нет." },
     ],
     priceTitle: "Пока один тариф: бесплатный",
     priceText: "Во время беты платить не нужно.",
@@ -324,7 +324,7 @@ export const landingCopy: Record<Language, LandingCopy> = {
     statuses: [
       { name: "Steam sign-in", state: "live", label: "Working", text: "Through the official Steam page." },
       { name: "Match analysis and clips", state: "beta", label: "Closed beta", text: "Being tested on Competitive demos. Places open gradually." },
-      { name: "FACEIT", state: "beta", label: "Testing", text: "You upload the demo to the site as a file. Matches are not added automatically yet." },
+      { name: "FACEIT", state: "beta", label: "Testing", text: "You paste the match link or upload the demo. Matches are not added automatically yet." },
     ],
     priceTitle: "One plan for now: free",
     priceText: "You pay nothing during the beta.",

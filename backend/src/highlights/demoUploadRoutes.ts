@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   cancelDemoUpload, DemoUploadError, finishDemoUpload, latestDemoUpload,
-  saveDemoUploadPart, startDemoUpload,
+  saveDemoUploadPart, startDemoLink, startDemoUpload,
 } from "./demoUploads.js";
 import { createDemoPartStore, uploadPartBytes, type DemoPartStore } from "./demoUploadParts.js";
 
@@ -14,9 +14,12 @@ export function registerDemoUploadRoutes(
   options: {
     getUserId: (request: FastifyRequest) => Promise<string | null>;
     store?: DemoPartStore;
+    /** Where the addresses begin; the mini app has its own. */
+    prefix?: string;
   },
 ): void {
   const store = options.store ?? createDemoPartStore();
+  const prefix = options.prefix ?? "/api/player/demo-uploads";
 
   const answer = async (
     request: FastifyRequest,
@@ -38,23 +41,31 @@ export function registerDemoUploadRoutes(
     }
   };
 
-  app.addContentTypeParser(
-    "application/octet-stream",
-    { parseAs: "buffer", bodyLimit: uploadPartBytes },
-    (_request, body, done) => done(null, body),
-  );
+  if (!app.hasContentTypeParser("application/octet-stream")) {
+    app.addContentTypeParser(
+      "application/octet-stream",
+      { parseAs: "buffer", bodyLimit: uploadPartBytes },
+      (_request, body, done) => done(null, body),
+    );
+  }
 
-  app.get("/api/player/demo-uploads/latest", (request, reply) =>
+  app.get(`${prefix}/latest`, (request, reply) =>
     answer(request, reply, async (userId) => ({ upload: await latestDemoUpload(userId) })));
 
-  app.post("/api/player/demo-uploads", (request, reply) =>
+  app.post(`${prefix}/link`, (request, reply) =>
+    answer(request, reply, async (userId) => {
+      const { url } = z.object({ url: z.string().min(1).max(8192) }).parse(request.body);
+      return { upload: await startDemoLink(userId, url, store) };
+    }));
+
+  app.post(prefix, (request, reply) =>
     answer(request, reply, async (userId) => {
       const { size } = z.object({ size: z.number().int().min(1024) }).parse(request.body);
       return { upload: await startDemoUpload(userId, size, store) };
     }));
 
   app.post(
-    "/api/player/demo-uploads/:uploadId/parts/:part",
+    `${prefix}/:uploadId/parts/:part`,
     { bodyLimit: uploadPartBytes },
     (request, reply) => answer(request, reply, async (userId) => {
       const { uploadId, part } = partParams.parse(request.params);
@@ -64,12 +75,12 @@ export function registerDemoUploadRoutes(
     }),
   );
 
-  app.post("/api/player/demo-uploads/:uploadId/complete", (request, reply) =>
+  app.post(`${prefix}/:uploadId/complete`, (request, reply) =>
     answer(request, reply, async (userId) => ({
       upload: await finishDemoUpload(userId, uploadParams.parse(request.params).uploadId),
     })));
 
-  app.delete("/api/player/demo-uploads/:uploadId", (request, reply) =>
+  app.delete(`${prefix}/:uploadId`, (request, reply) =>
     answer(request, reply, async (userId) => {
       await cancelDemoUpload(userId, uploadParams.parse(request.params).uploadId, store);
       return { cancelled: true };

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { telegramUserFromHeader } from "../auth/telegram.js";
+import { registerDemoUploadRoutes } from "../highlights/demoUploadRoutes.js";
 import { listUserFaceitDemoMoments } from "../highlights/momentService.js";
 import {
   appLanguages,
@@ -101,6 +102,11 @@ export function registerMiniAppRoutes(
       store.account(person(request).telegramUserId);
     const notLinked = { error: "Account is not connected", code: "not_linked" };
     const idSchema = z.object({ id: z.uuid() });
+
+    registerDemoUploadRoutes(mini, {
+      prefix: "/demo-uploads",
+      getUserId: async (request) => (await account(request))?.userId ?? null,
+    });
 
     mini.get("/me", async (request) => {
       const { language, newsEnabled, paperEnabled } = person(request);

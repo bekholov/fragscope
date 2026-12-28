@@ -11,6 +11,7 @@ import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import { useClipSettings } from "../components/clipSettings/useClipSettings";
+import DemoUpload from "../components/demoUpload/DemoUpload";
 import MatchCard from "../components/match/MatchCard";
 import MatchDay from "../components/match/MatchDay";
 import { matchDays } from "../components/match/matchDays";
@@ -57,7 +58,8 @@ function feel(kind: "success" | "error") {
 
 // Steam sign-in belongs in the person's own browser, not in this window.
 const openSite = () => WebApp.openLink(`${window.location.origin}/#dashboard`);
-const openUpload = () => WebApp.openLink(`${window.location.origin}/#dashboard/matches`);
+const openLink = (url: string) => WebApp.openLink(url);
+const goToUpload = () => document.getElementById("demo-add")?.scrollIntoView();
 const openProfile = () => WebApp.openLink(`${window.location.origin}/#dashboard/profile`);
 
 function errorText(error: unknown, t: Copy): string {
@@ -825,8 +827,11 @@ function Home({ me, account, t, reloadMe }: {
             <>
               <SetupCard account={account} gift={data?.matches.length === 0} t={t} />
               <SteamGuide language={me.language} />
-              {account.steamLinked && <NoMatchCode language={me.language} onUpload={openUpload} />}
+              {account.steamLinked && <NoMatchCode language={me.language} onUpload={goToUpload} />}
             </>
+          )}
+          {tab === "matches" && account.steamLinked && (
+            <DemoUpload language={me.language} onDone={refresh} openLink={openLink} />
           )}
           {data && (tab === "clips"
             ? (

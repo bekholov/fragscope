@@ -50,7 +50,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 ## Production holati (2026-12-26)
 
 - Sayt manzili `https://nishoncs.uz` (2026-12-26 dan). `www` va eski `fragscope.vercel.app` unga 308 bilan yo'naltiriladi (Vercel, Domains). Vercel va Render (`fragscope`, root `backend`) `main` dan avtomatik deploy qiladi, shuning uchun `main` ga push saytni o'zgartiradi.
-- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-036 qo'llangan.
+- Vercel `/api/*` va `/k/*` ni Render'ga uzatadi. Render Start Command: `npm run migrate && npm start`, ya'ni push migration'ni ham qo'llaydi. Migration 001-037 qo'llangan.
 - Pullik rejalar: server 7$ va baza 6$ (0,1 CPU, 256 MB, 1 GB joy), jami oyiga 13$. Bazani oxirgi 3 kunning istalgan paytiga qaytarish mumkin (Render, Recovery).
 - Telegram, Steam, R2 va klip sozlamalari Render'da bor. `RUN_TELEGRAM_BOT` yoqilgan: bot va klip yuborish serverda, shu token bilan lokal `telegram-link-worker` va `telegram-worker` ni ishga tushirmang. `RUN_DATABASE_BACKUP`: birinchi nusxa R2'ga yozildi.
 - Windows'dan internetdagi bazaga `npm run backup` ishlamaydi (`pg_dump` tizim sertifikatlarini topmaydi): `PGSSLROOTCERT` ga Node'ning `tls.rootCertificates` ro'yxatini fayl qilib bering, `verify-full` qolsin.
@@ -78,7 +78,7 @@ Capture adapter uchun asosiy nomzod: CS Demo Manager (MIT), hujjat: https://cs-d
 - `backend/src/server.ts`: Fastify API. `config.ts`: env validatsiyasi (zod).
 - `backend/src/highlights/`: demo yuklash, parser, render, kutubxona, Telegram.
 - `backend/src/storage/r2.ts`: Cloudflare R2 (S3 API, `aws4fetch`). `backend/src/background/`: API ichida ishlaydigan bot, klip yuborish va zaxira nusxa.
-- `backend/src/db/migrations/`: 001-036, hammasi production'da qo'llangan (034-036: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
+- `backend/src/db/migrations/`: 001-037, hammasi production'da qo'llangan (034-037: 2026-12-28). Ro'yxat `migrate.ts` va `test/migrate.test.ts` ichida qo'lda yoziladi.
 - Navbat PostgreSQL'da (`FOR UPDATE SKIP LOCKED`). `REDIS_URL` configda bor, lekin hech qayerda ishlatilmaydi.
 - Deploy: Vercel `/api/*` ni `https://fragscope.onrender.com` ga yo'naltiradi (`vercel.json`).
 
@@ -97,13 +97,13 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-28) | 92/92 o'tdi |
+| Frontend test (2026-12-28) | 94/94 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 277 o'tdi, 2 skip, 0 xato |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 281 o'tdi, 2 skip, 0 xato |
 | `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 25/25 o'tdi |
-| Migration 001-036, bo'sh bazada | o'tdi |
+| Migration 001-037, bo'sh bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
 DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency=1` bilan ishga tushiring.
@@ -140,11 +140,17 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 
 ## FACEIT demosini fayl bilan yuklash (2026-12-26)
 
-- Matchlar sahifasida (`DemoUpload.tsx`, `src/statistics/demoUpload.ts`): `.dem`, `.dem.gz`, `.dem.zst`, 700 MB gacha (`DEMO_UPLOAD_MAX_BYTES`), ochilgani 2 GB gacha, kuniga 10 ta. Bepul tarifda ham bor, klip shu 5 talik limitga kiradi. Mini app'da yo'q.
+- Matchlar sahifasida (`src/components/demoUpload/DemoUpload.tsx`, `src/statistics/demoUpload.ts`): `.dem`, `.dem.gz`, `.dem.zst`, 700 MB gacha (`DEMO_UPLOAD_MAX_BYTES`), ochilgani 2 GB gacha, kuniga 10 ta. Bepul tarifda ham bor, klip shu 5 talik limitga kiradi.
 - Fayl 4 MB qismlarda API'ga boradi (`demoUploadRoutes.ts`, jadval `demo_uploads`, migration 024), R2 yoqilgan bo'lsa `uploads/` da, bo'lmasa `DEMO_STORAGE_DIR` da turadi (u holda API va parser bitta papkani ko'rishi kerak). `parser-worker` qismlarni yig'adi, ochadi, tahlil qiladi va o'chiradi (`demoUploadWorker.ts`).
 - Demoda foydalanuvchining SteamID'si bo'lishi shart. Match `provider = 'steam'` bilan saqlanadi, chunki egasi SteamID bo'yicha aniqlanadi. FACEIT ekani demo ichidagi server nomidan bilinadi (`readDemoServerName`), `provider_match_id` `faceit-` bilan boshlanadi va saytda "FACEIT" yozuvi chiqadi.
 - Brauzerda 251 MB haqiqiy Steam demosi (server nomi FACEIT'ga almashtirilib, 179 MB `.zst` qilingan) to'liq o'tdi. Haqiqiy FACEIT demosi 2026-12-27 da ishladi. Vercel orqali ham sinalmagan.
-- Havola bilan yuklash haqiqiy FACEIT match sinovidan keyin qilinadi.
+
+## FACEIT match havolasi (2026-12-28, migration 037, production'da)
+
+- Bitta oyna (`src/components/demoUpload/`), saytda ham, mini app'da ham (`/api/app/demo-uploads`, Telegram imzosi bilan). Match havolasi tashlansa, matchni FACEIT'da ochib, "Watch demo" ni bosish va faylni tanlash ko'rsatiladi: demoni serverimiz match havolasidan ololmaydi (2-band).
+- Yuklash havolasi tashlansa (FACEIT'ning o'zi bergan, 5 daqiqa ishlaydi), uni klip kompyuteridagi `parser-worker` to'g'ridan-to'g'ri oladi (`demoLink.ts`), Render trafigi sarflanmaydi. Kompyuter o'chiq bo'lsa, havola darrov rad etiladi va fayl tanlash taklif qilinadi. Havola va fayl alohida navbatda ishlanadi.
+- Ruxsat berilgan server nomi `demoLinkHosts` da, ochiq manbadan olingan (imzosiz so'rovga 401 beradi). Noutbukning IPv6 aloqasi beqaror, shuning uchun avval IPv4 olinadi (`resolvePublicDemoAddress`). FACEIT boshqa server ishlatsa, jurnalga `unknown_faceit_host` va faqat server nomi yoziladi: uni tekshirib qo'shing. Havola faylni ochadigan kalit, shuning uchun jurnalga yozilmaydi va ish tugagach bazadan o'chiriladi (`source_url`).
+- Testlar va lokal brauzerda (390, 1280 piksel, o'ylab topilgan ma'lumot) sinaldi. Haqiqiy yuklash havolasi, mini app'dan katta fayl yuborish va haqiqiy Telegram ichida hali sinalmagan.
 
 ## Admin panel saytda (2026-12-26, migration 025)
 

@@ -94,7 +94,8 @@ export const problemRows = `
       FROM demo_uploads
       WHERE status = 'failed' AND error_code NOT IN (
         'upload_cancelled', 'upload_abandoned', 'player_not_in_demo', 'unsupported_demo_file',
-        'invalid_demo_format', 'demo_archive_broken', 'file_too_large', 'steam_account_not_linked')
+        'invalid_demo_format', 'demo_archive_broken', 'file_too_large', 'steam_account_not_linked',
+        'demo_link_expired')
   ) problem
   WHERE NOT EXISTS (
     SELECT 1 FROM admin_hidden_problems hidden

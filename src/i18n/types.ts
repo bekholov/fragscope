@@ -321,19 +321,6 @@ export type Translations = {
   rarestMoments: string;
   homeNoMoments: string;
   homeSignIn: string;
-  uploadTitle: string;
-  uploadText: string;
-  uploadChoose: string;
-  uploadSending: string;
-  uploadCancel: string;
-  uploadChecking: string;
-  uploadDone: string;
-  uploadErrorSteam: string;
-  uploadErrorSize: string;
-  uploadErrorFile: string;
-  uploadErrorPlayer: string;
-  uploadErrorBusy: string;
-  uploadErrorDaily: string;
   adminShort: string;
   adminProblems: string;
   adminOnlyYou: string;
@@ -342,8 +329,6 @@ export type Translations = {
   signInBlocked: string;
   signInClosed: string;
   clipErrorPaused: string;
-  uploadErrorPaused: string;
-  uploadErrorOther: string;
   matchesSteamSubtitle: string;
   matchesSteamEmpty: string;
   matchesSteamEmptyText: string;

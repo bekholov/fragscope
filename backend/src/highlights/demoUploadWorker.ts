@@ -1,8 +1,10 @@
 import { setTimeout as wait } from "node:timers/promises";
 import { pool } from "../db/pool.js";
 import { openDemoFile } from "./demoArchive.js";
+import { openDemoLink } from "./demoLink.js";
 import { createDemoPartStore, type DemoPartStore } from "./demoUploadParts.js";
 import { removeParts } from "./demoUploads.js";
+import type { DemoHttpTransport } from "./downloader.js";
 import { DemoAcquisitionError } from "./errors.js";
 import { DemoParserProcessError } from "./parserProcess.js";
 import { enqueueDownloadedDemos } from "./processingWorker.js";
@@ -14,35 +16,39 @@ const maxAttempts = 3;
 type ClaimedUpload = {
   id: string;
   user_id: string;
-  part_count: number;
+  part_count: number | null;
+  source_url: string | null;
   attempts: number;
   steam_id: string | null;
 };
 
-export async function claimDemoUpload(): Promise<ClaimedUpload | null> {
+/** Links and files have their own turn: a link dies while a file is worked on. */
+export async function claimDemoUpload(kind: "file" | "link" = "file"): Promise<ClaimedUpload | null> {
   const claimed = await pool.query<ClaimedUpload>(
     `UPDATE demo_uploads upload
      SET status = 'processing', attempts = upload.attempts + 1,
          lease_expires_at = NOW() + ($1::int * INTERVAL '1 second'), updated_at = NOW()
      WHERE upload.id = (
        SELECT id FROM demo_uploads
-       WHERE (status = 'queued' AND (lease_expires_at IS NULL OR lease_expires_at <= NOW()))
-          OR (status = 'processing' AND lease_expires_at <= NOW())
+       WHERE ((status = 'queued' AND (lease_expires_at IS NULL OR lease_expires_at <= NOW()))
+          OR (status = 'processing' AND lease_expires_at <= NOW()))
+         AND (part_count IS NULL) = ($2::text = 'link')
        ORDER BY updated_at
        FOR UPDATE SKIP LOCKED
        LIMIT 1
      )
-     RETURNING upload.id, upload.user_id, upload.part_count, upload.attempts,
+     RETURNING upload.id, upload.user_id, upload.part_count, upload.source_url,
+       upload.attempts,
        (SELECT provider_user_id FROM provider_accounts
         WHERE user_id = upload.user_id AND provider = 'steam'
           AND verified_at IS NOT NULL) AS steam_id`,
-    [leaseSeconds],
+    [leaseSeconds, kind],
   );
   return claimed.rows[0] ?? null;
 }
 
 async function* readParts(upload: ClaimedUpload, store: DemoPartStore): AsyncGenerator<Buffer> {
-  for (let part = 0; part < upload.part_count; part += 1) {
+  for (let part = 0; part < (upload.part_count ?? 0); part += 1) {
     try {
       yield await store.read(upload.id, part);
     } catch {
@@ -51,10 +57,34 @@ async function* readParts(upload: ClaimedUpload, store: DemoPartStore): AsyncGen
   }
 }
 
+/** Saves how much has arrived, at most every two seconds. */
+function progressSaver(upload: ClaimedUpload): (received: number, total: number | null) => void {
+  let savedAt = 0;
+  return (received, total) => {
+    if (Date.now() - savedAt < 2_000 && received !== total) return;
+    savedAt = Date.now();
+    void pool.query(
+      `UPDATE demo_uploads SET downloaded_bytes = $2, byte_size = COALESCE($3::bigint, byte_size)
+       WHERE id = $1 AND status = 'processing'`,
+      [upload.id, received, total],
+    ).catch(() => undefined);
+  };
+}
+
+async function openUpload(
+  upload: ClaimedUpload,
+  store: DemoPartStore,
+  transport?: DemoHttpTransport,
+): Promise<AsyncIterable<Buffer>> {
+  if (upload.part_count !== null) return readParts(upload, store);
+  if (!upload.source_url) throw new DemoAcquisitionError("demo_link_expired", false);
+  return openDemoLink(upload.source_url, progressSaver(upload), transport);
+}
+
 export async function processDemoUpload(
   upload: ClaimedUpload,
   store: DemoPartStore,
-  options: DemoImportOptions = {},
+  options: DemoImportOptions & { transport?: DemoHttpTransport } = {},
 ): Promise<void> {
   const heartbeat = setInterval(() => {
     void pool.query(
@@ -70,9 +100,8 @@ export async function processDemoUpload(
       throw new DemoAcquisitionError("retry_limit_exceeded", false);
     }
     if (!upload.steam_id) throw new DemoAcquisitionError("steam_account_not_linked", false);
-    await importDemo(
-      upload.user_id, upload.steam_id, openDemoFile(readParts(upload, store)), null, options,
-    );
+    const source = await openUpload(upload, store, options.transport);
+    await importDemo(upload.user_id, upload.steam_id, openDemoFile(source), null, options);
     // The match is in the list by the time the sender hears it was added.
     await enqueueDownloadedDemos();
   } catch (error) {
@@ -85,13 +114,17 @@ export async function processDemoUpload(
   const saved = await pool.query(
     `UPDATE demo_uploads
      SET status = $2::varchar, error_code = $3,
+         source_url = CASE WHEN $2::varchar = 'queued' THEN source_url END,
          lease_expires_at = CASE WHEN $2::varchar = 'queued'
-           THEN NOW() + INTERVAL '30 seconds' END,
+           THEN NOW() + CASE WHEN part_count IS NULL
+             THEN INTERVAL '5 seconds' ELSE INTERVAL '30 seconds' END END,
          updated_at = NOW()
      WHERE id = $1 AND status = 'processing' AND attempts = $4::int`,
     [upload.id, status, errorCode?.slice(0, 64) ?? null, upload.attempts],
   );
-  if (saved.rowCount && status !== "queued") await removeParts(upload, store);
+  if (saved.rowCount && status !== "queued" && upload.part_count !== null) {
+    await removeParts({ id: upload.id, part_count: upload.part_count }, store);
+  }
 }
 
 /** Ends uploads nobody is sending any more and frees the space of finished ones. */
@@ -120,15 +153,26 @@ export async function runDemoUploadWorker(options: {
   signal: AbortSignal;
 }): Promise<void> {
   const store = createDemoPartStore();
+  await Promise.all([
+    workThrough("file", store, options),
+    workThrough("link", store, options),
+  ]);
+}
+
+async function workThrough(
+  kind: "file" | "link",
+  store: DemoPartStore,
+  options: { pollMs: number; signal: AbortSignal },
+): Promise<void> {
   let cleanedAt = 0;
   while (!options.signal.aborted) {
     let busy = false;
     try {
-      if (Date.now() - cleanedAt > 10 * 60_000) {
+      if (kind === "file" && Date.now() - cleanedAt > 10 * 60_000) {
         cleanedAt = Date.now();
         await cleanDemoUploads(store);
       }
-      const upload = await claimDemoUpload();
+      const upload = await claimDemoUpload(kind);
       if (upload) {
         busy = true;
         await processDemoUpload(upload, store);

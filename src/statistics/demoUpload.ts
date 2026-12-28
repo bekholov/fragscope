@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from "react";
 import {
-  cancelDemoUpload, finishDemoUpload, getLatestDemoUpload, sendDemoPart, startDemoUpload,
+  cancelDemoUpload, finishDemoUpload, getLatestDemoUpload, sendDemoPart, startDemoLink,
+  startDemoUpload,
   type DemoUpload,
 } from "./api";
 
 export type UploadState =
   | { step: "idle" }
   | { step: "sending"; percent: number }
+  /** The server gets the demo by its link; null while it has not begun. */
+  | { step: "fetching"; percent: number | null }
   | { step: "checking" }
   | { step: "done" }
   | { step: "failed"; code: string };
@@ -33,8 +36,16 @@ function keepPageOpen(event: BeforeUnloadEvent): void {
   event.preventDefault();
 }
 
-async function followCheck(): Promise<void> {
-  show({ step: "checking" });
+const isBusy = () => !["idle", "done", "failed"].includes(state.step);
+
+/** What a demo the server already has looks like from here. */
+const serverStep = (upload: DemoUpload): UploadState =>
+  upload.part_count === null && (upload.percent ?? 0) < 100
+    ? { step: "fetching", percent: upload.percent }
+    : { step: "checking" };
+
+async function followCheck(first: UploadState): Promise<void> {
+  show(first);
   for (let failures = 0; failures < 20;) {
     let upload: DemoUpload | null;
     try {
@@ -49,13 +60,14 @@ async function followCheck(): Promise<void> {
     if (!upload || upload.status === "failed") {
       return show({ step: "failed", code: upload?.error_code ?? "upload_failed" });
     }
+    show(serverStep(upload));
     await wait(checkEveryMs);
   }
   show({ step: "failed", code: "upload_failed" });
 }
 
 export async function sendDemo(file: File): Promise<void> {
-  if (state.step === "sending" || state.step === "checking") return;
+  if (isBusy()) return;
   const current = new AbortController();
   controller = current;
   show({ step: "sending", percent: 0 });
@@ -64,6 +76,7 @@ export async function sendDemo(file: File): Promise<void> {
   try {
     const upload = await startDemoUpload(file.size);
     id = upload.id;
+    const count = upload.part_count ?? 0;
     let next = 0;
     let sent = 0;
     const sendNext = async () => {
@@ -75,13 +88,13 @@ export async function sendDemo(file: File): Promise<void> {
       );
       sent += 1;
       if (!current.signal.aborted) {
-        show({ step: "sending", percent: Math.floor(sent / upload.part_count * 100) });
+        show({ step: "sending", percent: Math.floor(sent / count * 100) });
       }
     };
     // The first part shows whether this is a demo at all.
     await sendNext();
     await Promise.all(Array.from({ length: lanes }, async () => {
-      while (next < upload.part_count) await sendNext();
+      while (next < count) await sendNext();
     }));
     current.signal.throwIfAborted();
     await finishDemoUpload(upload.id);
@@ -95,7 +108,20 @@ export async function sendDemo(file: File): Promise<void> {
   } finally {
     window.removeEventListener("beforeunload", keepPageOpen);
   }
-  await followCheck();
+  await followCheck({ step: "checking" });
+}
+
+/** Asks the server to get the demo behind FACEIT's download link. */
+export async function sendDemoLink(url: string): Promise<void> {
+  if (isBusy()) return;
+  show({ step: "fetching", percent: null });
+  try {
+    await startDemoLink(url);
+  } catch (error) {
+    show({ step: "failed", code: errorCode(error) });
+    return;
+  }
+  await followCheck({ step: "fetching", percent: null });
 }
 
 export function stopSending(): void {
@@ -107,7 +133,7 @@ export async function resumeUpload(): Promise<void> {
   if (state.step !== "idle") return;
   const upload = await getLatestDemoUpload().catch(() => null);
   if (state.step === "idle" && (upload?.status === "queued" || upload?.status === "processing")) {
-    await followCheck();
+    await followCheck(serverStep(upload));
   }
 }
 

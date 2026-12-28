@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { test } from "node:test";
 import { gzipSync, zstdCompressSync } from "node:zlib";
 import cookie from "@fastify/cookie";
@@ -138,6 +139,39 @@ test("a demo sent in parts becomes the sender's match", { skip: !enabled }, asyn
   const broken = await work(demoWith(steamId));
   assert.deepEqual([broken.status, broken.error_code], ["failed", "demo_archive_broken"]);
   assert.equal((await readdir(join(directory, "demos", userId))).length, 1);
+
+  // By FACEIT's download link.
+  const link = `https://demos-europe-central-faceit-cdn.s3.eu-central-003.backblazeb2.com/cs2/1-${randomUUID()}-1-1.dem.zst`;
+  const beat = await pool.query("DELETE FROM service_heartbeats WHERE name = 'parser' RETURNING *");
+  assert.equal(beat.rowCount, 0);
+  assert.equal((await call("POST", "/link", { url: link })).body.code, "demo_link_unavailable");
+  await pool.query("INSERT INTO service_heartbeats (name, started_at) VALUES ('parser', NOW())");
+  assert.equal((await call("POST", "/link", { url: "https://example.com/a.dem" })).body.code, "demo_link_not_allowed");
+  assert.equal((await call("POST", "/link", { url: link }, otherId)).body.code, "steam_account_not_linked");
+  const linked = async (statusCode: number, bytes: Buffer) => {
+    const queued = (await call("POST", "/link", { url: link })).body.upload;
+    assert.equal(queued.status, "queued");
+    assert.ok(!JSON.stringify(queued).includes("backblaze"));
+    assert.equal(await claimDemoUpload(), null);
+    const upload = await claimDemoUpload("link");
+    assert.ok(upload);
+    await processDemoUpload(upload, store, {
+      ...demoWith(steamId),
+      transport: async () => ({
+        statusCode, headers: { "content-length": String(bytes.length) },
+        body: Readable.from([bytes], { objectMode: false }),
+      }),
+    });
+    const kept = await pool.query("SELECT source_url FROM demo_uploads WHERE id = $1", [upload.id]);
+    assert.equal(kept.rows[0].source_url, null);
+    return (await call("GET", "/latest")).body.upload;
+  };
+  const late = await linked(403, Buffer.from("expired"));
+  assert.deepEqual([late.status, late.error_code], ["failed", "demo_link_expired"]);
+  const arrived = await linked(200, zstdCompressSync(fakeDemo("FACEIT.com register to play here", 7000)));
+  assert.deepEqual([arrived.status, arrived.percent], ["completed", 100]);
+  assert.equal((await listUserFaceitDemoMoments(userId)).processing.length, 2);
+  await pool.query("DELETE FROM service_heartbeats WHERE name = 'parser'");
 
   // Left halfway.
   const left = (await call("POST", "", { size: 5000 })).body.upload.id;

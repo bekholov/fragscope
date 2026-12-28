@@ -7,7 +7,7 @@ import MatchDay from "../../components/match/MatchDay";
 import { matchDays } from "../../components/match/matchDays";
 import MatchRounds, { MatchFacts } from "../../components/match/MatchRounds";
 import { matchText } from "../../components/match/matchText";
-import DemoUpload from "../../components/moments/DemoUpload";
+import DemoUpload from "../../components/demoUpload/DemoUpload";
 import MatchTimeline from "../../components/moments/MatchTimeline";
 import MomentCard from "../../components/moments/MomentCard";
 import { clockText } from "../../dayText";
@@ -168,7 +168,7 @@ function SteamMatchesPage({ t, authenticated, onNavigate }: SteamMatchesPageProp
       {!authenticated ? (
         <p className="dash-empty">{t.homeSignIn}</p>
       ) : (
-        <DemoUpload t={t} onDone={reload} />
+        <DemoUpload language={t.languageCode} onDone={reload} />
       )}
       {!authenticated ? null : status === "loading" ? (
         <p className="dash-empty" role="status">{t.loadingMatches}</p>

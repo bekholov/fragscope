@@ -139,7 +139,8 @@ export async function resolvePublicDemoAddress(
     throw new DemoAcquisitionError("unsafe_demo_host_address", false);
   }
 
-  return addresses[0];
+  // Home connections often have IPv6 that does not really work.
+  return addresses.find((address) => address.family === 4) ?? addresses[0];
 }
 
 export async function requestValidatedDemo(
@@ -198,7 +199,7 @@ function contentLength(headers: IncomingHttpHeaders): number | null {
   return bytes;
 }
 
-function validateResponseHeaders(
+export function validateResponseHeaders(
   response: DemoHttpResponse,
   maxBytes: number,
 ): number | null {

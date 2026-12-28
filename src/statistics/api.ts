@@ -503,19 +503,33 @@ export type DemoUpload = {
   status: "uploading" | "queued" | "processing" | "completed" | "failed";
   error_code: string | null;
   part_bytes: number;
-  part_count: number;
+  /** Null for a demo that comes by a link. */
+  part_count: number | null;
+  percent: number | null;
 };
+
+// The mini app has no session: Telegram's signed words take its place.
+let telegramData: string | null = null;
+export function sendDemosThroughTelegram(initData: string): void {
+  telegramData = initData;
+}
 
 /** Throws an error named after the server's code. */
 async function demoUploadRequest(
   path: string,
   init: RequestInit = {},
 ): Promise<{ upload?: DemoUpload | null }> {
-  const response = await fetch(`${apiBaseUrl}/api/player/demo-uploads${path}`, {
-    ...init,
-    credentials: "include",
-    headers: { ...csrfHeaders(), ...init.headers },
-  });
+  const response = await fetch(
+    `${apiBaseUrl}/api/${telegramData === null ? "player" : "app"}/demo-uploads${path}`,
+    {
+      ...init,
+      ...(telegramData === null ? { credentials: "include" as const } : {}),
+      headers: {
+        ...(telegramData === null ? csrfHeaders() : { authorization: `tma ${telegramData}` }),
+        ...init.headers,
+      },
+    },
+  );
   const body = await response.json().catch(() => null) as
     | { upload?: DemoUpload | null; code?: string }
     | null;
@@ -544,6 +558,14 @@ export async function startDemoUpload(size: number): Promise<DemoUpload> {
   });
   if (!upload) throw new Error("upload_failed");
   return upload;
+}
+
+export async function startDemoLink(url: string): Promise<void> {
+  await demoUploadRequest("/link", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url }),
+  });
 }
 
 export async function finishDemoUpload(uploadId: string): Promise<void> {

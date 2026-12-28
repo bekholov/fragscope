@@ -61,6 +61,7 @@ const migrationNames = [
   "034_round_clips.sql",
   "035_clip_voices.sql",
   "036_clip_formats.sql",
+  "037_demo_links.sql",
 ];
 
 // These keys must remain stable across migration runner versions.
