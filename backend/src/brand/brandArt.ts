@@ -38,12 +38,11 @@ export function nishonMark(x: number, y: number, size: number): string {
   }<path d="M-4.500-7.500L8.500 0L-4.500 7.500Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>`);
 }
 
-/** The mark below about 60 pixels: only the peppers, without the fine rim. */
-export function smallMark(x: number, y: number, size: number): string {
-  return placed(x, y, size, `<circle r="99" fill="${ink}"/>${
-    cross(61, (color, transform) =>
-      `<g transform="${transform} scale(1.7)"><path d="${outer}" fill="${color}"/><path d="${inner}" fill="${ink}"/></g>`)
-  }`);
+/** The bare mark on a game picture: a thin dark edge keeps it clear on sky and sand. */
+export function shadedMark(x: number, y: number, size: number): string {
+  // As wide around the peppers as around the name beside them, whatever the size.
+  const edge = Math.round(4 / (size / 200 * 1.7) * 10) / 10;
+  return `<g stroke="${ink}" stroke-opacity=".6" stroke-width="${edge}" stroke-linejoin="round" paint-order="stroke">${bareMark(x, y, size)}</g>`;
 }
 
 /** Only the four peppers, with nothing behind them: the website's own logo. */

@@ -1,7 +1,7 @@
 import type { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { renderAsync } from "@resvg/resvg-js";
-import { doppiRim, nishonMark, qalampir, smallMark } from "../brand/brandArt.js";
+import { doppiRim, nishonMark, qalampir, shadedMark } from "../brand/brandArt.js";
 import type { KillTag } from "./demoEventModel.js";
 import {
   mapTitle, momentColor, momentTitle, roundTitle, weaponTitle, type AppLanguage,
@@ -224,7 +224,7 @@ export function overlaySvg(
   const parts: string[] = [];
 
   if (closing < 1) {
-    parts.push(`<g opacity="${round(0.9 * (1 - closing))}">${smallMark(1784, 37, 30)}${body(right, 44, 21, "#fff", "NISHON", `text-anchor="end" font-weight="700" ${outline} stroke-width="4"`)}</g>`);
+    parts.push(`<g opacity="${round(0.9 * (1 - closing))}">${shadedMark(1784, 37, 33)}${body(right, 44, 21, "#fff", "NISHON", `text-anchor="end" font-weight="700" ${outline} stroke-width="4"`)}</g>`);
   }
 
   const cardIn = ease((time - 0.15) / 0.55);
@@ -295,7 +295,7 @@ export function verticalOverlaySvg(
     const name = pictures.name
       ? `<image x="0" y="62" width="1080" height="200" href="${pictures.name}"/>`
       : nameText(story.playerName ?? "NISHON", 360, 212, 690);
-    parts.push(`<rect x="${mapBox.x}" y="${mapBox.y}" width="${mapBox.size}" height="${mapBox.size}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><g opacity="${round(shown)}" transform="translate(${round(-30 * (1 - shown))} 0)">${patternBar(322, 104, round(252 * shown), color)}${name}${body(362, 264, 34, "#fff", moment, 'font-weight="700"')}${body(362, 306, 30, "#c3cbe0", place)}${smallMark(376, 342, 28)}${body(400, 351, 24, "#c3cbe0", "NISHON", 'font-weight="700"')}</g>`);
+    parts.push(`<rect x="${mapBox.x}" y="${mapBox.y}" width="${mapBox.size}" height="${mapBox.size}" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2"/><g opacity="${round(shown)}" transform="translate(${round(-30 * (1 - shown))} 0)">${patternBar(322, 104, round(252 * shown), color)}${name}${body(362, 264, 34, "#fff", moment, 'font-weight="700"')}${body(362, 306, 30, "#c3cbe0", place)}${shadedMark(376, 342, 31)}${body(400, 351, 24, "#c3cbe0", "NISHON", 'font-weight="700"')}</g>`);
 
     const kills = [...story.kills].sort((left, other) => left.at - other.at);
     const count = plan.kills.length;
