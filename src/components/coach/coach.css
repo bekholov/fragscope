@@ -1,5 +1,5 @@
 /* The mini app and the match card reset some elements, so the rules name them. */
-:is(.coach, #app .coach, .drill, #app .drill) :is(h2, h4, h5, p, ul, li) {
+:is(.coach, #app .coach, .drill, #app .drill) :is(h2, h4, h5, p, ul, ol, li) {
   margin: 0;
   padding: 0;
   border: 0;
@@ -54,6 +54,16 @@
   .coach-body.has-drill { display: grid; grid-template-columns: 1fr 1fr; }
   .coach-drill { margin: 18px 18px 18px 0; }
 }
+
+:is(.coach, #app .coach) .coach-verdict { padding: 14px 18px 0; color: var(--text); font-size: 15.5px; line-height: 1.45; }
+:is(.coach, #app .coach) .coach-verdict.is-met { color: #8ff0bb; }
+.coach-mistakes { display: grid; gap: 8px; padding: 16px 18px 18px; border-top: 1px solid var(--line); }
+:is(.coach, #app .coach) .coach-mistakes p { color: #c6cede; font-size: 15px; line-height: 1.45; }
+:is(.coach, #app .coach) .coach-mistakes li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; align-items: start; }
+:is(.coach, #app .coach) .coach-mistakes li + li { margin-top: 12px; }
+.coach-mistakes strong { color: #ff9a94; font: 800 32px/1 var(--display); }
+.coach-mistakes b { display: block; color: var(--text); font-weight: 650; }
+.coach-mistakes b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .drill-bars { display: grid; gap: 8px; }
 

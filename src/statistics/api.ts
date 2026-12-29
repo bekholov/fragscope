@@ -1,4 +1,5 @@
 import type { Coach, DrillKind } from "../../backend/src/statistics/coachText";
+import type { Growth } from "../../backend/src/statistics/growthText";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import type { Saves } from "../../backend/src/statistics/savesText";
 import type { AchievementKind } from "../../backend/src/brand/badgeArt";
@@ -766,6 +767,9 @@ export async function readCoach(kind?: DrillKind | null): Promise<Coach> {
 
 export const getAchievements = async () =>
   await (await readOwn("/api/player/achievements")).json() as Achievements;
+
+export const getGrowth = async () =>
+  await (await readOwn("/api/player/growth")).json() as Growth;
 
 export const getSaves = async () =>
   await (await readOwn("/api/player/saves")).json() as Saves;

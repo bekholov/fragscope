@@ -168,6 +168,7 @@ function bot(options: {
     friends: async () => ({ friends: options.friends ?? [], note: null }),
     saves: async () => ({ name: null, matches: 0, saved: 0, savedMe: 0, last: null, closest: null, people: [], savers: [] }),
     coach: async () => ({ matches: {}, drill: options.drill ?? null, goals: {} }),
+    growth: async () => { throw new Error("Not used by the bot"); },
     startDrill: async (_userId, kind) => {
       events.push(["drill", kind]);
       return {

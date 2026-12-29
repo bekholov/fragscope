@@ -3345,6 +3345,13 @@ a.sidebar-bottom {
   letter-spacing: -0.02em;
 }
 
+@media (max-width: 380px) {
+  /* Only the owner has a seventh button. */
+  .mobile-nav:has(> :nth-child(7)) small {
+    font-size: 10px;
+  }
+}
+
 .video-delete-ask button {
   min-height: 40px;
   padding: 0;

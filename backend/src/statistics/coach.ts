@@ -3,7 +3,7 @@ import { mapTitle } from "../highlights/momentText.js";
 import { kastPercent } from "../highlights/playerRating.js";
 import {
   drillKinds, peppersOf, peppersPerDrill,
-  type Advice, type Coach, type Drill, type DrillKind, type Fault, type Praise,
+  type Advice, type Coach, type Drill, type DrillKind, type Fault, type Mistake, type Praise,
 } from "./coachText.js";
 
 /** Later matches say more about a player than old ones. */
@@ -28,6 +28,15 @@ export type CoachMatch = {
   firstKills: number[];
   firstDeaths: number;
   bestRound: { round: number; kills: number } | null;
+  /** Deaths no teammate answered, in rounds the team lost. */
+  costly: Array<{
+    round: number;
+    /** Nobody of either team had died yet. */
+    first: boolean;
+    /** Alive before it; null unless ten people played. */
+    mates: number | null;
+    enemies: number | null;
+  }>;
 };
 
 /** The number a drill is about; null when the match does not tell it. */
@@ -50,17 +59,17 @@ export function measure(kind: DrillKind, match: CoachMatch): number | null {
 
 // Where Qoplon starts to worry, and how fast: both are our own choice, so the
 // words never compare the player with other people.
-const worry: Record<DrillKind, { from: number; step: number }> = {
+export const worry: Record<DrillKind, { from: number; step: number }> = {
   together: { from: 20, step: 10 },
   opening: { from: 2, step: 1.5 },
   headshot: { from: 35, step: 12 },
   damage: { from: 70, step: 15 },
   useful: { from: 68, step: 10 },
 };
-const isMet = (kind: DrillKind, value: number, goal: number) =>
+export const isMet = (kind: DrillKind, value: number, goal: number) =>
   kind === "opening" ? value <= goal : value >= goal;
 
-function usual(kind: DrillKind, matches: CoachMatch[]): number | null {
+export function usual(kind: DrillKind, matches: CoachMatch[]): number | null {
   const values = matches.map((match) => measure(kind, match))
     .filter((value) => value !== null).slice(0, usualOver);
   return values.length === 0
@@ -68,7 +77,7 @@ function usual(kind: DrillKind, matches: CoachMatch[]): number | null {
 }
 
 /** A little better than the player usually is, so that it can be reached. */
-function goalOf(kind: DrillKind, matches: CoachMatch[]): number {
+export function goalOf(kind: DrillKind, matches: CoachMatch[]): number {
   const now = usual(kind, matches);
   const between = (value: number, least: number, most: number) =>
     Math.max(least, Math.min(most, value));
@@ -101,6 +110,17 @@ function praiseOf(match: CoachMatch, previous: CoachMatch | undefined): Praise[]
   return big.length > 0 ? big.slice(0, 2) : praise.slice(0, 1);
 }
 
+/** Rounds that were lost with the player's death: ahead in numbers, or the first to fall. */
+function mistakesOf(match: CoachMatch): Mistake[] {
+  return match.costly.flatMap(({ round, first, mates, enemies }): Mistake[] =>
+    mates !== null && enemies !== null && mates > enemies
+      ? [{ kind: "ahead", round, mates, enemies }]
+      : first ? [{ kind: "first", round }] : [])
+    .sort((left, right) => Number(right.kind === "ahead") - Number(left.kind === "ahead"))
+    .slice(0, 3)
+    .sort((left, right) => left.round - right.round);
+}
+
 /** Matches come with the latest first; each is judged by what came before it. */
 export function adviceFor(matches: CoachMatch[], index: number): Advice {
   const match = matches[index];
@@ -127,7 +147,7 @@ export function adviceFor(matches: CoachMatch[], index: number): Advice {
   const praise = praiseOf(match, previous)
     // Never praise and blame the same number.
     .filter((item) => !(item.kind === "safe" && fault?.kind === "opening") && item.kind !== fault?.kind);
-  return { praise, fault };
+  return { praise, fault, mistakes: mistakesOf(match) };
 }
 
 type DrillRow = {
@@ -155,7 +175,7 @@ export function drillOf(row: DrillRow, matches: CoachMatch[]): Drill {
   return { ...drill, finished: drill.finished || peppersOf(drill) === peppersPerDrill };
 }
 
-async function listMatches(userId: string): Promise<CoachMatch[]> {
+export async function listMatches(userId: string, limit = countedMatches): Promise<CoachMatch[]> {
   const { rows } = await planned.query(
     `WITH own AS (
        SELECT provider_user_id AS steam_id FROM provider_accounts
@@ -177,7 +197,7 @@ async function listMatches(userId: string): Promise<CoachMatch[]> {
          AND player.kills IS NOT NULL AND player.deaths IS NOT NULL
        ORDER BY parsed.demo_sha256, parsed.parsed_at DESC
      ), parses AS (
-       SELECT * FROM copies ORDER BY played_at DESC, id LIMIT ${countedMatches}
+       SELECT * FROM copies ORDER BY played_at DESC, id LIMIT $2
      ), fights AS (
        SELECT kill.*, parses.steam_id AS me, parses.tick_rate,
               ROW_NUMBER() OVER (PARTITION BY kill.parse_id, kill.round_number
@@ -194,11 +214,12 @@ async function listMatches(userId: string): Promise<CoachMatch[]> {
        SELECT fall.parse_id, COUNT(*)::int AS shot_deaths,
               COUNT(*) FILTER (WHERE fall.place = 1)::int AS first_deaths,
               COUNT(*) FILTER (WHERE EXISTS (
-                SELECT 1 FROM fights answer
+                SELECT 1 FROM faceit_demo_kill_events answer
                 WHERE answer.parse_id = fall.parse_id
                   AND answer.round_number = fall.round_number
                   AND answer.victim_steam_id = fall.killer_steam_id
                   AND answer.killer_team = fall.victim_team
+             AND answer.victim_team = fall.killer_team
                   AND answer.tick BETWEEN fall.tick AND fall.tick + 5 * fall.tick_rate
               ))::int AS answered
        FROM fights fall
@@ -209,6 +230,37 @@ async function listMatches(userId: string): Promise<CoachMatch[]> {
        SELECT DISTINCT ON (parse_id) parse_id, round_number::int AS round, COUNT(*)::int AS kills
        FROM fights WHERE killer_steam_id = me
        GROUP BY parse_id, round_number ORDER BY parse_id, COUNT(*) DESC, round_number
+     ), costly AS (
+       SELECT fall.parse_id, json_agg(json_build_object(
+                'round', fall.round_number, 'first', dead.mates + dead.enemies = 0,
+                'mates', CASE WHEN people.count = 10 THEN 5 - dead.mates END,
+                'enemies', CASE WHEN people.count = 10 THEN 5 - dead.enemies END
+              ) ORDER BY fall.round_number) AS list
+       FROM fights fall
+       JOIN faceit_demo_rounds round
+         ON round.parse_id = fall.parse_id AND round.round_number = fall.round_number
+        AND round.winner_team = fall.killer_team
+       CROSS JOIN LATERAL (
+         SELECT COUNT(*) FROM faceit_demo_players player WHERE player.parse_id = fall.parse_id
+       ) people
+       CROSS JOIN LATERAL (
+         SELECT COUNT(*) FILTER (WHERE earlier.victim_team = fall.victim_team) AS mates,
+                COUNT(*) FILTER (WHERE earlier.victim_team = fall.killer_team) AS enemies
+         FROM faceit_demo_kill_events earlier
+         WHERE earlier.parse_id = fall.parse_id AND earlier.round_number = fall.round_number
+           AND (earlier.tick, earlier.event_index) < (fall.tick, fall.event_index)
+       ) dead
+       WHERE fall.victim_steam_id = fall.me AND COALESCE(fall.weapon, '') !~* 'c4'
+         AND fall.tick_rate IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM faceit_demo_kill_events answer
+           WHERE answer.parse_id = fall.parse_id AND answer.round_number = fall.round_number
+             AND answer.victim_steam_id = fall.killer_steam_id
+             AND answer.killer_team = fall.victim_team
+             AND answer.victim_team = fall.killer_team
+             AND answer.tick BETWEEN fall.tick AND fall.tick + 5 * fall.tick_rate
+         )
+       GROUP BY fall.parse_id
      )
      SELECT parses.*, COALESCE(shots.headshots, 0) AS headshots,
             COALESCE(shots.sniper_kills, 0) AS sniper_kills,
@@ -216,13 +268,15 @@ async function listMatches(userId: string): Promise<CoachMatch[]> {
             COALESCE(falls.shot_deaths, 0) AS shot_deaths,
             COALESCE(falls.first_deaths, 0) AS first_deaths,
             COALESCE(falls.answered, 0) AS answered,
+            COALESCE(costly.list, '[]') AS costly,
             best.round AS best_round, best.kills AS best_kills
      FROM parses
      LEFT JOIN shots ON shots.parse_id = parses.id
      LEFT JOIN falls ON falls.parse_id = parses.id
      LEFT JOIN best ON best.parse_id = parses.id
+     LEFT JOIN costly ON costly.parse_id = parses.id
      ORDER BY parses.played_at DESC, parses.id`,
-    [userId],
+    [userId, limit],
   );
   return rows.map((row) => ({
     matchId: row.provider_match_id,
@@ -241,6 +295,7 @@ async function listMatches(userId: string): Promise<CoachMatch[]> {
     firstKills: row.first_kills,
     firstDeaths: row.first_deaths,
     bestRound: row.best_round === null ? null : { round: row.best_round, kills: row.best_kills },
+    costly: row.costly,
   }));
 }
 

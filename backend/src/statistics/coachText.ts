@@ -29,7 +29,12 @@ export type Fault = {
   previous: { map: string | null; value: number } | null;
 };
 
-export type Advice = { praise: Praise[]; fault: Fault | null };
+/** A lost round in which the player's death cost most. */
+export type Mistake =
+  | { kind: "first"; round: number }
+  | { kind: "ahead"; round: number; mates: number; enemies: number };
+
+export type Advice = { praise: Praise[]; fault: Fault | null; mistakes: Mistake[] };
 
 export type Drill = {
   kind: DrillKind;
@@ -84,6 +89,12 @@ type Words = {
   praiseTitle: (praise: Praise) => string;
   praise: (praise: Praise) => string;
   fault: (fault: Fault) => string;
+  /** Over a match played on a drill. */
+  verdict: (won: boolean | null, met: boolean) => string;
+  /** The side that lost the match, when one clearly did. */
+  weakSide: (side: "ct" | "t", won: number, played: number) => string;
+  mistakes: string;
+  mistake: (mistake: Mistake) => { title: string; text: string };
 };
 
 const list = (values: number[], and: string) =>
@@ -171,6 +182,17 @@ export const coachText: Record<AppLanguage, Words> = {
         case "alive": return `${praise.rounds} ta raundda tirik qoldingiz.`;
       }
     },
+    verdict: (won, met) => met
+      ? won === false ? "Match ketdi, mashq bajarildi" : won ? "Yutdingiz, mashq ham bajarildi" : "Mashq bajarildi"
+      : won ? "Yutdingiz, mashq keyingisiga qoldi" : "Mashq bu safar chiqmadi",
+    weakSide: (side, won, played) => `Yutqazish asosan ${side === "t" ? "hujumda" : "himoyada"}: ${played} raunddan ${won} tasi olindi.`,
+    mistakes: "Qimmatga tushgan xatolar",
+    mistake: (mistake) => mistake.kind === "ahead"
+      ? {
+        title: `Jamoa ${mistake.mates} ga ${mistake.enemies} ustun edi, siz yiqildingiz`,
+        text: "Sheriklar javob qaytara olmadi va raund ketdi.",
+      }
+      : { title: "Raundda birinchi bo‘lib yiqildingiz", text: "Hech kim javob qaytarmadi va raund ketdi." },
     fault: ({ kind, value, answered, deaths }) => ({
       together: answered === 0
         ? `${deaths} marta o‘ldingiz, sheriklar sizni otgandan bir marta ham o‘ch olmadi.`
@@ -254,6 +276,17 @@ export const coachText: Record<AppLanguage, Words> = {
         case "alive": return `Раундов, где вы остались в живых: ${praise.rounds}.`;
       }
     },
+    verdict: (won, met) => met
+      ? won === false ? "Матч ушёл, упражнение выполнено" : won ? "Победа, и упражнение выполнено" : "Упражнение выполнено"
+      : won ? "Победа, упражнение в следующий раз" : "Упражнение в этот раз не вышло",
+    weakSide: (side, won, played) => `Проиграли в основном ${side === "t" ? "в атаке" : "в защите"}: взяли ${won} из ${played} раундов.`,
+    mistakes: "Дорогие ошибки",
+    mistake: (mistake) => mistake.kind === "ahead"
+      ? {
+        title: `Вас убили, когда команда вела ${mistake.mates} на ${mistake.enemies}`,
+        text: "Напарники не успели ответить, и раунд ушёл.",
+      }
+      : { title: "Вы погибли первым в раунде", text: "Никто не ответил, и раунд ушёл." },
     fault: ({ kind, value, answered, deaths }) => ({
       together: answered === 0
         ? `Смертей: ${deaths}, и ни разу союзники не ответили тому, кто вас убил.`
@@ -336,6 +369,17 @@ export const coachText: Record<AppLanguage, Words> = {
         case "alive": return `You survived ${praise.rounds} ${praise.rounds === 1 ? "round" : "rounds"}.`;
       }
     },
+    verdict: (won, met) => met
+      ? won === false ? "Match lost, drill done" : won ? "You won, and the drill is done" : "Drill done"
+      : won ? "You won, the drill waits for the next one" : "The drill did not work out this time",
+    weakSide: (side, won, played) => `It was lost mostly ${side === "t" ? "on attack" : "on defence"}: ${won} of ${played} rounds won.`,
+    mistakes: "Costly mistakes",
+    mistake: (mistake) => mistake.kind === "ahead"
+      ? {
+        title: `You fell while your team was ${mistake.mates} against ${mistake.enemies}`,
+        text: "Nobody answered and the round was lost.",
+      }
+      : { title: "You were the first to fall", text: "Nobody answered and the round was lost." },
     fault: ({ kind, value, answered, deaths }) => ({
       together: answered === 0
         ? `You died ${deaths} times and your teammates never answered the shooter.`

@@ -304,6 +304,7 @@ export type Translations = {
   faceitSoonText: string;
   soonLabel: string;
   friends: string;
+  growth: string;
   friendsText: string;
   help: string;
   homeSubtitle: string;

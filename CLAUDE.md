@@ -97,12 +97,12 @@ Backend testlari to'ldirilgan `.env` talab qiladi. DB testlari: `RUN_DATABASE_TE
 
 | Tekshiruv | Natija |
 |---|---|
-| Frontend test (2026-12-28) | 97/97 o'tdi |
+| Frontend test (2026-12-29) | 97/97 o'tdi |
 | Frontend build | o'tdi |
 | Backend typecheck | o'tdi |
 | Lint | 0 xato |
-| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-28) | 293 o'tdi, 2 skip, 0 xato |
-| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-28) | 33/33 o'tdi |
+| Backend test, DB'siz (`*-db` testlarisiz, 2026-12-29) | 300 o'tdi, 2 skip, 0 xato |
+| `test/*-db.test.ts`, vaqtinchalik bazada, soxta Telegram token bilan (2026-12-29) | 33/33 o'tdi |
 | Migration 001-037, 039 va 040, vaqtinchalik bazada | o'tdi |
 
 Haqiqiy demo testi: `CS2_DEMO_TEST_FILE` ga `.dem` yo'li beriladi.
@@ -180,11 +180,21 @@ DB testlari umumiy navbatdan ish oladi, shuning uchun ularni `--test-concurrency
 - Botda "Saqlab qo'yish" tugmasi yo'q, ogohlantirish mini app'ni ochadi. Boshqa matnlardagi "oylik limit" (bosh sahifa, Savollar, bot) 3-bosqichda yangilanadi.
 - Test bazasida va o'ylab topilgan ma'lumot bilan brauzerda (sayt 390 va 1280, mini app 390; kalit yoqiq va o'chiq) sinaldi. Haqiqiy Telegram va haqiqiy klip bilan hali yo'q. Keyingi bosqichlar: Plus tahlili, tariflar sahifasi va rozilik katagi, Payme va Click.
 
+## O'sish bo'limi (2026-12-29, migration kerak emas, production'da)
+
+- Saytda `#dashboard/growth`, mini app'da "Yutuqlar" o'rnidagi tab (yutuqlar va qutqarishlar shu sahifa pastida). Ko'rinishi `src/components/growth/`, hisobi `backend/src/statistics/growth.ts`, matni `growthText.ts` (sayt ham import qiladi, Node kodi qo'shmang).
+- Do'ppidagi to'rt qalampir (Nishon, Hujum, Jamoa, Chidam) oxirgi 10 matchdan, 50 = shu demolardagi qolgan o'yinchilar o'rtachasi, kamida 3 match. Uslub oxirgi 30 matchdan, kamida 10 match. "Kim bilan yutasiz": u bilan ham, usiz ham kamida 5 match.
+- Haftalik reja bazada saqlanmaydi: dushanba 00:00 (Toshkent) gacha bo'lgan matchlardan qayta hisoblanadi, shu haftaniki sanaladi. Yangi odamga birinchi 3 matchidan.
+- `plus` kaliti yoqiq va odam bepul tarifda bo'lsa, haftalik reja, grafik, xarita va qurollar serverdan chiqmaydi (`isLocked`). Kalit o'chiq paytda hammaga ochiq.
+- Raundning nechanchi soniyasida o'lgani ko'rsatilmaydi: `start_tick` freeze vaqtini ham oladi. O'rniga jamoada nechanchi bo'lib yiqilgani.
+- Match ichidagi Qoplon maslahatiga mashq natijasi (sarlavhada), yutqazilgan matchda zaif tomon va "Qimmatga tushgan xatolar" qo'shildi (`mistakesOf`, 3 tagacha: javobsiz o'lim va yutqazilgan raund).
+- Test bazasi va o'ylab topilgan 44 match bilan brauzerda (320, 390, 1280 piksel, uch til, `plus` yoqiq va o'chiq, kam matchli va kirmagan odam) sinaldi. Haqiqiy matchlar va haqiqiy Telegram bilan hali yo'q.
+
 ## noscope "Progress" bo'limi (2026-12-28 da ko'rildi)
 
 - Unda bor: pro o'yinchiga o'xshatish, davr taqqosi (30 kun, 12 hafta, yil), maqsad, do'stlar bilan va usiz natija, xaritalar, murabbiy (fokus, topshiriqlar zanjiri, razminka, norma bilan taqqos), o'limlar xaritada, hafta yakuni.
-- Bizning "O'sish" namunasi: `namunalar/keyingi/35-osish-*.png` (Plus 2-bosqichi, ruxsat kutilmoqda). Pro o'yinchi o'rnida o'z uslublarimiz (Botir, Mergan, Qasoskor, Sabrli, Yolg'iz bo'ri), norma o'rnida demodagi qolgan o'yinchilarning o'rtachasi. "U bilan / usiz" ikkala tomonda kamida 5 match bo'lsa chiqadi.
-- Boshqa namunalar (2026-12-28, tanlov kutilmoqda): do'ppi (`37-osish-doppi.png`: to'rt mahorat to'rt qalampirda, 50 birga o'ynaganlarning o'rtachasi), yo'l (`37-osish-yol.png`: oxirgi 10 match keyingi darajagacha yo'lda), match ichidagi Qoplon xulosasi (`38-match-qoplon.png`).
+- Bizniki yuqoridagi "O'sish bo'limi" (namunasi `35-osish-*.png`). Pro o'yinchi o'rnida o'z uslublarimiz (Botir, Mergan, Qasoskor, Sabrli, Yolg'iz bo'ri), norma o'rnida demodagi qolgan o'yinchilarning o'rtachasi. "U bilan / usiz" ikkala tomonda kamida 5 match bo'lsa chiqadi.
+- Boshqa namunalar (2026-12-28; do'ppi va match xulosasi tanlandi, yo'l qolib ketdi): do'ppi (`37-osish-doppi.png`: to'rt mahorat to'rt qalampirda, 50 birga o'ynaganlarning o'rtachasi), yo'l (`37-osish-yol.png`: oxirgi 10 match keyingi darajagacha yo'lda), match ichidagi Qoplon xulosasi (`38-match-qoplon.png`).
 - Qoplonning 3D nusxasi tanlandi ("Momiq", 2026-12-28), pastdagi "Momiq Qoplon" bo'limi.
 - O'limlarni xaritada ko'rsatish uchun parser joylashuvni (X, Y) saqlashi kerak, hozir bazada yo'q.
 

@@ -5,10 +5,12 @@ import {
   Clapperboard,
   LayoutDashboard,
   Swords,
+  TrendingUp,
   Trophy,
   UserRound,
   UsersRound,
 } from "lucide-react";
+import { growthText } from "../backend/src/statistics/growthText";
 import { translations } from "./i18n";
 import { getBackendHealth } from "./auth/api";
 import { useAuth } from "./auth/useAuth";
@@ -25,6 +27,7 @@ import MatchesPage from "./pages/Matches/MatchesPage";
 import SteamLoginPanel from "./components/auth/SteamLoginPanel";
 import SteamMatchesPage from "./pages/Matches/SteamMatchesPage";
 import LeaguePage from "./pages/League/LeaguePage";
+import SiteGrowth from "./pages/Growth/SiteGrowth";
 import FriendsPage from "./pages/Friends/FriendsPage";
 import { siteFriends } from "./pages/Friends/siteFriends";
 import ProfilePage from "./pages/Profile/ProfilePage";
@@ -138,6 +141,7 @@ function DashboardApp() {
     { id: "home", icon: LayoutDashboard, label: t.home },
     { id: "matches", icon: Swords, label: t.matches },
     { id: "clips", icon: Clapperboard, label: t.clips },
+    { id: "growth", icon: TrendingUp, label: t.growth },
     faceitEnabled
       ? { id: "league", icon: Trophy, label: t.league }
       : { id: "friends", icon: UsersRound, label: t.friends },
@@ -205,14 +209,16 @@ function DashboardApp() {
           onRefreshSteamStatistics={steamStatistics.refresh}
         />
       ) : !faceitEnabled && auth.status === "disconnected" &&
-        (active === "matches" || active === "clips" || active === "friends") ? (
+        (active === "matches" || active === "clips" || active === "growth" || active === "friends") ? (
         <div className="dash">
           <header className="dash-head">
             <h1>{t[active]}</h1>
             <p>
               {active === "matches"
                 ? t.matchesSteamSubtitle
-                : active === "clips" ? t.clipsSubtitle : t.friendsText}
+                : active === "clips"
+                  ? t.clipsSubtitle
+                  : active === "growth" ? growthText[t.languageCode].subtitle : t.friendsText}
             </p>
           </header>
           <SteamLoginPanel t={t} authStatus={auth.status} onConnectSteam={auth.connectSteam} />
@@ -223,6 +229,8 @@ function DashboardApp() {
           authenticated={auth.status === "authenticated"}
           onNavigate={navigate}
         />
+      ) : active === "growth" ? (
+        auth.status === "authenticated" ? <SiteGrowth language={t.languageCode} /> : null
       ) : active === "friends" ? (
         auth.status === "authenticated" ? (
           <FriendsPage

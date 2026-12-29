@@ -99,7 +99,7 @@ function MatchRow({
       onToggle={onToggle}
     >
       {result ? <MatchFacts result={result} language={t.languageCode} /> : null}
-      <CoachCard matchId={match.provider_match_id} map={formatMapName(match.map_name, t.matchMapUnknown)} coach={coach} language={t.languageCode} />
+      <CoachCard matchId={match.provider_match_id} map={formatMapName(match.map_name, t.matchMapUnknown)} won={result?.outcome === "win" ? true : result?.outcome === "loss" ? false : null} path={path} coach={coach} language={t.languageCode} />
       {match.round_count && path.length === 0 ? (
         <MatchTimeline rounds={match.round_count} label={t.detectedMomentsTitle} {...timeline} />
       ) : null}

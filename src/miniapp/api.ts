@@ -1,4 +1,5 @@
 import type { Coach, DrillKind } from "../../backend/src/statistics/coachText";
+import type { Growth } from "../../backend/src/statistics/growthText";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
 import { apiBaseUrl, telegramRequest } from "../telegramRequest";
 import type {
@@ -121,6 +122,7 @@ export const miniApi = {
     ? request<Coach>("/coach")
     : request<Coach>("/coach", { method: "POST", body: { kind } }),
   sendAchievements: () => request<{ status: string }>("/achievements/send", { method: "POST" }),
+  growth: () => request<Growth>("/growth"),
   friends: () => request<FriendList>("/friends"),
   invite: () => request<Invite>("/invite"),
   sendFriend: (steamId: string) =>

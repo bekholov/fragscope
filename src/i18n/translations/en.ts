@@ -306,6 +306,7 @@ export const en: Translations = {
   faceitSoonText: "Upload a FACEIT demo file on the Matches page and we find your moments. Matches are not added automatically yet.",
   soonLabel: "Testing",
   friends: "Friends",
+  growth: "Growth",
   friendsText: "Compare yourself with your Steam friends: who is better at what.",
   help: "Questions",
   homeSubtitle: "Your matches, moments and clips in one place.",

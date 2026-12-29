@@ -4,6 +4,7 @@ import { getAchievements } from "./achievements.js";
 import { getCoach, startDrill } from "./coach.js";
 import { drillKinds } from "./coachText.js";
 import { listFriends } from "./friends.js";
+import { getGrowth } from "./growth.js";
 import { getInvite } from "./invites.js";
 import { renderFriendsImage } from "./friendsImage.js";
 import { getSaves } from "./saves.js";
@@ -23,6 +24,7 @@ export function registerFriendRoutes(
     saves?: typeof getSaves;
     coach?: typeof getCoach;
     startDrill?: typeof startDrill;
+    growth?: typeof getGrowth;
   },
 ): void {
   const achievements = options.achievements ?? getAchievements;
@@ -56,6 +58,13 @@ export function registerFriendRoutes(
     const body = drillChoice.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: "Invalid request" });
     return (options.startDrill ?? startDrill)(userId, body.data.kind);
+  });
+
+  app.get("/api/player/growth", async (request, reply) => {
+    const userId = await options.getUserId(request);
+    if (!userId) return signIn(reply);
+    return reply.header("cache-control", "no-store")
+      .send(await (options.growth ?? getGrowth)(userId));
   });
 
   app.get("/api/player/invite", async (request, reply) => {

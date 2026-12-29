@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import test, { after } from "node:test";
 import { pool } from "../src/db/pool.js";
 import { getCoach, startDrill } from "../src/statistics/coach.js";
+import { getGrowth } from "../src/statistics/growth.js";
 
 after(() => pool.end());
 
@@ -51,8 +52,8 @@ test("Qoplon counts from the kills and follows one drill", async (context) => {
       [parse, me, mate, enemy, other],
     );
     await pool.query(
-      `INSERT INTO faceit_demo_rounds (parse_id, round_number, start_tick, end_tick)
-       SELECT $1, round, round * 1000, round * 1000 + 900 FROM generate_series(1, 20) round`, [parse],
+      `INSERT INTO faceit_demo_rounds (parse_id, round_number, start_tick, end_tick, winner_team)
+       SELECT $1, round, round * 1000, round * 1000 + 900, 'TERRORIST' FROM generate_series(1, 20) round`, [parse],
     );
     for (const [index, [round, tick, killer, victim, weapon]] of kills.entries()) {
       const side = (id: string) => id === me || id === mate ? "CT" : "TERRORIST";
@@ -91,11 +92,19 @@ test("Qoplon counts from the kills and follows one drill", async (context) => {
     assert.deepEqual(coach.matches[first], {
       praise: [{ kind: "damage", value: 90 }, { kind: "useful", value: 75 }],
       fault: { kind: "opening", value: 3, goal: 1, answered: 1, deaths: 3, previous: null },
+      mistakes: [{ kind: "first", round: 2 }, { kind: "first", round: 3 }],
     });
     assert.deepEqual(coach.goals, { together: 35, opening: 1, headshot: 38, damage: 95, useful: 79 });
     // The same demo again is the same match.
     await addMatch(5, falling, hash);
     assert.equal(Object.keys((await getCoach(userId)).matches).length, 1);
+
+    // The growth page reads the same kills in its own way.
+    const early = await getGrowth(userId);
+    assert.deepEqual([early.total, early.skills, early.locked], [1, null, false]);
+    assert.deepEqual(early.periods?.[30].falls, [5, 0, 0, 0, 0]);
+    assert.deepEqual(early.periods?.[30].weapons, [{ weapon: "ak47", kills: 3, heads: 3 }]);
+    assert.deepEqual(await getGrowth(strangerId).then(({ total, plan }) => [total, plan]), [0, null]);
 
     coach = await startDrill(userId, "opening");
     assert.deepEqual(coach.drill, { kind: "opening", goal: 1, before: 3, finished: false, results: [] });
@@ -112,6 +121,10 @@ test("Qoplon counts from the kills and follows one drill", async (context) => {
     coach = await getCoach(userId);
     assert.equal(coach.drill?.finished, true);
     assert.equal(coach.drill?.results.length, 5);
+
+    const growth = await getGrowth(userId);
+    assert.equal(growth.skills?.items.find(({ id }) => id === "team")?.value, 75);
+    assert.equal(growth.plan?.tasks.some(({ kind }) => kind === "opening"), true);
 
     assert.equal((await startDrill(userId, "damage")).drill?.kind, "damage");
     assert.equal((await startDrill(userId, "useful")).drill?.kind, "useful");

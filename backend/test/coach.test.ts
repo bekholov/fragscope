@@ -8,7 +8,7 @@ const day = (value: number) => new Date(Date.UTC(2026, 11, value));
 const match = (change: Partial<CoachMatch> = {}): CoachMatch => ({
   matchId: "one", map: "Mirage", playedAt: day(10), rounds: 23, kills: 14, deaths: 17,
   damage: 1840, kastRounds: 16, headshots: 6, sniperKills: 0, shotDeaths: 16, answered: 5,
-  firstKills: [3], firstDeaths: 1, bestRound: { round: 20, kills: 3 }, ...change,
+  firstKills: [3], firstDeaths: 1, bestRound: { round: 20, kills: 3 }, costly: [], ...change,
 });
 
 test("praise and blame come from the numbers of the match", () => {
@@ -23,10 +23,11 @@ test("praise and blame come from the numbers of the match", () => {
       kind: "together", value: 6, goal: 25, answered: 1, deaths: 16,
       previous: { map: "Ancient", value: 31 },
     },
+    mistakes: [],
   });
   // Nothing before it, nothing wrong with it: the best round is what is left.
   assert.deepEqual(adviceFor([match()], 0), {
-    praise: [{ kind: "round", round: 20, kills: 3 }], fault: null,
+    praise: [{ kind: "round", round: 20, kills: 3 }], fault: null, mistakes: [],
   });
   // The biggest gap is named, and a short match proves nothing.
   const bad = { firstDeaths: 8, damage: 1500 };
@@ -112,4 +113,22 @@ test("the bot's report carries the advice and still fits a caption", () => {
     assert.match(text, /0\/4/);
   }
   assert.doesNotMatch(matchReportText(report, "pick", "uz"), /Qoplon/);
+});
+
+test("a lost round is a mistake only when the death cost it", () => {
+  const costly = [
+    { round: 2, first: true, mates: 5, enemies: 5 },
+    { round: 6, first: false, mates: 3, enemies: 3 },
+    { round: 9, first: false, mates: 4, enemies: 2 },
+    { round: 12, first: true, mates: null, enemies: null },
+    { round: 15, first: false, mates: 2, enemies: 1 },
+  ];
+  assert.deepEqual(adviceFor([match({ costly })], 0).mistakes, [
+    { kind: "first", round: 2 },
+    { kind: "ahead", round: 9, mates: 4, enemies: 2 },
+    { kind: "ahead", round: 15, mates: 2, enemies: 1 },
+  ]);
+  for (const words of Object.values(coachText)) {
+    assert.match(words.mistake({ kind: "ahead", round: 9, mates: 4, enemies: 2 }).title, /4.+2/);
+  }
 });

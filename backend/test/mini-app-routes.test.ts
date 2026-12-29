@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac, randomUUID } from "node:crypto";
 import Fastify from "fastify";
 import test from "node:test";
+import { growthOf } from "../src/statistics/growth.js";
 import { getMutationSecurityError } from "../src/auth/requestSecurity.js";
 import type { listUserFaceitDemoMoments } from "../src/highlights/momentService.js";
 import type { BotAccount, TelegramBotStore } from "../src/highlights/telegramBotStore.js";
@@ -101,6 +102,7 @@ function mini(options: {
       people: [{ name: "Olim", saved: 3, savedMe: 1 }],
     }),
     coach: async () => ({ matches: {}, drill: null, goals: { opening: 1 } }),
+    growth: async () => growthOf([], [], false),
     startDrill: async (userId: string, kind: string | null) => {
       events.push(["drill", userId, kind]);
       return { matches: {}, drill: null, goals: {} };
@@ -374,6 +376,8 @@ test("a person picks, changes and stops a drill of their own", async () => {
   const { app, events } = mini();
   const send = (payload: object) => app.inject({ method: "POST", url: "/api/app/coach", headers, payload });
   assert.equal((await app.inject({ url: "/api/app/coach", headers })).statusCode, 200);
+  assert.equal((await app.inject({ url: "/api/app/growth", headers })).json().total, 0);
+  assert.equal((await app.inject({ url: "/api/app/growth" })).statusCode, 401);
   assert.equal((await send({ kind: "headshot" })).statusCode, 200);
   assert.deepEqual(events.at(-1), ["drill", "user-1", "headshot"]);
   assert.equal((await send({ kind: null })).statusCode, 200);

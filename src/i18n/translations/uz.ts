@@ -306,6 +306,7 @@ export const uz: Translations = {
   faceitSoonText: "FACEIT demosini Matchlar sahifasida fayl qilib yuklaysiz, momentlarini o‘zimiz topamiz. Matchlarni avtomatik qo‘shish hali yo‘q.",
   soonLabel: "Sinovda",
   friends: "Do‘stlar",
+  growth: "O‘sish",
   friendsText: "Steam do‘stlaringiz bilan solishtiring: kim nimada kuchli.",
   help: "Savollar",
   homeSubtitle: "Matchlaringiz, momentlaringiz va kliplaringiz bir joyda.",

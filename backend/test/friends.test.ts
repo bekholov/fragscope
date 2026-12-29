@@ -3,6 +3,7 @@ import { countSaves, type SaveRow } from "../src/statistics/saves.js";
 import { lastSaveText, timesText } from "../src/statistics/savesText.js";
 import Fastify from "fastify";
 import test from "node:test";
+import { growthOf } from "../src/statistics/growth.js";
 import { readSteamCircle, type SteamPerson, type SteamTotals } from "../src/providers/steamFriends.js";
 import { registerFriendRoutes } from "../src/statistics/friendRoutes.js";
 import {
@@ -168,22 +169,24 @@ test("the comparison belongs to the signed-in user", async () => {
     }),
     saves: async () => countSaves(1, saveRows),
     friends: async () => ({ friends: groupFriends(rows), note: null }),
-    coach: async (userId) => ({ matches: { [userId]: { praise: [], fault: null } }, drill: null, goals: {} }),
+    coach: async (userId) => ({ matches: { [userId]: { praise: [], fault: null, mistakes: [] } }, drill: null, goals: {} }),
     startDrill: async (_userId, kind) => {
       drills.push(kind);
       return { matches: {}, drill: null, goals: {} };
     },
+    growth: async () => growthOf([], [], true),
     invite: async () => ({ url: "https://nishon.test/?invite=abcdefgh", joined: 1, rewarded: 0 }),
   });
   const get = (url: string, signedIn = true) =>
     app.inject({ url, headers: signedIn ? { authorization: "yes" } : {} });
   try {
-    for (const url of ["achievements", "saves", "coach", "invite", "friends", `friends/${mate}/picture`]) {
+    for (const url of ["achievements", "saves", "coach", "growth", "invite", "friends", `friends/${mate}/picture`]) {
       assert.equal((await get(`/api/player/${url}`, false)).statusCode, 401);
     }
     assert.equal((await get("/api/player/friends")).json().friends.length, 2);
     assert.equal((await get("/api/player/saves")).json().saved, 2);
     assert.deepEqual(Object.keys((await get("/api/player/coach")).json().matches), ["user"]);
+    assert.equal((await get("/api/player/growth")).json().locked, true);
     const drill = (payload: object, signedIn = true) => app.inject({
       method: "POST", url: "/api/player/coach", payload,
       headers: signedIn ? { authorization: "yes" } : {},

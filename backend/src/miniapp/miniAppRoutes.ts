@@ -374,6 +374,11 @@ export function registerMiniAppRoutes(
       return store.startDrill(linked.userId, body.data.kind);
     });
 
+    mini.get("/growth", async (request, reply) => {
+      const linked = await account(request);
+      return linked ? store.growth(linked.userId) : reply.code(409).send(notLinked);
+    });
+
     mini.get("/friends", async (request, reply) => {
       const linked = await account(request);
       if (!linked) return reply.code(409).send(notLinked);

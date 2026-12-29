@@ -7,7 +7,7 @@ import KeepVideo from "../components/clips/KeepVideo";
 import StorageNote from "../components/clips/StorageNote";
 import { ClipSteps } from "../ClipSteps";
 import {
-  Award, Check, Clapperboard, Gift, Pin, Play, Send, Settings2, Share2, Smartphone, Swords, Trash2,
+  TrendingUp, Check, Clapperboard, Gift, Pin, Play, Send, Settings2, Share2, Smartphone, Swords, Trash2,
   UsersRound,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -16,6 +16,8 @@ import AchievementList from "../components/achievements/AchievementList";
 import { SampleVideos } from "../components/clips/SampleVideo";
 import NavPepper from "../components/navigation/NavPepper";
 import type { ClipChoice } from "../components/clipSettings/clipSettingsText";
+import { growthText } from "../../backend/src/statistics/growthText";
+import GrowthPage from "../components/growth/GrowthPage";
 import CoachCard from "../components/coach/CoachCard";
 import DrillCard from "../components/coach/DrillCard";
 import { useCoach, type CoachState } from "../components/coach/useCoach";
@@ -56,7 +58,7 @@ import {
 } from "./api";
 import { copy, dayText, guessLanguage, languageNames, type Copy } from "./copy";
 
-type Tab = "matches" | "clips" | "achievements" | "friends" | "settings";
+type Tab = "matches" | "clips" | "growth" | "friends" | "settings";
 
 const shownMoments = 3;
 
@@ -248,7 +250,7 @@ function MatchBlock({ match, clips, open, coach, onToggle, t, language, onChange
     >
       {settings}
       {result ? <MatchFacts result={result} language={language} /> : null}
-      <CoachCard matchId={match.id} map={match.map} coach={coach} language={language} />
+      <CoachCard matchId={match.id} map={match.map} won={result?.outcome === "win" ? true : result?.outcome === "loss" ? false : null} path={path} coach={coach} language={language} />
       {path.length > 0 ? (
         <MatchRounds
           path={path}
@@ -700,7 +702,7 @@ const chatFriends: FriendsApi = {
   picturesGoToChat: true,
 };
 
-function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
+function AchievementsPart({ t, language }: { t: Copy; language: AppLanguage }) {
   const words = friendsText[language];
   const { data, error, loading, reload } = useLoad(miniApi.achievements);
   const saves = useLoad(miniApi.saves).data;
@@ -717,8 +719,8 @@ function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
     }
   };
   return (
-    <main aria-busy={loading}>
-      <h1>{words.achievementsTitle}</h1>
+    <section aria-busy={loading}>
+      <h2>{words.achievementsTitle}</h2>
       {error && <Failure code={error} t={t} onRetry={reload} />}
       {data && (data.matches === 0 ? (
         <HostCard title={words.achievementMissing} text={words.achievementsEmpty} />
@@ -741,7 +743,7 @@ function AchievementsPage({ t, language }: { t: Copy; language: AppLanguage }) {
           {saves && saves.matches > 0 && <SavesCard data={saves} language={language} />}
         </>
       ))}
-    </main>
+    </section>
   );
 }
 
@@ -843,7 +845,7 @@ function Home({ me, account, t, reloadMe }: {
   const tabs = [
     { id: "matches", label: t.matches, icon: Swords },
     { id: "clips", label: t.clips, icon: Clapperboard },
-    { id: "achievements", label: t.achievements, icon: Award },
+    { id: "growth", label: growthText[me.language].title, icon: TrendingUp },
     { id: "friends", label: friendsText[me.language].friendsTitle, icon: UsersRound },
     { id: "settings", label: t.settings, icon: Settings2 },
   ] as const;
@@ -868,8 +870,12 @@ function Home({ me, account, t, reloadMe }: {
             }}
           />
         </>
-      ) : tab === "achievements" ? (
-        <AchievementsPage t={t} language={me.language} />
+      ) : tab === "growth" ? (
+        <main>
+          <GrowthPage language={me.language} read={miniApi.growth} coach={coach}>
+            <AchievementsPart t={t} language={me.language} />
+          </GrowthPage>
+        </main>
       ) : tab === "friends" ? (
         <main>
           <FriendsPage
